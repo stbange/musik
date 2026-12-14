@@ -1,0 +1,53 @@
+# Build the live-set release
+
+These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to milestones B–F of the [implementation plan](../../../docs/implementation-plan.md). Verify the accepted first-loop specifications before applying this change. Each item includes its completion check.
+
+## 1. B · Projects and library foundations
+
+- [ ] 1.1 Define versioned project and pack documents and document the migration path. Round-trip the original standalone scores and preserve unknown newer versions without overwriting them.
+- [ ] 1.2 Implement atomic desktop saves, IndexedDB transactions and portable file transfer. Inject quota errors, permission denial and interruption. Verify the last good revision and current draft can be recovered.
+- [ ] 1.3 Add dependency checks, path and expansion limits and a missing-pack report. Exercise [project recovery](specs/music-library/spec.md) across desktop and web, including a hostile archive.
+- [ ] 1.4 Build a metadata-only catalog with filters, favorites and relative asset fetches. Find a three-beat ambient counterline and verify startup requests exclude other packs.
+- [ ] 1.5 Implement safe visual or isolated audible previews, Keep, Layer and Cancel. Capture the main mix and verify no cue tone leaks before Launch, including on device removal.
+- [ ] 1.6 Prototype a second desktop and same-origin browser window. Simulate blocked pop-ups, a single-screen phone and a closed stage. Document viable display and audio limits.
+- [ ] 1.7 Publish a contributor guide with a sample pack, Lua mission and sprite replacement. Reproduce each change without changing the executable hash.
+
+## 2. C · Evolving ambient material
+
+- [ ] 2.1 Extend the grammar and movable grids with named patterns, subdivisions, rests, holds, chords and transposition. Compare bytes, controls and event lists for 10,000 seeded round trips and the full score corpus.
+- [ ] 2.2 Implement rational steps and bounded reference expansion. Verify triplets at 137 BPM, rejected recursion, oversized repeats, cropped endings and exact phase after a new length is launched.
+- [ ] 2.3 Add polyphonic preset voices, envelope controls, gain, mute, solo, filtering, delay and reverb. Render impulse and sustained-note fixtures, checking tails, peak bounds and real-time cost.
+- [ ] 2.4 Add slow parameter ramps and reproducible seeded changes in both editors. Verify ramp endpoints and equal event lists across save, load and replay.
+- [ ] 2.5 Author missions 2–7 in Lua. Run each with two solutions, a missed cue, retry and an exit to free play. Verify [performance training](specs/performance-training/spec.md) and document the controls.
+- [ ] 2.6 Complete the ambient pack and measure production effort. Validate the first 16 instruments, 64 rhythms, 32 melodies, eight chord sequences and three songs with automated renders, listening review and credits.
+
+## 3. D · Song structure and recording
+
+- [ ] 3.1 Implement section durations, simultaneous layers, single placements and repeat handles. Confirm 18 bars at 80 BPM last 54 seconds and the flares start at bars 9 and 15.
+- [ ] 3.2 Implement linked editing, Make unique and structural undo. Verify the untouched bloom stays identical and undo restores all bytes including comments.
+- [ ] 3.3 Add section cues and phase-aware revision launches. Compare the next-beat activation of a new section with the uninterrupted local phase of an edit.
+- [ ] 3.4 Journal acknowledged starts, revisions, seed state, tempo, offsets and end positions. Replay the [20-beat take](specs/arrangement-capture/spec.md) and compare event positions, pitches and parameters.
+- [ ] 3.5 Add timeline move, trim, repeat and split gestures plus keyboard and touch equivalents. Compare resulting source, timeline and replay after reopening on another target.
+- [ ] 3.6 Force storage exhaustion, receipt saturation and termination during capture. Verify recovery through the last complete checkpoint and uninterrupted playback after a persistence fault.
+- [ ] 3.7 Author missions 8–10, record an example take and document how to edit it. Run automated alternate solutions and a two-pack beta with license and audition checks.
+
+## 4. E · Full sets and audience output
+
+- [ ] 4.1 Add ordered set lists, dependency preflight, caching and transition memory estimates. With the network disconnected, launch each ready song and verify a deliberately unavailable one leaves the current song intact.
+- [ ] 4.2 Implement preloaded song changes, outgoing voice ramps, incoming tempo boundaries and continuous take capture. Verify no duplicate attacks, missing events or stuck voices across 100 transitions.
+- [ ] 4.3 Complete the audience renderer, active-code overlay and isolated public state feed. Check the [display contract](specs/performance-display/spec.md) with a private test string, a delayed launch and a rejected draft. Verify a single audio output.
+- [ ] 4.4 Add blackout, reconnect, single-screen preview, keyboard operation and touch recovery. Close windows, lose a graphics context and unplug a projector during recording. Validate the active state and clock after reconnection.
+- [ ] 4.5 Author missions 11–12 and a soundcheck guide. Rehearse a full transition and reopen the recorded set on native and mobile web.
+- [ ] 4.6 Run a one-hour foreground show with three prepared songs, 100 live launches, network loss and projector recovery. Record device and timing data, compare replay and require zero audio underruns.
+
+## 5. F · Release readiness
+
+- [ ] 5.1 Complete the eight-pack library. Verify distinct inventory counts, hashes, pitch ranges, timing, credit entries and listening review against the [library targets](specs/music-library/spec.md).
+- [ ] 5.2 Replay all twelve missions using keyboard and touch, check high contrast and reduced motion and rerun the five-player learning trial. Fix any blocked path and record the results.
+- [ ] 5.3 Run strict OpenSpec validation, per-language unit coverage gates, sanitizers, fuzz corpus and cross-platform system tests. Retain reports at the release revision, including a failure check below 95% unit line coverage.
+- [ ] 5.4 Check all desktop bundles and the production web artifact for loose files, MIT and CC BY 4.0 notices, third-party terms and the cold-load budget. Verify clean launch, recovery and a set on each platform.
+- [ ] 5.5 Deploy the tested build to Pages through the existing main-only workflow. Verify the live URL, audience preview, touch Launch and README link. Exercise rollback before announcing readiness.
+
+## Workflow follow-up
+
+- Archive the change only after verifying the release evidence. Revalidate the resulting capabilities, update links and retain the prior build and its content manifest.

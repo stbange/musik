@@ -1,0 +1,50 @@
+# Arrangement and capture
+
+## Purpose
+
+Turn a live set into an editable, repeatable score that preserves musical time, including interrupted sections and live revisions.
+
+## ADDED Requirements
+
+### Requirement: Fit patterns into musical time
+A section SHALL declare its duration in bars or beats. Concurrent patterns SHALL repeat independently from the section origin. A numbered placement SHALL play once at its stated position. The editor SHALL show cropped endings and reject placements outside the section.
+
+#### Scenario: Preserve the natural cycle
+- **WHEN** a three-beat melody plays in an eight-beat section
+- **THEN** the performer sees two full cycles and two further beats
+- **AND** no new onset from the old section leaks across a transition
+
+#### Scenario: Repeated sections
+- **WHEN** a three-bar dusk section surrounds two passes of a six-bar bloom section with a chime placed at the start of its sixth bar
+- **THEN** the 4/4 performance lasts 18 bars and the chime starts at bars 9 and 15
+- **AND** at 80 BPM the dry duration is 54 seconds
+
+### Requirement: Edit a repeat intentionally
+Every musical construct SHALL be editable as text and blocks without losing untouched source, timing, repeats or references. The performer SHALL be able to edit all linked uses or detach just one in one undoable operation. Reversible editing SHALL preserve invalid drafts.
+
+#### Scenario: Vary the second chorus
+- **WHEN** the performer detaches the second bloom from a repeated pair and changes one pitch
+- **THEN** the first bloom is unchanged, the source contains an explicit second definition and the timeline reflects the new reference
+- **AND** one undo for the note followed by one undo for detachment restores the original bytes and events
+
+### Requirement: Record only what actually played
+Record SHALL track acknowledged launches, musical positions, versioned content, phase and tempo. Stopping capture SHALL create an editable timeline and matching score. Replaying a take with the same assets SHALL reproduce its note and parameter events without requiring the original live editing history.
+
+#### Scenario: Capture a partial phrase and a private edit
+- **GIVEN** recording starts with dusk at beat 1 and a new pitch is launched on beat 8 without resetting the section
+- **WHEN** bloom begins on beat 13 and recording closes at the start of beat 21
+- **THEN** the take contains seven beats of dusk, five beats of its revision beginning at local beat 8 and eight beats of bloom
+- **AND** replay preserves all 20 beats including the revised phrase phase
+- **AND** cancelled launches, unsuccessful drafts and private previews are absent
+
+#### Scenario: Recover a live take
+- **WHEN** the program is interrupted after a confirmed capture checkpoint
+- **THEN** the next session offers the recovered take through that checkpoint without overwriting an earlier save
+- **AND** a failure to persist any subsequent event was visible to the performer
+
+### Requirement: Move a timeline block
+The timeline SHALL support moving, shortening, repeating and splitting sections while maintaining a lossless source representation. Timeline edits during playback SHALL remain private until launched.
+
+#### Scenario: Bring the ending forward
+- **WHEN** the player moves the last dusk block to the beginning and shortens it to four beats by touch or keyboard
+- **THEN** the text and timeline reflect the same order and exact length and the prior version remains audible until Launch

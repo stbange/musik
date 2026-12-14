@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  Musik is a live performance instrument. Teach performance to musicians who can
+  code. Start with evolving ambient phrases, movable beat grids beside source,
+  explicit Launch on the next beat, and short missions in a reactive retro 3D world.
+  Keep text and visual blocks losslessly editable. Record performances as editable
+  section timelines. The first release supports full sets with an audience display.
+  Use C, SDL3, OpenGL and editable Lua scripts. Ship assets as loose files.
+  Target Windows, Linux, macOS and Emscripten with mobile touch controls.
+  Work on main only. Publish the tested web build with GitHub Actions for Pages.
+  Project code uses MIT. Original art uses CC BY 4.0. Preserve third-party notices.
+  Apply the Ponytail skill from https://github.com/DietrichGebert/ponytail/blob/df9e89941d50419fd5bcf1de41e28097f1db49b2/skills/ponytail/SKILL.md
+  Trace the affected paths and reuse the simplest suitable code. Preserve validation,
+  accessibility, recovery and tests. Report any unchecked behavior.
+
+rules:
+  specs:
+    - Describe observable outcomes with concrete inputs, including failure and recovery.
+  design:
+    - Explain effects on live audio, reversible editing, portable projects and touch input when relevant.
+  tasks:
+    - Pair each behavior with automated checks. Require at least 95% unit line coverage for each first-party runtime language.
