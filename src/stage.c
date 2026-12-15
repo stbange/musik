@@ -130,7 +130,7 @@ static void satellite(float cx, float cy, float angle, float aspect,
       }
     }
 }
-API void draw(int w, int h, double t, double pos, int a, int b) {
+API void draw(int w, int h, double t, double pos, double a, double b) {
   if (!program || w < 1 || h < 1)
     return;
   SDL_GL_MakeCurrent(window, context);

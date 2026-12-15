@@ -23,9 +23,9 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 
 ## 3. D · Song structure and recording
 
-- [ ] 3.1 Implement section durations, simultaneous layers, single placements and repeat handles. Confirm 18 bars at 80 BPM last 54 seconds and the flares start at bars 9 and 15.
+- [x] 3.1 Implement section durations, simultaneous layers, single placements and repeat handles. Confirm 18 bars at 80 BPM last 54 seconds and the flares start at bars 9 and 15.
 - [ ] 3.2 Implement linked editing, Make unique and structural undo. Verify the untouched bloom stays identical and undo restores all bytes including comments.
-- [ ] 3.3 Add section cues and phase-aware revision launches. Compare the next-beat activation of a new section with the uninterrupted local phase of an edit.
+- [x] 3.3 Add section cues and phase-aware revision launches. Compare the next-beat activation of a new section with the uninterrupted local phase of an edit.
 - [ ] 3.4 Journal acknowledged starts, revisions, seed state, tempo, offsets and end positions. Replay the [20-beat take](specs/arrangement-capture/spec.md) and compare event positions, pitches and parameters.
 - [ ] 3.5 Add timeline move, trim, repeat and split gestures plus keyboard and touch equivalents. Compare resulting source, timeline and replay after reopening on another target.
 - [ ] 3.6 Force storage exhaustion, receipt saturation and termination during capture. Verify recovery through the last complete checkpoint and uninterrupted playback after a persistence fault.

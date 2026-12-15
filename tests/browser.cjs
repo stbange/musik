@@ -34,6 +34,28 @@ async function test(browser, mobile) {
   assert.equal(await page.locator(".row").count(), 2);
   const code = page.locator("#source");
   const initial = await code.inputValue();
+  await click(".row:nth-child(2) .name");
+  await page
+    .getByRole("combobox", { name: "Transpose", exact: true })
+    .selectOption("-5");
+  await page
+    .getByRole("combobox", { name: "Play", exact: true })
+    .selectOption("Once");
+  await page.getByLabel("Bar", { exact: true }).fill("6");
+  await page
+    .getByRole("combobox", { name: "Beat", exact: true })
+    .selectOption("3");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  const scheduled = initial.replace("D5]", "D5] transpose -5 at 6.3");
+  assert.equal(await code.inputValue(), scheduled);
+  await click(".row:nth-child(2) .cells button:nth-child(3)");
+  await page.getByText("Build chord", { exact: true }).click();
+  await page.getByRole("button", { name: "A5", exact: true }).click();
+  await page.getByText("Apply chord", { exact: true }).click();
+  assert.equal(await code.inputValue(), scheduled.replace("D5", "D5+A5"));
+  await click("#undo");
+  await click("#undo");
+  assert.equal(await code.inputValue(), initial);
   await click("#play");
   await page.waitForFunction(() => window.signalLevel?.() > 0.001);
   await click(".row:nth-child(2) .cells button:nth-child(3)");
@@ -80,6 +102,14 @@ async function test(browser, mobile) {
   assert(!(await stage.locator("#skytext").innerText()).includes("F5"));
   await click("#launch");
   await stage.waitForSelector('#skytext:has-text("F5")');
+  const placed =
+    "tempo 80\nhaze [D3 - - -]\nbell [A4] transpose 12 at 24.1 # private";
+  await code.fill(placed);
+  assert(!(await stage.locator("#skytext").innerText()).includes("24.1"));
+  await click("#launch");
+  await stage.waitForSelector('#skytext:has-text("at 24.1")');
+  assert(!(await stage.locator("#skytext").innerText()).includes("private"));
+  assert.equal(await stage.locator("#skytext mark").count(), 1);
   await stage.close();
   await click("#play");
   await click("#library");
@@ -100,12 +130,21 @@ async function test(browser, mobile) {
   await page.getByText("Open Dusk & Bloom · 54 s").click();
   await page.waitForSelector(".clip");
   assert.equal(await page.locator(".clip").count(), 3);
+  await page.locator(".fit summary").nth(1).click();
+  assert(await page.getByText("Song 9.1, 15.1", { exact: true }).isVisible());
   const order = page.locator(".song");
   const original = await order.inputValue();
   assert.equal(
     original,
     "song dusk for 3 bars, bloom for 6 bars * 2, dusk for 3 bars",
   );
+  const clip = page.locator(".clip").nth(1);
+  await clip.getByLabel("Passes").fill("3");
+  await clip.getByLabel("Start beat").fill("2");
+  await clip.getByText("Set timing").click();
+  assert((await order.inputValue()).includes("bloom from 2 for 6 bars * 3"));
+  await page.getByText("Undo order", { exact: true }).click();
+  assert.equal(await order.inputValue(), original);
   await page.getByText("Split", { exact: true }).nth(1).click();
   assert.equal(await page.locator(".clip").count(), 4);
   await page.getByText("Undo order", { exact: true }).click();

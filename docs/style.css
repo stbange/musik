@@ -827,3 +827,114 @@ body.public .sky {
 .clip input {
   margin: 4px;
 }
+.settings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 0 3px;
+}
+.settings label,
+.timing {
+  font-size: 14px;
+  color: var(--sub);
+}
+.settings select,
+.settings input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  min-height: 42px;
+  color: white;
+  font-size: 16px;
+  padding: 7px;
+}
+.settings select:disabled,
+.settings input:disabled {
+  opacity: 0.42;
+}
+.placement {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+.name small.placement-tag {
+  color: var(--c);
+  text-transform: none;
+}
+#body .timing {
+  margin: 14px 4px;
+}
+@media (max-width: 530px) {
+  .settings:not(.placement) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.fit {
+  margin: 5px 4px 10px;
+}
+.fit summary {
+  cursor: pointer;
+  color: var(--clip);
+  font-size: 14px;
+}
+.fit-row {
+  font: 12px var(--mono);
+  margin: 10px 0 14px;
+}
+.fit-row b {
+  color: var(--c);
+  font-weight: 500;
+  margin-right: 12px;
+}
+.fit-row span {
+  color: #c2c7df;
+}
+.fit-strip {
+  background: #2a2d41;
+  overflow: hidden;
+  display: flex;
+  height: 10px;
+  border-radius: 3px;
+  margin-top: 4px;
+}
+.fit-strip i {
+  background: var(--c);
+  min-width: 2px;
+}
+.fit-strip .cycles {
+  background-image: linear-gradient(to left, #111420 2px, transparent 2px);
+}
+.fit-strip .crop {
+  background: repeating-linear-gradient(
+    120deg,
+    var(--c) 0 3px,
+    transparent 3px 6px
+  );
+}
+.tones small {
+  display: block;
+}
+#body .tones button.choice,
+#body button[aria-pressed="true"] {
+  border-color: var(--mint);
+}
+.cells button {
+  white-space: nowrap;
+}
+.trim {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.trim label {
+  font-size: 13px;
+  color: var(--sub);
+}
+.trim input {
+  display: block;
+  width: 104px;
+  color: white;
+  margin-left: 0;
+}
+.trim label + label input {
+  width: 75px;
+}

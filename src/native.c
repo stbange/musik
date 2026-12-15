@@ -7,7 +7,7 @@
 
 extern int stage(const char *, const char *);
 extern SDL_Window *stage_window(void);
-extern void draw(int, int, double, double, int, int);
+extern void draw(int, int, double, double, double, double);
 extern int lessons(const char *);
 extern const char *lesson(int, int, int);
 
@@ -223,13 +223,22 @@ static void drawdesk(int beat, double local, int id, int queued) {
     for (int i = 0; i < draft.count && i < 6; i++) {
       Track *t = &draft.rows[i];
       y = 236 + 22 * i;
-      label(15, y, 0xacc7fa, bank[t->preset].name);
+      if (t->at >= 0)
+        SDL_snprintf(buf, sizeof buf, "%.6s @%d.%d", bank[t->preset].name,
+                     1 + t->at / 4, 1 + t->at % 4);
+      else if (t->transpose)
+        SDL_snprintf(buf, sizeof buf, "%.9s %+d", bank[t->preset].name,
+                     t->transpose);
+      else
+        SDL_snprintf(buf, sizeof buf, "%.14s", bank[t->preset].name);
+      label(15, y, 0xacc7fa, buf);
+      int slot = t->at < 0       ? (int)(local * t->division) % t->length
+                 : local < t->at ? -1
+                                 : (int)((local - t->at) * t->division);
       for (int j = 0; j < t->length && j < 13; j++) {
         x = 133 + j * 37;
         SDL_FRect r = {(float)x, (float)y - 5, 34, 18};
-        color(running && ((int)(local * t->division) % t->length == j)
-                  ? 0x516886
-                  : 0x25283e);
+        color(running && slot == j ? 0x516886 : 0x25283e);
         SDL_RenderFillRect(renderer, &r);
         Cell *c = &t->cells[j];
         SDL_snprintf(buf, sizeof buf, "%.*s", SDL_min(4, c->to - c->from),
@@ -356,13 +365,17 @@ int main(int argc, char **argv) {
     int beat = state(2), id = state(0), queue = state(1);
     events = state(4);
     double pos = state(3) + phase();
-    int a = id ? active.rows[0].length : 4,
-        bn = id && active.count > 1 ? active.rows[1].length : 3;
+    double period[2] = {4, 3};
+    for (int i = 0, k = 0; id && i < active.count && k < 2; i++) {
+      Track *row = &active.rows[i];
+      if (row->at < 0)
+        period[k++] = (double)row->length / row->division;
+    }
     SDL_UnlockAudioStream(stream);
     if (visible) {
       int w, h;
       SDL_GetWindowSizeInPixels(stage_window(), &w, &h);
-      draw(w, h, SDL_GetTicks() * .001, pos, a, bn);
+      draw(w, h, SDL_GetTicks() * .001, pos, period[0], period[1]);
     }
     drawdesk(beat, pos, id, queue);
     if (test && SDL_GetTicks() - start > 1200)

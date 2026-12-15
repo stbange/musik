@@ -79,6 +79,13 @@ static bool host_checks(void) {
   input()[MAX_TEXT + 1] = 0;
   replace(0, 0, input());
   REQUIRE(!strcmp(initial, text));
+  replace(0, strlen(text),
+          "tempo 100\nbell [A4] at 2.3\nglass [A4] transpose -5");
+  REQUIRE(!*error);
+  drawdesk(0, 0, 0, 0);
+  drawdesk(6, 6, 0, 0);
+  press(SDLK_Z, true);
+  REQUIRE(!strcmp(initial, text));
   press(SDLK_A, false);
   press(SDLK_F5, false);
   REQUIRE(running);

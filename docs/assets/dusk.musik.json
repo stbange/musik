@@ -3,7 +3,7 @@
   "score": "# Dusk · three beats against four\ntempo 80\nhaze   [D3+A3 - - - F3+C4 - - -] vol 60\nglass  [A4 . E5] vol 65\ntide   [x . . . . . . .] vol 35\n",
   "sections": [
     "# Dusk · three beats against four\ntempo 80\nhaze   [D3+A3 - - - F3+C4 - - -] vol 60\nglass  [A4 . E5] vol 65\ntide   [x . . . . . . .] vol 35\n",
-    "# Bloom · listen for the high bell in bar six\ntempo 80 seed 137\nmist  [D3+A3 - - - F3+C4 - - - G3+D4 - - - A3+E4 - - - F3+C4 - - - E3+A3 - - -] vol 70\nglass [A4 . E5] vol 55\nharp  [. D4 . A4 C5 . . F4 . E4] step 1/2 vol 55 chance 80\nsub   [D2 - . . F2 - . . G2 - . . A2 - . . F2 - . . E2 - . .] vol 45\nbell  [. . . . . . . . . . . . . . . . . . . . A5 . . .] vol 55\n"
+    "# Bloom · listen for the high bell in bar six\ntempo 80 seed 137\nmist  [D3+A3 - - - F3+C4 - - - G3+D4 - - - A3+E4 - - - F3+C4 - - - E3+A3 - - -] vol 70\nglass [A4 . E5] vol 55\nharp  [. D4 . A4 C5 . . F4 . E4] step 1/2 vol 55 chance 80\nsub   [D2 - . . F2 - . . G2 - . . A2 - . . F2 - . . E2 - . .] vol 45\nbell  [A5] vol 55 at 6.1\n"
   ],
   "take": [
     {
@@ -14,7 +14,7 @@
     },
     {
       "part": " bloom for 6 bars * 2",
-      "text": "# Bloom · listen for the high bell in bar six\ntempo 80 seed 137\nmist  [D3+A3 - - - F3+C4 - - - G3+D4 - - - A3+E4 - - - F3+C4 - - - E3+A3 - - -] vol 70\nglass [A4 . E5] vol 55\nharp  [. D4 . A4 C5 . . F4 . E4] step 1/2 vol 55 chance 80\nsub   [D2 - . . F2 - . . G2 - . . A2 - . . F2 - . . E2 - . .] vol 45\nbell  [. . . . . . . . . . . . . . . . . . . . A5 . . .] vol 55\n",
+      "text": "# Bloom · listen for the high bell in bar six\ntempo 80 seed 137\nmist  [D3+A3 - - - F3+C4 - - - G3+D4 - - - A3+E4 - - - F3+C4 - - - E3+A3 - - -] vol 70\nglass [A4 . E5] vol 55\nharp  [. D4 . A4 C5 . . F4 . E4] step 1/2 vol 55 chance 80\nsub   [D2 - . . F2 - . . G2 - . . A2 - . . F2 - . . E2 - . .] vol 45\nbell  [A5] vol 55 at 6.1\n",
       "offset": 0,
       "span": 24
     },

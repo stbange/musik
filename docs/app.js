@@ -142,6 +142,8 @@ function read(raw) {
       division: f(6),
       volume: f(7),
       chance: f(8),
+      transpose: f(9),
+      at: f(10),
     });
   }
   return { rows, tempo: field(-1, 0, 1), pos: offset(field(-1, 0, 2)) };
@@ -286,6 +288,44 @@ function move(i, j) {
 function newline() {
   return score.includes("\r\n") ? "\r\n" : "\n";
 }
+function barBeat(at) {
+  return Math.floor(at / 4) + 1 + "." + ((at % 4) + 1);
+}
+function slotAt(r, pos) {
+  if (r.at < 0) return Math.floor(pos * r.division) % r.notes.length;
+  const step = Math.floor((pos - r.at) * r.division);
+  return step >= 0 && step < r.notes.length ? step : -1;
+}
+// Preserve spelling, spacing and explicit defaults for untouched modifiers.
+// The audience calls this without source, so comments never cross windows.
+function modifiers(values, original, raw = "") {
+  const parts = new Map();
+  let end = 0;
+  const code = raw.split("#", 1)[0];
+  for (const m of code.matchAll(
+    /([ \t]*)(step 1\/|vol |chance |transpose |at )([ \t]*[+-]?[ \t]*\d+(?:\.[ \t]*\d+)?)/g,
+  )) {
+    parts.set(m[2], m);
+    end = m.index + m[0].length;
+  }
+  let result = "";
+  for (const [key, prefix, base] of [
+    ["division", "step 1/", 1],
+    ["volume", "vol ", 100],
+    ["chance", "chance ", 100],
+    ["transpose", "transpose ", 0],
+    ["at", "at ", -1],
+  ]) {
+    const old = parts.get(prefix);
+    if (old && values[key] === original?.[key]) result += old[0];
+    else if (values[key] !== base)
+      result +=
+        (old?.[1] ?? " ") +
+        prefix +
+        (key === "at" ? barBeat(values.at) : values[key]);
+  }
+  return result + raw.slice(end);
+}
 function controls(i) {
   const r = rows[i];
   modal("Layer · " + r.voice);
@@ -297,33 +337,75 @@ function controls(i) {
       patch(r.end, r.end, newline() + score.slice(r.start, r.end)),
     );
   if (rows.length > 1) button(body, "Remove", () => patch(r.start, r.end, ""));
-  append(body, "p", "Timing, volume and probability");
-  const inputs = [];
-  for (const [label, choices, init] of [
-    ["Speed", [1, 2, 3, 4], r.division],
-    ["Volume", [100, 80, 65, 50, 25, 0], r.volume],
-    ["Chance", [100, 85, 65, 50, 25, 0], r.chance],
-  ]) {
-    const el = append(body, "label", label + " ");
+  const fields = append(body, "div", "", "settings");
+  function choice(parent, label, choices, value, suffix = "") {
+    const el = append(parent, "label", label);
     const sel = append(el, "select", "");
-    for (const val of new Set([...choices, init])) {
-      const opt = append(sel, "option", val + (label === "Speed" ? "×" : "%"));
-      opt.value = val;
+    for (const v of new Set([...choices, value])) {
+      const opt = append(sel, "option", v + suffix);
+      opt.value = v;
     }
-    sel.value = init;
-    inputs.push(sel);
+    sel.value = value;
+    return sel;
   }
+  const percentages = [100, 80, 65, 50, 25, 0];
+  const speed = choice(fields, "Speed", [1, 2, 3, 4], r.division, "×");
+  const volume = choice(fields, "Volume", percentages, r.volume, "%");
+  const chance = choice(fields, "Chance", percentages, r.chance, "%");
+  const transpose = choice(
+    fields,
+    "Transpose",
+    Array.from({ length: 25 }, (_, i) => i - 12),
+    r.transpose,
+    " st",
+  );
+  transpose.title = "Semitones above or below the written pitch";
+  const placement = append(body, "div", "", "settings placement");
+  const once = choice(
+    placement,
+    "Play",
+    ["Loop", "Once"],
+    r.at < 0 ? "Loop" : "Once",
+  );
+  const barLabel = append(placement, "label", "Bar");
+  const bar = append(barLabel, "input", "");
+  bar.type = "number";
+  bar.min = 1;
+  bar.max = 25000;
+  bar.required = true;
+  bar.value = Math.floor(Math.max(0, r.at) / 4) + 1;
+  const beat = choice(
+    placement,
+    "Beat",
+    [1, 2, 3, 4],
+    1 + (Math.max(0, r.at) % 4),
+  );
+  const info = append(body, "p", "", "timing");
+  function describe() {
+    const loop = once.value === "Loop";
+    bar.disabled = beat.disabled = loop;
+    const duration = Number((r.notes.length / +speed.value).toFixed(3));
+    info.textContent =
+      (loop ? "Repeats every " : "Plays once for ") +
+      duration +
+      (duration === 1 ? " beat" : " beats") +
+      (loop ? "." : " from the selected position in the section.");
+  }
+  once.onchange = speed.onchange = describe;
+  describe();
   button(body, "Apply", () => {
-    const [d, v, p] = inputs.map((i) => +i.value);
-    const rest = score.slice(r.close + 1, r.end);
-    const keep = rest.match(/\s*(#.*)?$/)[0];
+    if (!bar.disabled && !bar.reportValidity()) return;
+    const next = {
+      division: +speed.value,
+      volume: +volume.value,
+      chance: +chance.value,
+      transpose: +transpose.value,
+      at: once.value === "Loop" ? -1 : 4 * (+bar.value - 1) + (+beat.value - 1),
+    };
     patch(
       r.close + 1,
       r.end,
-      (d === 1 ? "" : " step 1/" + d) +
-        (v === 100 ? "" : " vol " + v) +
-        (p === 100 ? "" : " chance " + p) +
-        keep,
+      modifiers(next, r, score.slice(r.close + 1, r.end)),
     );
   });
 }
@@ -350,8 +432,34 @@ function choose(r, j) {
     o.value = i;
   }
   select.value = octave;
+  const pitches = n && /^[A-G]/.test(n.text) ? n.text.split("+") : [];
+  const compose = button(
+    body,
+    pitches.length > 1 ? "Edit chord" : "Build chord",
+    () => {
+      compose.hidden = true;
+      tones.hidden = apply.hidden = false;
+      update();
+    },
+  );
+  const tones = append(body, "div", "", "tones");
+  const apply = button(body, "Apply chord", () => pick(pitches.join("+")));
+  tones.hidden = apply.hidden = true;
   const keys = append(body, "div", "");
   function update() {
+    const chord = compose.hidden;
+    if (chord) {
+      tones.replaceChildren();
+      append(tones, "small", "Toggle up to four pitches across octaves");
+      pitches.forEach((p, i) => {
+        const remove = button(tones, p + " ×", () => {
+          pitches.splice(i, 1);
+          update();
+        });
+        remove.setAttribute("aria-label", "Remove " + p);
+      });
+      apply.disabled = !pitches.length;
+    }
     keys.replaceChildren();
     for (const name of [
       "C",
@@ -368,12 +476,24 @@ function choose(r, j) {
       "B",
     ]) {
       const note = name + select.value;
-      const b = button(keys, note, () => pick(note));
-      if (note === n?.text) b.style.color = colors[0];
+      const at = pitches.indexOf(note);
+      const b = button(keys, note, () => {
+        if (!chord) return pick(note);
+        if (at < 0) pitches.push(note);
+        else pitches.splice(at, 1);
+        update();
+      });
+      if (chord) {
+        b.disabled = pitches.length === 4 && at < 0;
+        b.setAttribute("aria-pressed", String(at >= 0));
+      }
+      if (at >= 0) b.style.color = colors[0];
     }
   }
+
   select.onchange = update;
   update();
+  button(body, "x Trigger", () => pick("x"));
   button(body, "· Rest", () => pick("."));
   if (j && r.notes[j - 1].text !== ".") button(body, "— Hold", () => pick("-"));
   if (n && r.notes.length > 1)
@@ -426,6 +546,18 @@ function build() {
     };
     const name = button(row, r.voice, () => controls(i), "name");
     append(name, "small", r.notes.length + " cells · " + r.division + "×");
+    if (r.at >= 0 || r.transpose)
+      append(
+        name,
+        "small",
+        [
+          r.at >= 0 ? "At " + barBeat(r.at) : "",
+          r.transpose ? (r.transpose > 0 ? "+" : "") + r.transpose + " st" : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        "placement-tag",
+      );
     const cells = append(row, "div", "", "cells");
     r.notes.forEach((n, j) => {
       n.el = button(
@@ -656,16 +788,18 @@ function receive({ data: d }) {
     }
     if (recording) recordBlock();
     if (replay) earn(2048);
+    const loops = live.rows.filter((r) => r.at < 0);
     lengths = [0, 1].map((i) => {
-      const r = live.rows[i];
-      return r ? r.notes.length / r.division : 4;
+      const r = loops[i];
+      return r ? r.notes.length / r.division : i ? 3 : 4;
     });
     status();
   }
   const glass = live.rows.find((r) => r.voice === "glass");
   if (
     glass?.notes[2]?.text === "E5" &&
-    d.local % glass.notes.length === 2 &&
+    slotAt(glass, d.local + d.fraction) === 2 &&
+    !glass.transpose &&
     glass.chance === 100 &&
     glass.volume > 0
   )
@@ -738,6 +872,72 @@ function restoreOrder(from, to) {
   save();
   timeline();
 }
+// Work in integer cells. A clip can start partway through an existing loop.
+function patternFit(parent, tracks, clip, firstBeat, passes) {
+  const details = append(parent, "details", "", "fit");
+  const summary = append(details, "summary", "Pattern fit");
+  let outside = 0;
+  tracks.forEach((r, i) => {
+    const n = r.notes.length,
+      cells = clip.span * r.division;
+    const item = append(details, "div", "", "fit-row");
+    const desc = append(item, "div", "");
+    append(desc, "b", r.voice);
+    const strip = append(item, "div", "", "fit-strip");
+    item.style.setProperty("--c", colors[i % colors.length]);
+    if (r.at < 0) {
+      const phase = (clip.offset * r.division) % n;
+      const head = phase ? Math.min(cells, n - phase) : 0;
+      const loops = Math.floor((cells - head) / n);
+      const tail = (cells - head) % n;
+      const terms = [];
+      if (head) terms.push(head + " cells from " + (phase + 1));
+      if (loops) terms.push(loops + (loops === 1 ? " cycle" : " cycles"));
+      if (tail) terms.push(tail + (tail === 1 ? " cell" : " cells"));
+      append(desc, "span", terms.join(" + "));
+      if (head) append(strip, "i", "", "crop").style.flexGrow = head;
+      if (loops) {
+        const mid = append(strip, "i", "", "cycles");
+        mid.style.flexGrow = loops * n;
+        mid.style.backgroundSize = 100 / loops + "% 100%";
+      }
+      if (tail) append(strip, "i", "", "crop").style.flexGrow = tail;
+    } else {
+      const delta = r.at - clip.offset;
+      const begin = delta * r.division;
+      const left = Math.max(0, begin),
+        right = Math.min(cells, begin + n);
+      if (right <= left) {
+        outside++;
+        append(desc, "span", "Outside clip · silent", "bad");
+        return;
+      }
+      const at = firstBeat + delta;
+      const places = Array.from({ length: Math.min(4, passes) }, (_, j) =>
+        barBeat(at + j * clip.span),
+      );
+      const caption =
+        begin < 0
+          ? "Starts before clip"
+          : "Song " + places.join(", ") + (passes > 4 ? " …" : "");
+      append(desc, "span", caption + (right - left < n ? " · cropped" : ""));
+      const once = append(strip, "i", "", right - left < n ? "crop" : "");
+      once.style.marginLeft = (100 * left) / cells + "%";
+      once.style.width = (100 * (right - left)) / cells + "%";
+    }
+  });
+  if (outside) summary.textContent += " · " + outside + " outside clip";
+  return details;
+}
+
+// Allow intentional crops in recorded takes. New blocks get enough whole
+// bars to include each one-time phrase, up to the song duration limit.
+function initialSpan(rows) {
+  let end = 4;
+  for (const r of rows)
+    if (r.at >= 0) end = Math.max(end, r.at + r.notes.length / r.division);
+  return Math.min(100000, 4 * Math.ceil(end / 4));
+}
 function timeline() {
   if (!recording) take = Order.materialize(take);
   const sequence = recording ? [] : Order.expand(take);
@@ -768,8 +968,9 @@ function timeline() {
       dialog.close();
     });
     button(box, "Launch", () => cue(i));
-    button(box, "+ 4 beats", () =>
-      orderEdit([...take, { text: s, offset: 0, span: 4 }]),
+    const span = initialSpan(read(s).rows);
+    button(box, "+ " + span + " beats", () =>
+      orderEdit([...take, { text: s, offset: 0, span }]),
     ).disabled = recording || sequence.length >= 2048;
     button(box, "×", () => {
       sections.splice(i, 1);
@@ -877,12 +1078,40 @@ function timeline() {
         " BPM" +
         (t.offset ? "  ·  FROM " + (t.offset + 1) : ""),
     );
+    const firstBeat = beat - 1;
     beat += t.span * count;
     const open = button(box, x.rows.map((r) => r.voice).join(" + "), () => {
       edit(t.text);
       dialog.close();
     });
     open.title = "Open phrase as private draft";
+    const fit = patternFit(box, x.rows, t, firstBeat, count);
+    const trim = append(fit, "div", "", "trim");
+    function field(label, limit, value) {
+      const input = append(append(trim, "label", label), "input", "");
+      input.type = "number";
+      input.required = true;
+      input.min = 1;
+      input.max = limit;
+      input.value = value;
+      return input;
+    }
+    const start = field("Start beat", 10000001, t.offset + 1);
+    const passes = field(
+      "Passes",
+      Math.min(256, 2048 - numClips + count),
+      count,
+    );
+    button(trim, "Set timing", () => {
+      if (!start.reportValidity() || !passes.reportValidity()) return;
+      const changed = Order.seek(t, +start.value - 1);
+      replace(
+        +passes.value === count
+          ? changed
+          : Order.repeat(changed, +passes.value),
+      );
+      body.querySelectorAll(".fit")[i].open = true;
+    });
     const editRow = append(box, "div", "");
     const size = append(editRow, "input", "");
     size.type = "number";
@@ -1092,7 +1321,7 @@ $("help").onclick = () => {
   append(
     body,
     "pre",
-    "tempo 80 seed 12\nhaze [D3+A3 - - -] vol 65\nglass [A4 . E5] step 1/2 chance 85\n\nEach row loops independently.\n.  rest    -  hold    x  trigger\nUse C1 to B7, sharps or flats.\nOrder: step 1/2, 1/3 or 1/4, vol 0–100, chance 0–100.\nUp to 12 layers, 64 cells each.\n\nPlay starts the draft. Ctrl/⌘ + Enter launches on the next beat. Edits stay private until then. Open Timeline to record your changes.",
+    "tempo 80 seed 12\nhaze [D3+A3 - - -] vol 65\nglass [A4 . E5] step 1/2 chance 85\n\nRows loop independently unless placed once.\n.  rest    -  hold    x  trigger\nUse C1 to B7, sharps or flats.\nOrder: step 1/2, 1/3 or 1/4, vol 0–100, chance 0–100, transpose -12 to +12 semitones, at bar.beat.\n\nbell [A4] transpose 12 at 6.1\nSounds A5 once on bar 6, beat 1 of the section. A section cue restarts the count. Launching a revision keeps it.\nUp to 12 layers, 64 cells each.\n\nPlay starts the draft. Ctrl/⌘ + Enter launches on the next beat. Edits stay private until then. Open Timeline to record your changes.",
   );
 };
 $("about").onclick = () => {
@@ -1135,9 +1364,7 @@ function sendStage() {
             "  [" +
             r.notes.map((n) => n.text).join(" ") +
             "]" +
-            (r.division > 1 ? " step 1/" + r.division : "") +
-            (r.volume !== 100 ? " vol " + r.volume : "") +
-            (r.chance !== 100 ? " chance " + r.chance : ""),
+            modifiers(r),
         )
         .join("\n")
     : "";
@@ -1148,11 +1375,7 @@ function sendStage() {
       pos: meter ? meter.local + meter.fraction : 0,
       black,
       slots: live
-        ? live.rows.map(
-            (r) =>
-              Math.floor((meter.local + meter.fraction) * r.division) %
-              r.notes.length,
-          )
+        ? live.rows.map((r) => slotAt(r, meter.local + meter.fraction))
         : [],
     },
     location.origin,
@@ -1240,7 +1463,7 @@ function frame(now) {
         "on",
         !!n &&
           n.voice === r.voice &&
-          Math.floor(stagePos * n.division) % n.notes.length === j &&
+          slotAt(n, stagePos) === j &&
           v.text === n.notes[j]?.text,
       ),
     );
@@ -1258,8 +1481,8 @@ function frame(now) {
       h,
       reduced ? 0 : now / 1000,
       reduced ? Math.floor(stagePos) : stagePos,
-      Math.max(1, Math.round(lengths[0])),
-      Math.max(1, Math.round(lengths[1])),
+      lengths[0],
+      lengths[1],
     );
   }
 }

@@ -112,6 +112,7 @@ const char *parse(const char *s) {
           FAIL("Maximum 12 layers");
         Track *t = &draft.rows[draft.count++];
         t->division = 1;
+        t->at = -1;
         t->gain = t->chance = 100;
         t->start = start - s;
         t->name = p - s;
@@ -186,6 +187,29 @@ const char *parse(const char *s) {
           if (!between(t->chance, 0, 100))
             FAIL("Chance must be 0–100");
         }
+        p = spaces(p);
+        if (!strncmp(p, "transpose ", 10)) {
+          p = spaces(p + 10);
+          int sign = *p == '-' ? -1 : 1;
+          if (*p == '+' || *p == '-')
+            p++;
+          int steps = number(&p);
+          if (!between(steps, 0, 12))
+            FAIL("Transpose by -12 to +12 semitones");
+          t->transpose = sign * steps;
+        }
+        p = spaces(p);
+        if (!strncmp(p, "at ", 3)) {
+          p += 3;
+          int bar = number(&p);
+          if (!between(bar, 1, 25000) || *p != '.')
+            FAIL("Use at bar.beat, e.g. at 6.1 (bars 1–25000)");
+          p++;
+          int beatInBar = number(&p);
+          if (!between(beatInBar, 1, 4))
+            FAIL("Use beat 1–4, e.g. at 6.1");
+          t->at = (bar - 1) * 4 + beatInBar - 1;
+        }
         t->end = p - s + strcspn(p, "\r\n");
       }
     }
@@ -213,8 +237,8 @@ int field(int row, int cell, int key) {
   Track *t = &draft.rows[row];
   if (cell < 0)
     return ((int[]){t->start, t->end, t->name, t->preset, t->length, t->close,
-                    t->division, t->gain,
-                    t->chance})[between(key, 0, 8) ? key : 0];
+                    t->division, t->gain, t->chance, t->transpose,
+                    t->at})[between(key, 0, 10) ? key : 0];
   if (cell >= t->length)
     return -1;
   return key ? t->cells[cell].to : t->cells[cell].from;
@@ -277,7 +301,8 @@ static void onset(Track *t, int slot, int index, int owner) {
   for (int i = 1; i < VOICES; i++)
     if (voices[i].envelope < v->envelope)
       v = &voices[i];
-  float freq = 440.f * exp2f((c->note[index] - 69) / 12.f);
+  int pitchNumber = c->note[index] + t->transpose;
+  float freq = 440.f * exp2f((pitchNumber - 69) / 12.f);
   *v = (Voice){.a = a,
                .step = freq / rate,
                .hold = a->kind == 0 ? hold : 0,
@@ -288,7 +313,7 @@ static void onset(Track *t, int slot, int index, int owner) {
                .envelope = a->attack == 0 ? 1.f : .0001f,
                .owner = owner};
 #ifdef MUSIK_TRACE
-  trace_event(trace_frame, c->note[index]);
+  trace_event(trace_frame, pitchNumber);
 #endif
   events++;
 }
@@ -310,7 +335,12 @@ static void tick(void) {
     Track *t = &active.rows[i];
     if (sub % (TICKS / t->division))
       continue;
-    unsigned pos = (unsigned)local * t->division + sub * t->division / TICKS;
+    if (local < t->at)
+      continue;
+    unsigned pos = (unsigned)(local - (t->at < 0 ? 0 : t->at)) * t->division +
+                   sub * t->division / TICKS;
+    if (t->at >= 0 && pos >= (unsigned)t->length)
+      continue;
     uint32_t h = pos * 0x9e3779b9u + active.seed * 331u + i * 101u;
     h = (h ^ (h >> 16)) * 0x7feb352du;
     h ^= h >> 15;

@@ -200,6 +200,88 @@ async function tests() {
   const raw =
     "# Łódź\r\ntempo 80  \r\nhaze [D3 - - -]   # a\r\nglass [A4 . D5]";
   const projectGrid = run("read");
+  const named = document.querySelector.bind(document);
+  const custom =
+    "# Łódź\r\ntempo 80\r\nbell [A4]\tvol   055  chance 100  # vol 12";
+  run("edit(" + JSON.stringify(custom) + ")");
+  named(".name").click();
+  const params = Array.from(document.querySelectorAll("#body select"));
+  params[3].value = 12;
+  params[4].value = "Once";
+  params[4].onchange();
+  named(".placement input").value = 6;
+  click("Apply");
+  assert.equal(draft(), custom.replace("100  #", "100 transpose 12 at 6.1  #"));
+  const changed = draft();
+  const track = projectGrid(changed).rows[0];
+  assert.equal(track.at, 20);
+  assert.equal(track.transpose, 12);
+  const slotAt = run("slotAt");
+  assert.deepEqual(
+    [0, 19.75, 20, 20.99, 21, 44].map((pos) => slotAt(track, pos)),
+    [-1, -1, 0, 0, -1, -1],
+  );
+  assert.equal(run("modifiers(rows[0])"), " vol 55 transpose 12 at 6.1");
+  assert.equal(named(".placement-tag").textContent, "At 6.1 · +12 st");
+  named(".name").click();
+  click("Apply");
+  assert.equal(draft(), changed);
+  named(".name").click();
+  named(".placement select").value = "Loop";
+  named(".placement select").onchange();
+  click("Apply");
+  assert.equal(draft(), changed.replace(" at 6.1", ""));
+  hit("undo");
+  assert.equal(draft(), changed);
+  named(".cells button").click();
+  click("Build chord");
+  click("C4");
+  click("C4");
+  const octave = named('select[aria-label="Octave"]');
+  octave.value = 5;
+  octave.onchange();
+  click("E5");
+  click("F5");
+  click("G5");
+  assert(named("button[aria-pressed=false]").disabled);
+  named(".tones button").click();
+  click("Apply chord");
+  assert.equal(draft(), changed.replace("A4", "E5+F5+G5"));
+  named(".cells button").click();
+  click("Edit chord");
+  click("D5");
+  click("Apply chord");
+  assert.equal(draft(), changed.replace("A4", "E5+F5+G5+D5"));
+  hit("undo");
+  hit("undo");
+  assert.equal(draft(), changed);
+  named(".cells button").click();
+  click("x Trigger");
+  assert.equal(draft(), changed.replace("A4", "x"));
+  hit("undo");
+  const fit = run("patternFit");
+  const demo = JSON.parse(file("assets/dusk.musik.json"));
+  const box = document.createElement("div");
+  fit(box, projectGrid(demo.sections[1]).rows, demo.take[1], 12, 2);
+  assert(box.textContent.includes("Song 9.1, 15.1"));
+  assert.equal(run("initialSpan")(projectGrid(demo.sections[1]).rows), 24);
+  assert.equal(
+    run("initialSpan")(
+      projectGrid("tempo 80\nbell [A4 A4] step 1/2 at 2.4").rows,
+    ),
+    8,
+  );
+  const fitText = (text, offset, span) => {
+    const el = document.createElement("div");
+    fit(el, projectGrid("tempo 80\n" + text).rows, { offset, span }, 0, 1);
+    return el.textContent;
+  };
+  assert(fitText("bell [A4 . C4]", 0, 8).includes("2 cycles + 2 cells"));
+  assert(fitText("bell [A4 . C4]", 1, 3).includes("2 cells from 2 + 1 cell"));
+  assert(fitText("bell [A4] at 6.1", 0, 8).includes("Outside clip"));
+  assert(fitText("bell [A4 . D4] at 1.1", 1, 2).includes("Starts before clip"));
+  hit("files");
+  click("Restore first loop");
   let seed = 137;
   function whitespace() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -229,10 +311,20 @@ async function tests() {
       whitespace() +
       "]" +
       whitespace() +
+      "transpose " +
+      ((i % 25) - 12) +
+      whitespace() +
+      "at " +
+      (1 + (i % 17)) +
+      "." +
+      ((i % 4) + 1) +
+      whitespace() +
       "# coda " +
       (i % 3 ? ending : "");
     const grid = projectGrid(text);
     assert.equal(grid.tempo, 80);
+    assert.equal(grid.rows[0].transpose, (i % 25) - 12);
+    assert.equal(grid.rows[0].at, 4 * (i % 17) + (i % 4));
     const cell = grid.rows[0].notes[2];
     assert.equal(cell.text, "D5");
     const update = text.slice(0, cell.start) + "E5" + text.slice(cell.end);
@@ -362,6 +454,16 @@ async function tests() {
     select(".song").value,
     "song p1 for 3 bars,  p1 for 6 bars * 2, p1 for 3 bars",
   );
+  click("Undo order");
+  const timing = selectAll(".trim input");
+  timing[0].value = 3;
+  timing[1].value = 4;
+  click("Set timing");
+  assert(select(".song").value.includes("p1 from 3 for 2 beats * 4"));
+  select(".trim input").value = 8;
+  click("Set timing");
+  assert(select(".song").value.includes("p1 from 8 for 2 beats * 4"));
+  click("Undo order");
   click("Undo order");
   click("Use draft");
   assert.equal(run("take[0].span"), 2);

@@ -18,6 +18,7 @@ typedef struct {
 } Cell;
 typedef struct {
   int preset, length, division, gain, chance, start, end, name, close;
+  int transpose, at; // at is zero-based in beats, -1 loops.
   Cell cells[STEPS];
 } Track;
 typedef struct {

@@ -70,6 +70,14 @@ int main(void) {
                        "tempo 80\nhaze [x] step 1/5",
                        "tempo 80\nhaze [x] vol 120",
                        "tempo 80\nhaze [x] chance -5",
+                       "tempo 80\nhaze [x] transpose -13",
+                       "tempo 80\nhaze [x] transpose +",
+                       "tempo 80\nhaze [x] at 2",
+                       "tempo 80\nhaze [x] at 0.1",
+                       "tempo 80\nhaze [x] at 1.0",
+                       "tempo 80\nhaze [x] at 1.5",
+                       "tempo 80\nhaze [x] at 25001.1",
+                       "tempo 80\nhaze [x] at 1.1.1",
                        "tempo 80\nhaze [x] junk",
                        "tempo 80\nhaze [C2+D2+D2+D2+D2]"};
   for (int i = 0; i < (int)(sizeof bad / sizeof bad[0]); i++)
@@ -144,6 +152,45 @@ int main(void) {
       energy += out[k] * out[k];
     CHECK(energy > 0 && isfinite(energy));
   }
+  // The source chord stays put. Transposition must sound exactly like
+  // spelling the shifted pitches, even at a nonzero replay offset.
+  stop();
+  CHECK(!*parse("tempo 80\nglass [D4+F4] transpose +12 at 6.1"));
+  CHECK(field(0, -1, 9) == 12 && field(0, -1, 10) == 20);
+  CHECK(draft.rows[0].cells[0].note[0] == 62);
+  commit(1, 1, 20);
+  float chord[2 * BLOCK];
+  memcpy(chord, render(BLOCK), sizeof chord);
+  stop();
+  CHECK(!*parse("tempo 80\nglass [D5+F5]"));
+  CHECK(field(0, -1, 10) == -1);
+  commit(2, 1, 0);
+  CHECK(!memcmp(chord, render(BLOCK), sizeof chord));
+  stop();
+  CHECK(!*parse("tempo 80\nglass [D6+F6] transpose -12"));
+  commit(3, 1, 0);
+  CHECK(!memcmp(chord, render(BLOCK), sizeof chord));
+
+  // Three triplets just once, retaining section phase through a revision.
+  stop();
+  CHECK(!*parse("tempo 80\nglass [C4 D4 E4] step 1/3 at 1.3"));
+  commit(1, 1, 0);
+  frames(36001);
+  commit(2, 0, 0);
+  frames(35999);
+  CHECK(!state(4));
+  for (int i = 1; i <= 3; i++) {
+    frames(1);
+    CHECK(state(4) == i);
+    frames(11999);
+  }
+  frames(72000);
+  CHECK(state(4) == 3);
+  stop();
+  CHECK(!*parse("tempo 80\nglass [C4] at 1.3"));
+  commit(1, 1, 3);
+  frames(36001);
+  CHECK(!state(4));
   CHECK(setup(load("docs/assets/voices.txt"), 44100) == 128);
   CHECK(!*parse("tempo 137\nhaze [.]"));
   commit(1, 1, 0);

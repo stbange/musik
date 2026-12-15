@@ -101,6 +101,14 @@ const Order = (() => {
     }
     return out;
   }
+  function seek(t, offset) {
+    if (t.offset === offset) return t;
+    const part = t.part.replace(
+      /^(\s+\w+)(?:(\s+from\s+)\d+)?/,
+      (_, name, gap) => name + (gap ?? " from ") + (offset + 1),
+    );
+    return { ...t, part, offset };
+  }
   function resize(t, span) {
     const part = t.part.replace(
       /(\s+for\s+)\d+(\s+)(beats|bars)/,
@@ -153,6 +161,7 @@ const Order = (() => {
     parse,
     expand,
     resize,
+    seek,
     repeat,
     split,
     detach,

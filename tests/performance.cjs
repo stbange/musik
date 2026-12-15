@@ -15,12 +15,14 @@ const context = vm.createContext({
   },
 });
 vm.runInContext(read("player.js").toString(), context);
-const node = new Player({
-  processorOptions: {
-    module: new WebAssembly.Module(read("audio.wasm")),
-    bank: bytes(read("assets/voices.txt").toString()),
-  },
-});
+const makePlayer = () =>
+  new Player({
+    processorOptions: {
+      module: new WebAssembly.Module(read("audio.wasm")),
+      bank: bytes(read("assets/voices.txt").toString()),
+    },
+  });
+const node = makePlayer();
 const song = JSON.parse(read("assets/dusk.musik.json"));
 const scores = [read("assets/start.musik").toString(), ...song.sections];
 const long = process.argv.includes("--hour");
@@ -45,6 +47,37 @@ if (!long) {
   vm.runInContext(read("order.js").toString(), context);
   const order = vm.runInContext("Order", context);
   const clips = order.expand(order.materialize(song.take));
+  // Solo the demo bell in a second renderer. Count real onsets and inspect
+  // the first sample of each attack, independently of the timeline display.
+  const bell = makePlayer();
+  const bellFrames = [];
+  const solo = clips.map((t, i) => ({
+    id: i + 1,
+    reset: true,
+    offset: t.offset,
+    span: t.span,
+    bytes: bytes(
+      t.text
+        .split("\n")
+        .filter((line) => /^(tempo |bell )/.test(line))
+        .join("\n") + "\nhaze [.]",
+    ),
+  }));
+  bell.port.onmessage({ data: { timeline: solo } });
+  bell.port.postMessage = () => {};
+  const output = [[new Float32Array(128), new Float32Array(128)]];
+  let events = 0;
+  for (let frame = 0; frame < 54 * 48000; frame += 128) {
+    bell.process([], output);
+    if (bell.e.state(4) !== events) {
+      events++;
+      assert.equal(bell.e.state(4), events);
+      const first = output[0][0].findIndex((sample) => sample !== 0);
+      assert(first >= 0);
+      bellFrames.push(frame + first);
+    }
+  }
+  assert.deepEqual(bellFrames, [32 * 36000, 56 * 36000]);
   const timeline = clips.map((t, i) => ({
     id: i + 1,
     reset: true,

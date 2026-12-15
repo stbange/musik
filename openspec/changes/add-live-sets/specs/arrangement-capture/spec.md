@@ -19,6 +19,24 @@ A section SHALL declare its duration in bars or beats. Concurrent patterns SHALL
 - **THEN** the 4/4 performance lasts 18 bars and the chime starts at bars 9 and 15
 - **AND** at 80 BPM the dry duration is 54 seconds
 
+#### Scenario: Edit a placement in a live revision
+- **GIVEN** a saved section with `bell [A4] transpose 12 at 6.1`
+- **WHEN** the player launches the section then revises the mix before its sixth bar
+- **THEN** the bell plays A5 once at local beat 21 without restarting the section
+- **AND** launching a revision after the placement has passed does not retrigger the bell
+- **AND** cueing the saved section starts a new count from local beat one
+
+#### Scenario: Show the fit of a trimmed clip
+- **GIVEN** a saved section with a valid one-time entrance at beat 21
+- **WHEN** the performer trims the clip to its first eight beats
+- **THEN** the timeline labels that part outside the playing range and emits no onset for it
+- **AND** extending the clip to 24 beats restores the entrance without editing the saved score
+
+#### Scenario: Edit a chord as one gesture
+- **WHEN** the performer builds a chord across octaves, changes transposition and sets a bar and beat in the layer controls
+- **THEN** source and grid agree on pitches, transposition and placement while untouched modifiers and comments retain their spelling
+- **AND** undoing the layer settings and then the chord restores the original document
+
 ### Requirement: Edit a repeat intentionally
 Every musical construct SHALL be editable as text and blocks without losing untouched source, timing, repeats or references. The performer SHALL be able to edit all linked uses or detach just one in one undoable operation. Reversible editing SHALL preserve invalid drafts.
 

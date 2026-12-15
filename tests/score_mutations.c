@@ -12,8 +12,9 @@ int main(void) {
   fclose(f);
   if (setup(bankdata, 48000) != 128)
     return 2;
-  const char *score = "tempo 137 seed 71\r\nhaze [D3+F#3 - - -] vol 99 \t # "
-                      "tail\r\nglass [A4 . E5] step 1/3 chance 75\r\n";
+  const char *score =
+      "tempo 137 seed 71\r\nhaze [D3+F#3 - - -] vol 99 \t # "
+      "tail\r\nglass [A4 . E5] step 1/3 chance 75 transpose -7 at 6.1\r\n";
   const int len = strlen(score);
   unsigned seed = 1223, accepted = 0;
   for (int i = 0; i < 100000; i++) {

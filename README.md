@@ -20,6 +20,31 @@ glass  [A4 . D5]
 
 Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library scenes replace the draft, individual phrases add a layer. **Stage** opens a second window showing active musical tokens and the reactive landscape. Use an extended desktop. The same button blacks out the stage. Allow pop-ups to use it. Closing it leaves the music running.
 
+## Place a sound in musical time
+
+Click a layer name, choose **Once**, set the bar and beat, and press **Apply**. To play a chord, click a cell, choose **Build chord**, pick up to four notes across octaves, then choose **Apply chord**. Launch when you’re ready.
+
+```text
+tempo 80
+haze   [D3+A3 - - -]
+glass  [A4 . E5]
+bell   [A4] vol 55 transpose 12 at 6.1
+```
+
+The bell sounds A5 once at bar six, beat one, 15 seconds after the section starts. A revision keeps the current position. To hear an entrance that has already passed, cue the saved section again. Without `at`, a layer loops.
+
+Write optional modifiers in this order after the closing bracket.
+
+| Modifier | Effect |
+| --- | --- |
+| `step 1/3` | Three cells per beat. Divisors 1 through 4 are supported. |
+| `vol 55` | Layer volume from 0 to 100. |
+| `chance 80` | Chance of playing a cell, in percent. Set a repeatable seed after the tempo. |
+| `transpose -5` | Shift every pitch in the layer by up to 12 semitones either way. Written notes stay intact. |
+| `at 6.1` | Play a single pass from the specified position. Bars run from 1 to 25,000 and beats from 1 to 4. |
+
+In **Timeline**, a saved section starts with a one-bar block or enough whole bars to fit its one-time parts, up to 100,000 beats. Open **Pattern fit** under any clip. Solid segments are full cycles or placed phrases. Stripes mark partial cycles. **Start beat** chooses the first beat of the source to play and **Passes** changes its repeat count. Trimming a clip can put an entrance outside playback. The timeline flags the silent part and keeps its source for later edits.
+
 ## Play a miniature set
 
 Use **Project → Open Dusk & Bloom**. Export your work first because loading a project replaces your sections and take. Press **Replay** to hear a 54-second ambient set. Its order is editable in Timeline.
@@ -99,10 +124,9 @@ end
 
 API version 1 passes a mission number from 1 to 12, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Bit zero corresponds to mission one. The browser supplies progress. Desktop reads the opening prompt. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
 
-
 ## Scope
 
-This is a performance preview. The editor supports looping rows. Section sequencing and take editing live in Timeline and project JSON. Musical sources and the order line use separate editors. The planned combined language for pattern and section definitions, arbitrary timed placements, verified cue monitoring, calibrated display sync, device recovery and full-set endurance testing remain open. Local storage can be cleared or unavailable. Export important work. Test with your intended hardware before performing.
+This is a performance preview. The editor supports looping rows. Section sequencing and take editing live in Timeline and project JSON. Musical sources and the order line use separate editors. The planned combined language for pattern and section definitions, sub-beat placement starts, verified cue monitoring, calibrated display sync, device recovery and full-set endurance testing remain open. Local storage can be cleared or unavailable. Export important work. Test with your intended hardware before performing.
 
 - [Implementation plan](docs/implementation-plan.md)
 - [First playable loop](openspec/changes/add-first-live-loop/proposal.md) · [Design](openspec/changes/add-first-live-loop/design.md) · [Tasks](openspec/changes/add-first-live-loop/tasks.md)
