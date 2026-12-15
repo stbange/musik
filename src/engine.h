@@ -32,6 +32,7 @@ API const char *parse(const char *source);
 API int field(int row, int cell, int key);
 API void commit(int id, int restart, int offset);
 API void cancel(void);
+API int frames_left(void);
 API void stop(void);
 API float *render(int n);
 API int state(int key);

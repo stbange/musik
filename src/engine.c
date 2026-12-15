@@ -256,6 +256,12 @@ int state(int key) {
                   active.tempo})[between(key, 0, 5) ? key : 0];
 }
 double phase(void) { return playing ? (double)clockUnits / (rate * 60.0) : 0; }
+// Ceiling division matches render's first sample at or beyond the beat.
+int frames_left(void) {
+  if (!playing)
+    return 0;
+  return (int)((rate * 60 - clockUnits + active.tempo - 1) / active.tempo);
+}
 static void onset(Track *t, int slot, int index, int owner) {
   Cell *c = &t->cells[slot];
   Preset *a = &bank[t->preset];
@@ -324,7 +330,7 @@ static float sound(Voice *v) {
     v->envelope = 1;
   else
     v->envelope *= v->decay;
-  if (v->envelope < .00005f && v->age > v->hold && v->age*v->rise >= 1) {
+  if (v->envelope < .00005f && v->age > v->hold && v->age * v->rise >= 1) {
     v->a = NULL;
     v->envelope = 0;
     return 0;

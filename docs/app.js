@@ -544,6 +544,10 @@ function endTake() {
 }
 function receive({ data: d }) {
   if (!running || !versions.has(d.id)) return;
+  if (d.ended) {
+    stop();
+    return;
+  }
   const change = d.id !== live?.id;
   meter = d;
   if (change) {
@@ -578,14 +582,6 @@ function receive({ data: d }) {
     if (r.division === 2) earn(256);
   }
   if (recording) notify("Recording · beat " + (d.beat + 1));
-  if (
-    replay &&
-    live.id === id &&
-    d.beat >= take.reduce((a, t) => a + t.span, 0)
-  ) {
-    stop();
-    return;
-  }
   sendStage();
 }
 $("play").onclick = () => (running ? stop() : start());
@@ -602,6 +598,10 @@ $("record").onclick = () => {
   if (recording) {
     endTake();
     timeline();
+    return;
+  }
+  if (replay || (!running && error)) {
+    notify("Stop replay or repair the score first");
     return;
   }
   const begin = () => {

@@ -19,6 +19,7 @@ class Player extends AudioWorkletProcessor {
         return;
       }
       this.timeline = data.timeline;
+      this.ending = false;
       this.submit(this.timeline ? this.timeline.shift() : data);
     };
     this.previous = 0;
@@ -35,10 +36,26 @@ class Player extends AudioWorkletProcessor {
     const [l, r] = outputs[0],
       e = this.e;
     if (!e.state(0) && !e.state(1)) return true;
-    e.render(l.length);
-    for (let i = 0; i < l.length; i++) {
-      l[i] = this.samples[i * 2];
-      r[i] = this.samples[i * 2 + 1];
+    if (this.ending) return false;
+    const finalBeat =
+      this.timeline &&
+      !this.timeline.length &&
+      e.state(0) === this.previous &&
+      e.state(0) &&
+      !e.state(1) &&
+      e.state(2) - this.start === this.span - 1;
+    const left = finalBeat ? e.frames_left() : Infinity;
+    const frames = Math.min(left, l.length);
+    if (frames) e.render(frames);
+    for (let i = 0; i < frames; i++) {
+      const fade = Math.min(1, (left - i) / 128);
+      l[i] = fade * this.samples[i * 2];
+      r[i] = fade * this.samples[i * 2 + 1];
+    }
+    if (left <= l.length) {
+      this.ending = true;
+      this.port.postMessage({ ended: true, id: this.previous });
+      return false;
     }
     const id = e.state(0),
       beat = e.state(2),

@@ -78,6 +78,7 @@ int main(void) {
   CHECK(!state(1));
   CHECK(!render(3000));
   CHECK(!phase());
+  CHECK(!frames_left());
   frames(30);
   char *s = load("docs/assets/start.musik");
   CHECK(!*parse(s));
@@ -87,6 +88,7 @@ int main(void) {
         field(1, 2, 1) - field(1, 2, 0) == 2);
   commit(1, 1, 0);
   frames(48000);
+  CHECK(frames_left() == 24000);
   CHECK(state(4) == 2 && state(2) == 1 && state(3) == 1 &&
         fabs(phase() - 1. / 3) < 1e-6);
   CHECK(!*parse("# Łódź\r\ntempo 80\r\nhaze [D3 - - -]\nglass [A4 . E5]"));
