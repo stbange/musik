@@ -26,7 +26,7 @@ The performance preview uses external synth presets in place of WAVs. It include
 - [ ] 3.3 Share undo and redo across input modes. Verify a one-byte diff for the D5 to E5 edit and exact restoration after a drag, row insertion, block move with inline comment, tempo edit and invalid draft.
 - [ ] 3.4 Compile valid drafts into immutable event plans. Run generated text-to-blocks and blocks-to-text cycles and compare bytes, controls and ordered events. Fuzz incomplete and oversized input under sanitizers.
 - [ ] 3.5 Add the bounded plan handoff, receipt and cancellation logic. Force late launches, saturation, explicit cancellation, typing after Launch, stop and tempo changes during rendering. Verify one launch, correct phase and no stale sample access.
-- [ ] 3.6 Bind the Launch shortcut and touch button and show playing, queued and private states. Replay the 13-beat example, checking the target marker, first E5 at frame 72000 and unchanged sound through a syntax error.
+- [x] 3.6 Bind the Launch shortcut and touch button and show playing, queued and private states. Replay the 13-beat example, checking the target marker, first E5 at frame 72000 and unchanged sound through a syntax error.
 
 ## 4. Build the instrument and its stage
 

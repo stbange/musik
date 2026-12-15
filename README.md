@@ -20,6 +20,18 @@ glass  [A4 . D5]
 
 Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library scenes replace the draft, individual phrases add a layer. **Stage** opens a second window showing active musical tokens and the reactive landscape. Use an extended desktop. The same button blacks out the stage. Allow pop-ups to use it. Closing it leaves the music running.
 
+## Play a miniature set
+
+Use **Project → Open Dusk & Bloom**. Export your work first because loading a project replaces your sections and take. Press **Replay** to hear a 54-second ambient set. Its order is editable in Timeline.
+
+```text
+song dusk for 3 bars, bloom for 6 bars * 2, dusk for 3 bars
+```
+
+Bar 9 brings in a high bell. Listen for it again at bar 15. To make a variation, **Split** the two passes of bloom, open the second block by clicking its instrument names, change its notes and choose **Use draft** on that block. **Update all** changes every linked use. **Undo order** reverses arrangement edits. **Split** on a single clip divides its duration in half and keeps the second half in phase.
+
+Use a name already on the timeline and write `from 8 for 5 beats` to hear five beats starting at the eighth beat of that phrase. Choose **Apply order** to update the blocks. Closing discards uncommitted order text. Changing the timeline leaves the current sound alone. **Replay** starts the order from the beginning. Save up to 256 passes per block and 2,048 expanded clips per take, subject to browser storage. The library, sections, timeline, take source and display all run in your browser.
+
 ## Try it locally
 
 The tested web build and loose assets are in this repository. [Download main](https://github.com/stbange/musik/archive/refs/heads/main.zip), extract it, then run this from its root and open [localhost](http://localhost:3000/).
@@ -69,7 +81,7 @@ cc -std=c17 -O3 -DMUSIK_TRACE -Isrc tests/endurance.c src/engine.c -lm -o build-
 
 ## Scope
 
-This is a performance preview. The editor supports looping rows. Section sequencing and take editing live in the Timeline UI and project JSON. The planned named section language, complete timeline round trips, verified cue monitoring, calibrated display sync, device recovery and full-set endurance testing remain open. Local storage can be cleared or unavailable. Export important work. Test with your intended hardware before performing.
+This is a performance preview. The editor supports looping rows. Section sequencing and take editing live in Timeline and project JSON. Musical sources and the order line use separate editors. The planned combined language for pattern and section definitions, arbitrary timed placements, verified cue monitoring, calibrated display sync, device recovery and full-set endurance testing remain open. Local storage can be cleared or unavailable. Export important work. Test with your intended hardware before performing.
 
 - [Implementation plan](docs/implementation-plan.md)
 - [First playable loop](openspec/changes/add-first-live-loop/proposal.md) · [Design](openspec/changes/add-first-live-loop/design.md) · [Tasks](openspec/changes/add-first-live-loop/tasks.md)

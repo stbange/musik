@@ -1,0 +1,160 @@
+// A recorded clip keeps its exact phrase source plus the slice after the
+// preceding comma in the song line. Whole-song edits can reorder references
+// without reformatting any other clip or changing a running performance.
+const Order = (() => {
+  const syntax =
+    /^(\s+)([a-z][a-z0-9_]{0,31})(?:\s+from\s+(\d+))?(\s+for\s+)(\d+)(\s+)(beats|bars)(?:\s*\*\s*(\d+))?(\s*)$/;
+  function term(part) {
+    if (typeof part !== "string" || part.length > 65536)
+      throw Error("Invalid phrase");
+    const m = syntax.exec(part);
+    if (!m)
+      throw Error(
+        "Use a space before each name, e.g. song p1 for 4 beats, p2 from 3 for 2 bars * 2",
+      );
+    const [, prefix, name, from, , n, , unit, times] = m;
+    const span = Number(n) * (unit === "bars" ? 4 : 1),
+      offset = Number(from ?? 1) - 1,
+      count = Number(times ?? 1);
+    if (
+      span < 1 ||
+      span > 100000 ||
+      offset < 0 ||
+      offset > 10000000 ||
+      count < 1 ||
+      count > 256
+    )
+      throw Error("Choose 1–100000 beats, a positive start and 1–256 repeats.");
+    return { name, prefix, span, offset, count };
+  }
+  function fresh(clips) {
+    const used = new Set(
+      clips.filter((t) => t.part).map((t) => term(t.part).name),
+    );
+    let i = 1;
+    while (used.has("p" + i)) i++;
+    return "p" + i;
+  }
+  function phrase(name, offset, span) {
+    return (
+      " " +
+      name +
+      (offset ? " from " + (offset + 1) : "") +
+      " for " +
+      span +
+      " beats"
+    );
+  }
+  function materialize(clips) {
+    // Older projects and live recordings store just the beat range.
+    const byScore = new Map(),
+      used = new Set();
+    for (const t of clips)
+      if (t.part) {
+        const x = term(t.part);
+        if (x.span !== t.span || x.offset !== t.offset)
+          throw Error("Inconsistent beat range");
+        used.add(x.name);
+        byScore.set(t.text, x.name);
+      }
+    let i = 1;
+    const known = new Map();
+    return clips.map((t) => {
+      if (!t.part) {
+        while (used.has("p" + i)) i++;
+        if (!byScore.has(t.text)) byScore.set(t.text, "p" + i++);
+        t = { ...t, part: phrase(byScore.get(t.text), t.offset, t.span) };
+      }
+      const { name } = term(t.part);
+      if (known.has(name) && known.get(name) !== t.text)
+        throw Error("Ambiguous phrase " + name);
+      known.set(name, t.text);
+      return t;
+    });
+  }
+  function code(clips) {
+    return "song" + clips.map((t) => t.part).join(",");
+  }
+  function parse(source, clips) {
+    if (source.length > 65536 || !/^song\s/.test(source))
+      throw Error("Begin with song followed by a space.");
+    const dict = new Map(clips.map((t) => [term(t.part).name, t.text]));
+    return source
+      .slice(4)
+      .split(",")
+      .map((part) => {
+        const { name, span, offset } = term(part);
+        if (!dict.has(name))
+          throw Error(
+            "Unknown phrase " + name + ". Use a name from the timeline.",
+          );
+        return { text: dict.get(name), part, span, offset };
+      });
+  }
+  function expand(clips) {
+    const out = [];
+    for (const t of clips) {
+      const { count } = term(t.part);
+      if (out.length + count > 2048)
+        throw Error("Replay supports up to 2048 clips.");
+      for (let i = 0; i < count; i++) out.push(t);
+    }
+    return out;
+  }
+  function resize(t, span) {
+    const part = t.part.replace(
+      /(\s+for\s+)\d+(\s+)(beats|bars)/,
+      (_, a, b, unit) =>
+        a +
+        (unit === "bars" && span % 4 === 0
+          ? span / 4 + b + "bars"
+          : span + b + "beats"),
+    );
+    return { ...t, part, span };
+  }
+  function repeat(t, n) {
+    const head = t.part.trimEnd(),
+      tail = t.part.slice(head.length);
+    const part =
+      (head.includes("*")
+        ? head.replace(/\d+$/, String(n))
+        : head + " * " + n) + tail;
+    return { ...t, part };
+  }
+  function split(t) {
+    const { count, name } = term(t.part);
+    if (count > 1) return [repeat(t, count - 1), repeat(t, 1)];
+    const cut = Math.floor(t.span / 2);
+    if (!cut || t.offset + cut > 10000000)
+      throw Error(
+        "Choose a clip with at least two beats and room for a later start.",
+      );
+    const offset = t.offset + cut,
+      span = t.span - cut;
+    return [
+      resize(t, cut),
+      { text: t.text, part: phrase(name, offset, span), offset, span },
+    ];
+  }
+  function detach(t, name, text) {
+    const old = term(t.part);
+    return {
+      ...t,
+      part:
+        old.prefix + name + t.part.slice(old.prefix.length + old.name.length),
+      text,
+    };
+  }
+  return {
+    term,
+    fresh,
+    materialize,
+    code,
+    parse,
+    expand,
+    resize,
+    repeat,
+    split,
+    detach,
+  };
+})();

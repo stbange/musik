@@ -95,6 +95,33 @@ async function test(browser, mobile) {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  await click("#files");
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("Open Dusk & Bloom · 54 s").click();
+  await page.waitForSelector(".clip");
+  assert.equal(await page.locator(".clip").count(), 3);
+  const order = page.locator(".song");
+  const original = await order.inputValue();
+  assert.equal(
+    original,
+    "song dusk for 3 bars, bloom for 6 bars * 2, dusk for 3 bars",
+  );
+  await page.getByText("Split", { exact: true }).nth(1).click();
+  assert.equal(await page.locator(".clip").count(), 4);
+  await page.getByText("Undo order", { exact: true }).click();
+  assert.equal(await order.inputValue(), original);
+  await order.fill("song bloom from 21 for 1 beats, dusk for 1 beats");
+  await page.getByText("Apply order").click();
+  await page.getByText("▶ Replay").click();
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await page.waitForSelector('#status:text("Stopped")');
+  await page.reload();
+  await page.waitForSelector("#play:enabled");
+  await click("#takes");
+  assert.equal(
+    await order.inputValue(),
+    "song bloom from 21 for 1 beats, dusk for 1 beats",
+  );
   assert.deepEqual(errors, []);
   console.log(mobile ? "Touch" : "Desktop", "passed");
   await page.close();

@@ -30,6 +30,8 @@ jobs:
       - run: cmake --build build --parallel 4 --config Release
       - run: ctest --test-dir build -C Release --output-on-failure
       - run: cmake --install build --prefix package --component studio --config Release
+      - if: runner.os == 'Linux'
+        run: SDL_VIDEO_DRIVER=offscreen SDL_AUDIO_DRIVER=dummy MESA_SHADER_CACHE_DISABLE=true package/musik --smoke
       - uses: actions/upload-artifact@v4
         with:
           name: musik-${{ runner.os }}-${{ runner.arch }}

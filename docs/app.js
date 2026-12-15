@@ -34,6 +34,7 @@ let ctx,
   id = 0,
   live,
   queued,
+  targetBeat,
   versions = new Map(),
   meter;
 let take = [],
@@ -440,6 +441,11 @@ function build() {
         "Add cell";
   });
 }
+function position(beat) {
+  return (
+    String(1 + Math.floor(beat / 4)).padStart(2, "0") + "." + (1 + (beat % 4))
+  );
+}
 function status() {
   $("play").disabled = loading || (!running && !!error);
   $("play").textContent = loading
@@ -452,7 +458,9 @@ function status() {
   $("status").textContent = !running
     ? "Stopped"
     : queued
-      ? "Queued · next beat"
+      ? targetBeat == null
+        ? "Queued · next beat"
+        : "Queued · " + position(targetBeat)
       : live?.text === score
         ? "Playing"
         : "Private draft";
@@ -546,9 +554,11 @@ async function start(sequence) {
     node.port.postMessage(
       sequence
         ? {
-            timeline: sequence.map((t) =>
-              snapshot(t.text, true, t.offset, t.span),
-            ),
+            timeline: sequence.map((t, i) => {
+              const prev = sequence[i - 1];
+              const continued = prev && t.offset === prev.offset + prev.span;
+              return snapshot(t.text, !continued, t.offset, t.span);
+            }),
           }
         : snapshot(score, true),
     );
@@ -582,8 +592,9 @@ function stop() {
 function launch(text = score, reset = false) {
   if (!running || loading || read(text).error) return;
   const d = snapshot(text, reset);
-  node.port.postMessage(d);
+  targetBeat = null;
   queued = d.id;
+  node.port.postMessage(d);
   replay = false;
   status();
 }
@@ -593,6 +604,11 @@ function recordBlock() {
   if (last) {
     last.span = meter.beat - last.beat;
     if (last.span <= 0) take.pop();
+  }
+  if (take.length >= 2048) {
+    endTake();
+    notify("Maximum take length · export your project");
+    return;
   }
   take.push({
     text: live.text,
@@ -613,6 +629,13 @@ function endTake() {
 }
 function receive({ data: d }) {
   if (!running || !versions.has(d.id)) return;
+  if (d.target != null) {
+    if (queued === d.id) {
+      targetBeat = d.target;
+      status();
+    }
+    return;
+  }
   if (d.ended) {
     stop();
     return;
@@ -675,6 +698,7 @@ $("record").onclick = () => {
   }
   const begin = () => {
     dialog.close();
+    pastOrders = futureOrders = [];
     take = [];
     recording = true;
     if (!running) start();
@@ -691,12 +715,36 @@ $("record").onclick = () => {
     button(body, "Replace take", begin);
   } else if (running || !error) begin();
 };
+let pastOrders = [],
+  futureOrders = [];
+function orderEdit(next) {
+  const revised = Order.materialize(next);
+  Order.expand(revised);
+  pastOrders.push(take);
+  if (pastOrders.length > 50) pastOrders.shift();
+  futureOrders = [];
+  take = revised;
+  save();
+  timeline();
+}
+function restoreOrder(from, to) {
+  to.push(take);
+  take = from.pop();
+  save();
+  timeline();
+}
 function timeline() {
-  modal("Timeline · " + take.reduce((n, x) => n + x.span, 0) + " beats");
+  if (!recording) take = Order.materialize(take);
+  const sequence = recording ? [] : Order.expand(take);
+  const beats = take.reduce(
+    (n, x) => n + x.span * (x.part ? Order.term(x.part).count : 1),
+    0,
+  );
+  modal("Timeline · " + beats + " beats");
   append(
     body,
     "p",
-    "Save drafts as sections. Launch from here to start at their first beat. Record captures the changes you actually play.",
+    "Save a draft to cue it live. Launch restarts the phrase on the next beat. Record captures only what you play.",
   );
   button(body, "＋ Save section", () => {
     sections.push(score);
@@ -715,74 +763,177 @@ function timeline() {
       dialog.close();
     });
     button(box, "Launch", () => cue(i));
-    button(box, "+ 4 beats", () => {
-      take.push({ text: s, offset: 0, span: 4 });
-      save();
-      timeline();
-    }).disabled = recording;
+    button(box, "+ 4 beats", () =>
+      orderEdit([...take, { text: s, offset: 0, span: 4 }]),
+    ).disabled = recording || sequence.length >= 2048;
     button(box, "×", () => {
       sections.splice(i, 1);
       cues();
       save();
       timeline();
-    });
+    }).setAttribute("aria-label", "Remove section " + (i + 1));
   });
-  if (take.length) {
-    append(body, "h3", "Captured arrangement");
-    button(body, "▶ Replay", () => {
-      const seq = take.slice();
-      stop();
-      dialog.close();
-      start(seq);
-    }).disabled = recording;
-    take.forEach((t, i) => {
-      const box = append(body, "div", "");
-      button(
-        box,
-        i +
-          1 +
-          " · " +
-          read(t.text)
-            .rows.map((r) => r.voice)
-            .join(" + "),
-        () => {
-          edit(t.text);
-          dialog.close();
-        },
-      );
-      if (recording) return;
-      const size = append(box, "input", "");
-      size.type = "number";
-      size.min = 1;
-      size.max = 100000;
-      size.style.width = "82px";
-      size.value = t.span;
-      size.setAttribute("aria-label", "Duration in beats");
-      size.onchange = () => {
-        t.span = Math.min(100000, Math.max(1, Math.floor(+size.value)));
-        save();
-        timeline();
-      };
-      append(box, "span", " beats ");
-      if (i)
-        button(box, "↑", () => {
-          take.splice(i - 1, 0, ...take.splice(i, 1));
-          save();
-          timeline();
-        });
-      button(box, "Use draft", () => {
-        t.text = score;
-        save();
-        timeline();
-      }).disabled = !!error;
-      button(box, "×", () => {
-        take.splice(i, 1);
-        save();
-        timeline();
-      });
-    });
+  if (recording) return;
+  if (pastOrders.length || futureOrders.length) {
+    button(body, "Undo order", () =>
+      restoreOrder(pastOrders, futureOrders),
+    ).disabled = !pastOrders.length;
+    button(body, "Redo order", () =>
+      restoreOrder(futureOrders, pastOrders),
+    ).disabled = !futureOrders.length;
   }
+  if (!take.length) return;
+  append(body, "h3", "Captured arrangement");
+  const line = append(body, "textarea", "", "song");
+  line.value = Order.code(take);
+  line.setAttribute("aria-label", "Song order");
+  line.spellcheck = false;
+  line.autocapitalize = "off";
+  const warning = append(body, "div", "", "bad");
+  warning.setAttribute("role", "status");
+  const apply = button(body, "Apply order", () => {
+    try {
+      orderEdit(Order.parse(line.value, take));
+    } catch (e) {
+      warning.textContent = e.message;
+    }
+  });
+  apply.disabled = true;
+  const revert = button(body, "Revert", () => timeline());
+  revert.disabled = true;
+  const controls = append(body, "fieldset", "", "arrange");
+  line.oninput = () => {
+    const dirty = line.value !== Order.code(take);
+    controls.disabled = dirty;
+    apply.disabled = revert.disabled = !dirty;
+    warning.textContent = dirty
+      ? "Apply or revert before replaying. Closing discards this order edit."
+      : "";
+  };
+  button(controls, "▶ Replay", () => {
+    const seq = sequence;
+    stop();
+    dialog.close();
+    start(seq);
+  });
+  const scores = new Map(take.map((t) => [t.text, null]));
+  for (const key of scores.keys()) scores.set(key, read(key));
+  const time = sequence.reduce(
+    (sum, t) => sum + (60 * t.span) / scores.get(t.text).tempo,
+    0,
+  );
+  append(
+    controls,
+    "small",
+    "  " + beats / 4 + " bars · " + Number(time.toFixed(2)) + " s",
+  );
+  const band = append(controls, "div", "", "band");
+  const numClips = sequence.length;
+  const names = new Map();
+  for (const t of take) {
+    const name = Order.term(t.part).name;
+    const info = names.get(name) ?? {
+      color: colors[names.size % colors.length],
+      uses: 0,
+    };
+    info.uses++;
+    names.set(name, info);
+  }
+  let beat = 1;
+  take.forEach((t, i) => {
+    const { count, name } = Order.term(t.part);
+    const x = scores.get(t.text);
+    const box = append(controls, "div", "", "clip");
+    const { color, uses } = names.get(name);
+    box.style.setProperty("--clip", color);
+    const label =
+      name + " · " + t.span + " beats" + (count > 1 ? " × " + count : "");
+    const segment = button(
+      band,
+      label,
+      () => {
+        box.scrollIntoView({ block: "center" });
+        box.querySelector("button").focus();
+      },
+      "segment",
+    );
+    segment.style.setProperty("--clip", color);
+    segment.style.flexGrow = t.span * count;
+    segment.title = "Beat " + beat + " · " + label;
+    append(
+      box,
+      "small",
+      "BEAT " +
+        beat +
+        "  /  " +
+        name +
+        "  ·  " +
+        x.tempo +
+        " BPM" +
+        (t.offset ? "  ·  FROM " + (t.offset + 1) : ""),
+    );
+    beat += t.span * count;
+    const open = button(box, x.rows.map((r) => r.voice).join(" + "), () => {
+      edit(t.text);
+      dialog.close();
+    });
+    open.title = "Open phrase as private draft";
+    const editRow = append(box, "div", "");
+    const size = append(editRow, "input", "");
+    size.type = "number";
+    size.min = 1;
+    size.max = 100000;
+    size.style.width = "82px";
+    size.value = t.span;
+    size.setAttribute("aria-label", "Duration in beats");
+    const replace = (...items) =>
+      orderEdit([...take.slice(0, i), ...items, ...take.slice(i + 1)]);
+    size.onchange = () =>
+      replace(
+        Order.resize(t, Math.min(100000, Math.max(1, Math.floor(+size.value)))),
+      );
+    append(editRow, "span", " beats ");
+    button(editRow, "Repeat", () =>
+      replace(Order.repeat(t, count + 1)),
+    ).disabled = count >= 256 || numClips >= 2048;
+    button(editRow, "Split", () => replace(...Order.split(t))).disabled =
+      count === 1 &&
+      (t.span < 2 ||
+        t.offset + Math.floor(t.span / 2) > 10000000 ||
+        numClips >= 2048);
+    if (i)
+      button(editRow, "↑", () => {
+        orderEdit([
+          ...take.slice(0, i - 1),
+          t,
+          take[i - 1],
+          ...take.slice(i + 1),
+        ]);
+      }).title = "Move earlier";
+    button(editRow, "Use draft", () =>
+      replace(Order.detach(t, Order.fresh(take), score)),
+    ).disabled = !!error;
+    if (uses > 1) {
+      button(editRow, "Update all " + name, () =>
+        orderEdit(
+          take.map((c) =>
+            Order.term(c.part).name === name ? { ...c, text: score } : c,
+          ),
+        ),
+      ).disabled = !!error;
+    }
+    button(editRow, "×", () => replace()).setAttribute(
+      "aria-label",
+      "Remove clip " + (i + 1),
+    );
+  });
+  append(
+    controls,
+    "p",
+    "Repeat links another pass. Split separates the last pass or cuts a single clip in half. Use draft makes that block independent. A start of 1 is the first beat of the phrase.",
+  );
 }
+
 $("takes").onclick = timeline;
 function catalogue(target) {
   modal("Sound library");
@@ -861,6 +1012,21 @@ function validProject(obj) {
     )
   )
     return false;
+  try {
+    Order.expand(Order.materialize(obj.take));
+  } catch {
+    return false;
+  }
+  return true;
+}
+function loadProject(obj) {
+  if (recording || obj.format !== 1 || !validProject(obj)) throw Error();
+  if (!confirm("Replace the current draft, saved sections and take?")) return;
+  sections = obj.sections;
+  cues();
+  pastOrders = futureOrders = [];
+  take = obj.take;
+  edit(obj.score);
   return true;
 }
 $("files").onclick = () => {
@@ -892,14 +1058,7 @@ $("files").onclick = () => {
         const obj = raw.trim().startsWith("{")
           ? JSON.parse(raw)
           : { score: raw, sections: [], take: [], format: 1 };
-        if (obj.format !== 1 || !validProject(obj)) throw Error();
-        if (!confirm("Replace the current draft, saved sections and take?"))
-          return;
-        sections = obj.sections;
-        cues();
-        take = obj.take;
-        edit(obj.score);
-        dialog.close();
+        if (loadProject(obj)) dialog.close();
       } catch {
         append(
           body,
@@ -910,6 +1069,14 @@ $("files").onclick = () => {
     };
     f.click();
   });
+  button(body, "Open Dusk & Bloom · 54 s", async () => {
+    try {
+      const data = await asset("assets/dusk.musik.json");
+      if (loadProject(JSON.parse(data))) timeline();
+    } catch {
+      append(body, "p", "Could not load the demo. Try reloading the studio.");
+    }
+  }).disabled = recording;
   button(body, "Restore first loop", () => {
     edit(starter);
     dialog.close();
@@ -1055,10 +1222,7 @@ function frame(now) {
   }
   if (meter) {
     stagePos = meter.local + meter.fraction;
-    $("counter").textContent =
-      String(1 + Math.floor(meter.beat / 4)).padStart(2, "0") +
-      "." +
-      ((meter.beat % 4) + 1);
+    $("counter").textContent = position(meter.beat);
   }
   Array.from($("lights").children).forEach((el, i) =>
     el.classList.toggle("on", i === (meter?.beat || 0) % 4),

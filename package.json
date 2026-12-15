@@ -1,9 +1,13 @@
 {
- "name":"musik-studio",
- "private":true,
- "scripts":{
- "test":"node tests/catalog.cjs && c8 --all --include docs/app.js --include docs/player.js --check-coverage --lines 95 node tests/editor.cjs",
- "browser":"node tests/browser.cjs"
- },
- "devDependencies":{"c8":"12.0.0","jsdom":"31.3.0","playwright":"1.66.0"}
+  "name": "musik-studio",
+  "private": true,
+  "scripts": {
+    "test": "node tests/catalog.cjs && c8 --all --include docs/app.js --include docs/order.js --include docs/player.js --check-coverage --lines 95 node tests/editor.cjs",
+    "browser": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "c8": "12.0.0",
+    "jsdom": "31.3.0",
+    "playwright": "1.66.0"
+  }
 }

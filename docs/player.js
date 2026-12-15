@@ -21,6 +21,8 @@ class Player extends AudioWorkletProcessor {
       this.timeline = data.timeline;
       this.ending = false;
       this.submit(this.timeline ? this.timeline.shift() : data);
+      if (!this.timeline && e.state(0) && e.state(1) === data.id)
+        this.port.postMessage({ id: data.id, target: e.state(2) + 1 });
     };
     this.previous = 0;
     this.count = 0;

@@ -81,7 +81,7 @@ function testContext(publicView = false) {
     setTimeout: (f) => f(),
   });
   const run = (code) => vm.runInContext(code, context);
-  for (const name of ["player.js", "app.js"])
+  for (const name of ["player.js", "order.js", "app.js"])
     vm.runInContext(file(name).toString(), context, {
       filename: path.resolve("docs", name),
     });
@@ -265,6 +265,32 @@ async function tests() {
   const size = select('input[aria-label="Duration in beats"]');
   size.value = 2;
   size.onchange();
+  click("Repeat");
+  assert.equal(run("Order.expand(take).length"), 3);
+  click("Split");
+  assert.equal(run("take.length"), 3);
+  click("Split");
+  assert.equal(run("take[1].offset"), 1);
+  click("Update all p1");
+  click("Undo order");
+  click("Undo order");
+  click("Redo order");
+  click("Undo order");
+  const setLine = (value) => {
+    const line = select(".song");
+    line.value = value;
+    line.oninput();
+    click("Apply order");
+  };
+  setLine("song unknown for 1 beats");
+  assert(get("body").textContent.includes("Unknown phrase"));
+  setLine("song p1 for 3 bars,  p1 for 6 bars * 2, p1 for 3 bars");
+  assert.equal(run("Order.expand(take).reduce((a,t)=>a+t.span,0)"), 72);
+  assert.equal(
+    select(".song").value,
+    "song p1 for 3 bars,  p1 for 6 bars * 2, p1 for 3 bars",
+  );
+  click("Undo order");
   click("Use draft");
   assert.equal(run("take[0].span"), 2);
   click("×");
@@ -280,6 +306,7 @@ async function tests() {
     new window.KeyboardEvent("keydown", { code: "Digit1", altKey: true }),
   );
   assert(run("queued"));
+  assert.equal(get("status").textContent, "Queued · 01.2");
   hit("cancel");
   get("deck").querySelector("button").click();
   assert(run("queued"));
@@ -380,6 +407,70 @@ async function tests() {
   assert.equal(broken.run("score"), init);
   assert.equal(broken.localStorage.getItem("musik-1"), backup);
   assert(broken.run("saveBlocked"));
+  // Match OpenSpec's partial-phrase capture at 80 BPM. One quantum is 128 frames.
+  const jam = testContext();
+  await ready(jam);
+  const base = jam.run("score");
+  const revision = base.replace("D5", "E5");
+  const bloom = "tempo 80\nbell [D4 - A4]";
+  jam.get("record").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  let blocks = 0;
+  function until(beat) {
+    const target = Math.ceil((beat * 36000) / 128) + 1;
+    jam.tick(target - blocks);
+    blocks = target;
+  }
+  until(6);
+  jam.run("launch(" + JSON.stringify(revision) + ")");
+  until(8);
+  jam.run('launch();$("cancel").click()');
+  until(11);
+  jam.run("launch(" + JSON.stringify(bloom) + ",true)");
+  until(19.8);
+  jam.get("record").click();
+  const capture = JSON.parse(jam.run("JSON.stringify(take)"));
+  assert.deepEqual(
+    capture.map((c) => [c.span, c.offset, c.text]),
+    [
+      [7, 0, base],
+      [5, 7, revision],
+      [8, 0, bloom],
+    ],
+  );
+  assert.equal(
+    jam.run("Order.code(take)"),
+    "song p1 for 7 beats, p2 from 8 for 5 beats, p3 for 8 beats",
+  );
+  for (const s of [
+    "",
+    "song p1 for 0 beats",
+    "song p1 for 1 bars * 257",
+    "song p1 from 0 for 1 beats",
+    "song p1",
+  ]) {
+    assert.throws(() => jam.run("Order.parse(" + JSON.stringify(s) + ",take)"));
+  }
+  const saved = jam.localStorage.getItem("musik-1");
+  const reopened = testContext();
+  reopened.localStorage.setItem("musik-1", saved);
+  await ready(reopened);
+  reopened.get("takes").click();
+  assert.equal(reopened.run("Order.code(take)"), jam.run("Order.code(take)"));
+  jam.click("▶ Replay");
+  await new Promise((resolve) => setImmediate(resolve));
+  blocks = 0;
+  for (let i = 0; i < 20; i++) {
+    until(i);
+    assert.equal(jam.run("meter.local"), i < 12 ? i : i - 12);
+    assert.equal(
+      jam.run("live.text"),
+      i < 7 ? base : i < 12 ? revision : bloom,
+    );
+  }
+  until(20);
+  assert(!jam.run("running"));
+  console.log("20-beat capture, offset, persistence and replay passed");
   console.log("Editor and worklet checks passed");
 }
 tests().catch((e) => {

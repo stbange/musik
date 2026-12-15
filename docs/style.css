@@ -772,3 +772,58 @@ body.public .sky {
   color: #142436;
   text-shadow: none;
 }
+.song {
+  display: block;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 14px/1.6 var(--mono);
+  color: var(--mint);
+  resize: vertical;
+  padding: 12px;
+  width: calc(100% - 8px);
+  min-height: 82px;
+}
+.arrange {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.band {
+  display: flex;
+  gap: 3px;
+  overflow: auto;
+  margin: 10px 0 16px;
+}
+.segment {
+  border-top: 3px solid var(--clip);
+  background: #292c40;
+  color: var(--clip);
+  padding: 11px 6px;
+  font: 12px var(--mono);
+  flex-basis: 0;
+  min-width: 94px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clip {
+  border-left: 3px solid var(--clip);
+  background: #111420;
+  margin: 6px 0;
+  padding: 9px 10px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.clip small {
+  color: var(--clip);
+  font: 12px var(--mono);
+  display: block;
+  padding: 4px;
+}
+.clip button {
+  padding: 7px 10px;
+}
+.clip input {
+  margin: 4px;
+}
