@@ -1,4 +1,4 @@
-[Musik on GitHub Pages](https://stbange.github.io/musik/) · Web preview in `main/docs` · Pages activation pending
+[Musik on GitHub Pages](https://stbange.github.io/musik/) · Web preview in `main/docs` · Deployment via GitHub Actions
 
 # Musik
 
@@ -133,7 +133,7 @@ The tested web build and loose assets are in this repository. [Download main](ht
 python3 -m http.server 3000 --bind 127.0.0.1 --directory docs
 ```
 
-For GitHub Pages use **Settings → Pages → Deploy from a branch → main → /docs**. The prebuilt folder keeps this preview deployable with a single branch. The planned Actions promotion pipeline is still outstanding.
+GitHub Pages uses **Settings → Pages → GitHub Actions**. The Pages workflow checks the catalogue and audio render before publishing `docs/` from `main`.
 
 ## Build and test
 
