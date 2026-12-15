@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "minorTonic": 2,
+  "credit": "Musik contributors · CC BY 4.0",
+  "collections": {
+    "Dawn": "Ambient",
+    "Harbor": "Ambient",
+    "Ember": "Downtempo",
+    "Delta": "Downtempo",
+    "Tundra": "Minimal",
+    "Nova": "Electronic",
+    "Meadow": "Minimal",
+    "Cinder": "Electronic"
+  },
+  "examples": {
+    "default": "[D4 . A4 . F4 . . .]",
+    "haze": "[D3+A3 - - -]",
+    "choir": "[F3+A3 - - - D3+A3 - - -]",
+    "mist": "[D3+A3+E4 - - -]",
+    "bass": "[D2 . A2 .]",
+    "sub": "[D2 - . .]",
+    "dust": "[. x . . . x x .] step 1/2",
+    "kick": "[x . . x . . x .] step 1/2",
+    "tide": "[x - - -]"
+  }
+}

@@ -8,7 +8,9 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 - [ ] 1.2 Implement atomic desktop saves, IndexedDB transactions and portable file transfer. Inject quota errors, permission denial and interruption. Verify the last good revision and current draft can be recovered.
 - [ ] 1.3 Add dependency checks, path and expansion limits and a missing-pack report. Exercise [project recovery](specs/music-library/spec.md) across desktop and web, including a hostile archive.
 - [ ] 1.4 Build a metadata-only catalog with filters, favorites and relative asset fetches. Find a three-beat ambient counterline and verify startup requests exclude other packs.
+  - The browser fetches collection metadata and the score catalogue on first open. Automated desktop and touch checks cover lazy loading, three-beat results, key fitting and favorites after reload. Separate on-demand score packs remain open.
 - [ ] 1.5 Implement safe visual or isolated audible previews, Keep, Layer and Cancel. Capture the main mix and verify no cue tone leaks before Launch, including on device removal.
+  - Stopped auditions use a short independent worklet. Live previews are visual only. The studio tests compare both audio channels across 700 buffers, check take and Stage isolation, and simulate a failed device. Hardware removal and independent cue monitoring remain open.
 - [ ] 1.6 Prototype a second desktop and same-origin browser window. Simulate blocked pop-ups, a single-screen phone and a closed stage. Document viable display and audio limits.
 - [ ] 1.7 Publish a contributor guide with a sample pack, Lua mission and sprite replacement. Reproduce each change without changing the executable hash.
 

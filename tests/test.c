@@ -193,6 +193,11 @@ int main(void) {
   commit(1, 1, 3);
   frames(36001);
   CHECK(!state(4));
+  CHECK(!*parse("tempo 80\nglass [Bb3+D4+F4+A4 - .] transpose -2"));
+  CHECK(field(0, 0, 2) == 56 && field(0, 0, 3) == 60 &&
+        field(0, 0, 4) == 63 && field(0, 0, 5) == 67);
+  CHECK(field(0, 0, 6) == -1 && field(0, 1, 2) == -1 &&
+        field(0, 2, 5) == -1 && field(0, 0, INT32_MAX) == -1);
   // Attacks are emitted once, after chance, gain and placement checks.
   stop();
   CHECK(!*parse("tempo 80\nglass [E4 .] transpose 12\nhaze [x] chance 0\n"

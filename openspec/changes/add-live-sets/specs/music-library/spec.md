@@ -14,6 +14,12 @@ The library SHALL provide versioned, credited, searchable instruments, rhythms, 
 - **THEN** a compatible result shows its duration, preview grid, instrumentation and attribution
 - **AND** insertion creates editable score material without launching it
 
+#### Scenario: Fit a counterline to the draft
+- **GIVEN** a six-cell Glass melody at two cells per beat, written in D minor
+- **WHEN** the player selects three beats and fits the melody to C minor
+- **THEN** its preview shows the shifted pitches and its written notes remain intact with `transpose -2`
+- **AND** Layer appends the phrase to the draft at its existing tempo and Undo restores the exact prior source
+
 #### Scenario: Validate the full collection
 - **WHEN** the proposed full library is packaged
 - **THEN** the inventory contains at least 128 distinct instruments, 512 rhythms, 256 melodies, 64 chord sequences and 24 editable songs
@@ -21,6 +27,12 @@ The library SHALL provide versioned, credited, searchable instruments, rhythms, 
 
 ### Requirement: Keep auditions off the live output
 An audition SHALL never enter the active performance, public view or captured take. When performing, audible previews SHALL require an explicitly configured independent cue output. Without a cue, preview SHALL be visual until playback stops.
+
+#### Scenario: Listen before performing
+- **GIVEN** playback and recording are stopped
+- **WHEN** a player listens to a selection alone or with the draft
+- **THEN** only the short audition runs and neither the draft, mission progress nor the take changes
+- **AND** changing the selection, closing the library or starting playback stops the audition even if audio initialization was pending
 
 #### Scenario: A single stereo device
 - **WHEN** a playing set has no independent cue and the performer selects a new pad

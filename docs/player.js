@@ -9,6 +9,7 @@ class Player extends AudioWorkletProcessor {
     if (!e.setup(e.input(), sampleRate)) throw Error("Invalid instrument pack");
     this.port.onmessage = ({ data }) => {
       if (data.stop) {
+        this.stopped = true;
         e.stop();
         this.timeline = null;
         return;
@@ -40,6 +41,7 @@ class Player extends AudioWorkletProcessor {
   process(inputs, outputs) {
     const [l, r] = outputs[0],
       e = this.e;
+    if (this.stopped) return false;
     if (!e.state(0) && !e.state(1)) return true;
     if (this.ending) return false;
     const finalBeat =

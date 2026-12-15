@@ -40,14 +40,17 @@ function testContext(publicView = false) {
   let playerClass, player;
   class Worklet {
     constructor(ctx, name, options) {
-      player = new playerClass(options);
+      const processor = new playerClass(options);
+      this.processor = processor;
       this.port = {
-        postMessage: (data) => player.port.onmessage({ data }),
+        postMessage: (data) => processor.port.onmessage({ data }),
         close() {},
       };
-      player.port.postMessage = (data) => this.port.onmessage({ data });
+      processor.port.postMessage = (data) => this.port.onmessage({ data });
     }
-    connect() {}
+    connect() {
+      player = this.processor;
+    }
     disconnect() {}
   }
   const context = vm.createContext({
@@ -81,14 +84,14 @@ function testContext(publicView = false) {
     setTimeout: (f) => f(),
   });
   const run = (code) => vm.runInContext(code, context);
-  for (const name of ["player.js", "order.js", "app.js"])
+  for (const name of ["player.js", "order.js", "library.js", "app.js"])
     vm.runInContext(file(name).toString(), context, {
       filename: path.resolve("docs", name),
     });
-  const tick = (n = 1) => {
+  const tick = (n = 1, stereo = false) => {
     const out = [[new Float32Array(128), new Float32Array(128)]];
     for (let i = 0; i < n; i++) player.process([], out);
-    return out[0][0];
+    return stereo ? out[0] : out[0][0];
   };
   const get = (id) => document.getElementById(id);
   function click(text) {
@@ -354,7 +357,224 @@ async function alternateMissions() {
     "Alternate solutions, missed cues and retry for missions 2–7 passed",
   );
 }
+async function browseSounds() {
+  const t = testContext();
+  await ready(t);
+  const { get, run, tick, click, document, window, localStorage } = t;
+  const sel = (selector) => document.querySelector(selector);
+  const hit = (selector) => sel(selector).click();
+  const turn = () => new Promise((resolve) => setImmediate(resolve));
+  const show = () => run("catalogue()");
+  const first = run("score");
+  const edit = (value) => run("edit(" + JSON.stringify(value) + ")");
+  const change = (s, v) => {
+    const el = sel(s);
+    el.value = v;
+    el.onchange();
+  };
+  const index = run("Library.index");
+  const pack = JSON.parse(file("assets/collections.json"));
+  const read = run("read");
+  const sample = ["Melody", "Dawn motif", "bell [D5]"];
+  for (const bad of [
+    ["wrong"],
+    ["Other", "Dawn", "glass [E5]"],
+    ["Scene", "Demo", "bad"],
+    ["Voice", "glass", "glass [C4]"],
+    ["Voice", "missing", "glass [C4]"],
+  ])
+    assert.throws(() => index(pack, ["glass"], [bad], read));
+  assert.throws(() => index({ ...pack, version: 3 }, [], [], read));
+  assert.throws(() => index(pack, [], [sample, sample], read));
+  assert(!run("library"));
+  await show();
+  assert.equal(run("library.items.length"), 992);
+  click("Melody");
+  change('[aria-label="All styles"]', "Ambient");
+  change('[aria-label="All lengths"]', "3");
+  assert.equal(document.querySelectorAll(".lib-item").length, 12);
+  const arrow = (key) =>
+    sel(".lib-item[aria-pressed=true]").dispatchEvent(
+      new window.KeyboardEvent("keydown", { key }),
+    );
+  arrow("ArrowDown");
+  assert.equal(sel(".lib-title h3").textContent, "Dawn Meltwater");
+  arrow("ArrowUp");
+  assert.equal(sel(".lib-title h3").textContent, "Dawn Sundial");
+  click("Dawn Sundial");
+  change(".lib-fit select", "-2");
+  assert.equal(sel(".lib-strip").textContent, "D5·G4·C5·");
+  assert.equal(sel(".lib-fit small").textContent, "G4 – D5");
+  assert(sel(".lib-detail pre").textContent.includes("vol 70 transpose -2"));
+  hit(".lib-star");
+  hit(".lib-listen");
+  await turn();
+  assert(tick().some((n) => n !== 0));
+  assert(sel(".lib-strip .lit"));
+  assert(!run("running || meter || node || id || progress || take.length"));
+  tick(1200);
+  assert(!run("audition"));
+  assert(!sel(".lib-strip .lit"));
+  assert.equal(run("score"), first);
+  hit(".lib-listen");
+  hit(".lib-cancel");
+  await turn();
+  assert(!run("audition"));
+  assert(tick().every((n) => n === 0));
+  await show();
+  click("★ Favorites");
+  assert.equal(sel(".lib-title h3").textContent, "Dawn Sundial");
+  hit(".lib-star");
+  assert(!sel(".lib-item"));
+  click("Chords");
+  change(".lib-fit select", "2");
+  assert.equal(sel(".lib-strip span").textContent, "B2+D3+F#3");
+  hit(".lib-mix input");
+  hit(".lib-listen");
+  await turn();
+  tick();
+  assert(run("audition.player"));
+  hit(".lib-listen");
+  assert(!run("audition"));
+  hit(".lib-keep");
+  assert(run('score.includes("vol 65 transpose 2")'));
+  get("undo").click();
+  assert.equal(run("score"), first);
+  await show();
+  click("Scene");
+  change(".lib-fit select", "-2");
+  assert.equal(
+    sel(".lib-detail pre").textContent.split("transpose -2").length,
+    4,
+  );
+  hit(".lib-layer");
+  assert.equal(run("rows.length"), 5);
+  assert.equal(run("current.tempo"), 80);
+  get("undo").click();
+  const raw =
+    "# Łódź\r\ntempo 96 seed 58\r\n  glass [D4 . A4] vol 080 at 6.1  # preserve";
+  edit(raw);
+  await run("catalogue(0)");
+  click("bell");
+  assert.equal(
+    sel(".lib-detail pre").textContent,
+    "tempo 96 seed 58\nbell [D4 . A4] vol 080 at 6.1  # preserve",
+  );
+  hit(".lib-listen");
+  await turn();
+  assert(tick().some((x) => x !== 0));
+  hit(".lib-keep");
+  assert.equal(run("score"), raw.replace("glass", "bell"));
+  await show();
+  click("Melody");
+  hit(".lib-layer");
+  assert(run("score").startsWith(raw.replace("glass", "bell") + "\r\n"));
+  edit("tempo 80\n" + "bell [D4]\n".repeat(12));
+  await show();
+  assert(sel(".lib-layer").disabled && !sel(".lib-mix"));
+  hit(".lib-cancel");
+  edit("tempo 80\nbell [");
+  await show();
+  assert(sel(".lib-layer").disabled);
+  assert(sel(".lib-note").textContent.includes("Repair"));
+  hit(".lib-cancel");
+  edit(first);
+  await show();
+  hit(".lib-listen");
+  await turn();
+  run("audition.player.onprocessorerror()");
+  assert(sel(".lib-note").textContent.includes("stopped"));
+  run('ctx.resume=()=>Promise.reject(Error("device unavailable"))');
+  hit(".lib-listen");
+  await turn();
+  assert(sel(".lib-note").textContent.includes("unavailable"));
+  assert(!run("audition"));
+  hit(".lib-listen");
+  sel("#dialog").oncancel();
+  await turn();
+  assert(!run("audition"));
+  hit(".lib-cancel");
+  // Delay the preview's audio device until after a live playback starts.
+  await show();
+  run(
+    "let releaseDevice; ctx.resume=()=>new Promise(resolve=>releaseDevice=resolve)",
+  );
+  hit(".lib-listen");
+  assert(run("audition && !audition.player"));
+  hit(".lib-cancel");
+  run("ctx.resume=async()=>{}");
+  // Compare actual stereo blocks to an independent uninterrupted performance.
+  const control = testContext();
+  await ready(control);
+  await Promise.all([run("start()"), control.run("start()")]);
+  run("releaseDevice()");
+  await turn();
+  assert(!run("audition"));
+  assert.deepEqual(tick(1, true), control.tick(1, true));
+  const publicFrames = [];
+  window.open = () => ({ postMessage: (frame) => publicFrames.push(frame) });
+  get("stage").click();
+  get("record").click();
+  const captured = run("JSON.stringify(take)");
+  await show();
+  click("Melody");
+  assert(sel(".lib-listen").disabled);
+  assert(!sel(".lib-mix"));
+  sel(".lib-listen").onclick();
+  assert(!run("audition"));
+  hit(".lib-layer");
+  for (let i = 0; i < 700; i++)
+    assert.deepEqual(tick(1, true), control.tick(1, true));
+  assert.equal(run("JSON.stringify(take)"), captured);
+  assert(
+    publicFrames.length > 1 &&
+      publicFrames.every((frame) => !frame.text.includes("vol 70")),
+  );
+  assert.equal(run("live.text"), first);
+  get("launch").click();
+  const queued = run("queued");
+  await show();
+  sel(".lib-item").dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+  assert.equal(run("queued"), queued);
+  assert(!get("dialog").open);
+  tick(300);
+  assert.equal(run("live.id"), queued);
+  assert.equal(run("take.length"), 2);
+  assert(publicFrames.at(-1).text.includes("vol 70"));
+  run("stop()");
+  control.run("stop()");
+  // Lazy requests must not write to a newer modal, including after a failure.
+  run(
+    'library=null; const realFetch=fetch; fetch=async url=>url.endsWith("/library.json")?{ok:false}:realFetch(url)',
+  );
+  const pending = show();
+  get("files").click();
+  await pending;
+  assert(!get("body").textContent.includes("Library unavailable"));
+  await show();
+  assert.equal(document.querySelectorAll(".lib-item").length, 128);
+  run("fetch=realFetch");
+  await show();
+  assert.equal(run("library.items.length"), 992);
+  localStorage.setItem("musik-favorites-1", "broken");
+  await show();
+  const storage = Object.getPrototypeOf(localStorage),
+    put = storage.setItem;
+  storage.setItem = () => {
+    throw Error("quota");
+  };
+  hit(".lib-star");
+  assert(sel(".lib-warning").textContent.includes("unavailable"));
+  storage.setItem = put;
+  console.log(
+    "Auditions, key fit, cancellation and unchanged live audio with capture passed",
+  );
+}
+
 async function tests() {
+  await browseSounds();
   await alternateMissions();
   await missionBoundaries();
   await solveMissions();
@@ -556,7 +776,9 @@ async function tests() {
   assert(draft().includes("step 1/2 vol 50 chance 65   # a"));
   select(".name").click();
   click("Change voice");
+  await new Promise((resolve) => setImmediate(resolve));
   click("bell");
+  click("Apply voice");
   assert(draft().includes("bell ["));
   select(".more").click();
   click("· Rest");
@@ -592,6 +814,7 @@ async function tests() {
   q.value = "Dawn";
   q.oninput();
   select(".list button").click();
+  click("Layer");
   assert.equal(run("rows.length"), 3);
   hit("files");
   click("Restore first loop");

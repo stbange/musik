@@ -51,7 +51,9 @@
         </button>
       </section>
       <div class="transport">
-        <button class="play" id="play" disabled>Loading</button>
+        <button class="play" id="play" autocomplete="off" disabled>
+          Loading
+        </button>
         <div class="tempo">
           <input
             id="tempo"
@@ -68,7 +70,9 @@
         </div>
         <span id="status" role="status">Preparing audio…</span>
         <button id="cancel" hidden>Cancel</button
-        ><button id="launch" disabled>Launch <kbd>Ctrl ↵</kbd></button>
+        ><button id="launch" autocomplete="off" disabled>
+          Launch <kbd>Ctrl ↵</kbd>
+        </button>
       </div>
       <div
         class="deck"
@@ -141,6 +145,7 @@
       <div id="body"></div>
     </dialog>
     <script src="musik.js"></script>
+    <script src="library.js"></script>
     <script src="order.js"></script>
     <script type="module" src="app.js"></script>
   </body>

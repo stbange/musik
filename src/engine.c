@@ -242,8 +242,10 @@ int field(int row, int cell, int key) {
   if (cell >= t->length)
     return -1;
   Cell *c = &t->cells[cell];
-  if (key == 2)
-    return c->count > 0 ? c->note[0] + t->transpose : -1;
+  if (key >= 2) {
+    int tone = key - 2;
+    return tone < c->count ? c->note[tone] + t->transpose : -1;
+  }
   return key ? c->to : c->from;
 }
 

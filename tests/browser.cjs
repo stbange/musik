@@ -10,11 +10,28 @@ async function test(browser, mobile) {
     hasTouch: mobile,
   });
   const errors = [];
+  const libraryRequests = [];
+  page.on("request", (r) => {
+    if (/\/(library|collections)\.json$/.test(r.url()))
+      libraryRequests.push(r.url());
+  });
   page.on("pageerror", (e) => errors.push(e.message));
   // Measure the actual output of the worklet in an independent analyser.
   await page.addInitScript(() => {
+    window.activePlayers = new Set();
+    window.peakPlayers = 0;
     const original = AudioWorkletNode.prototype.connect;
+    const disconnect = AudioWorkletNode.prototype.disconnect;
+    AudioWorkletNode.prototype.disconnect = function () {
+      window.activePlayers.delete(this);
+      return disconnect.call(this);
+    };
     AudioWorkletNode.prototype.connect = function (destination) {
+      window.activePlayers.add(this);
+      window.peakPlayers = Math.max(
+        window.peakPlayers,
+        window.activePlayers.size,
+      );
       const meter = this.context.createAnalyser();
       original.call(this, meter);
       window.signalLevel = () => {
@@ -29,11 +46,60 @@ async function test(browser, mobile) {
   await page.goto(url);
   const click = async (selector) =>
     mobile ? page.tap(selector) : page.click(selector);
-  await page.waitForSelector("#play:enabled");
+  await page.waitForSelector('#play:enabled:has-text("Play")');
   await page.waitForSelector(".row");
   assert.equal(await page.locator(".row").count(), 2);
   const code = page.locator("#source");
   const initial = await code.inputValue();
+  assert.equal(libraryRequests.length, 0);
+  await click("#library");
+  await click('.lib-tab:text("Melody")');
+  assert.equal(libraryRequests.length, 2);
+  await page.getByLabel("All styles").selectOption("Ambient");
+  await page.getByLabel("All lengths").selectOption("3");
+  await page.getByLabel("Search library").fill("sundial");
+  assert.equal(await page.locator(".lib-item").count(), 1);
+  assert.equal(await page.locator(".lib-title h3").innerText(), "Dawn Sundial");
+  await page.getByLabel("Fit to minor key").selectOption("-2");
+  assert.equal(
+    await page.locator(".lib-strip span").first().textContent(),
+    "D5",
+  );
+  const phrase = "glass [E5 . A4 . D5 .] step 1/2 vol 70 transpose -2";
+  assert(
+    (await page.locator(".lib-detail pre").textContent()).includes(phrase),
+  );
+  assert(
+    await page
+      .locator("#dialog")
+      .evaluate((d) => d.scrollWidth <= d.clientWidth),
+  );
+  await click(".lib-star");
+  await click(".lib-listen");
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await page.waitForSelector(".lib-strip .lit");
+  assert.equal(await code.inputValue(), initial);
+  assert.equal(await page.locator("#status").innerText(), "Stopped");
+  await click(".lib-mix input");
+  assert.equal(await page.evaluate(() => window.activePlayers.size), 0);
+  await click(".lib-listen");
+  await page.waitForFunction(
+    () => window.activePlayers.size === 1 && window.signalLevel() > 0.001,
+  );
+  await click(".lib-layer");
+  assert.equal(await page.evaluate(() => window.activePlayers.size), 0);
+  assert.equal(await code.inputValue(), initial + phrase);
+  await click("#undo");
+  assert.equal(await code.inputValue(), initial);
+  await click("#library");
+  await click('.lib-tab:text("Favorites")');
+  assert.equal(await page.locator(".lib-item").count(), 1);
+  await click(".lib-listen");
+  await page.waitForFunction(() => window.activePlayers.size === 1);
+  if (mobile) await click(".lib-cancel");
+  else await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.activePlayers.size === 0);
+  assert.equal(await code.inputValue(), initial);
   await click(".row:nth-child(2) .name");
   await page
     .getByRole("combobox", { name: "Transpose", exact: true })
@@ -123,6 +189,15 @@ async function test(browser, mobile) {
   ]);
   await stage.waitForSelector('#skytext:has-text("glass")');
   await stage.waitForSelector("#skytext mark.sounding");
+  await click("#library");
+  await click('.lib-tab:text("Favorites")');
+  assert(await page.isDisabled(".lib-listen"));
+  assert((await page.locator(".lib-note").innerText()).includes("Visual only"));
+  await click(".lib-layer");
+  await page.waitForSelector('#status:text("Private draft")');
+  assert.equal(await page.evaluate(() => window.activePlayers.size), 1);
+  assert(!(await stage.locator("#skytext").innerText()).includes("vol 70"));
+  await click("#undo");
   assert(!(await stage.locator("#phase").isVisible()));
   assert(!(await stage.locator(".lesson").isVisible()));
   assert(!(await stage.locator("#skytext").innerText()).includes("#"));
@@ -143,12 +218,19 @@ async function test(browser, mobile) {
   await click("#play");
   await click("#library");
   await page.getByText("Scene", { exact: true }).click();
-  await page.getByText("Dawn Rise", { exact: true }).click();
+  await page.locator(".list").getByText("Dawn Rise", { exact: true }).click();
+  await page.getByText("Keep as draft", { exact: true }).click();
   await page.waitForSelector('#message:text("Ready")');
+  assert.equal(await page.evaluate(() => window.peakPlayers), 1);
+  assert.equal(await page.evaluate(() => window.activePlayers.size), 0);
   const saved = await code.inputValue();
   await page.reload();
-  await page.waitForSelector("#play:enabled");
+  await page.waitForSelector('#play:enabled:has-text("Play")');
   assert.equal(await code.inputValue(), saved);
+  await click("#library");
+  await click('.lib-tab:text("Favorites")');
+  assert.equal(await page.locator(".lib-title h3").innerText(), "Dawn Sundial");
+  await click(".lib-cancel");
   assert(!(await page.locator(".lesson").isVisible()));
   await click("#mission");
   await page.getByText("✓ 1 · First light", { exact: true }).click();
@@ -188,7 +270,7 @@ async function test(browser, mobile) {
   await page.waitForFunction(() => window.signalLevel?.() > 0.001);
   await page.waitForSelector('#status:text("Stopped")');
   await page.reload();
-  await page.waitForSelector("#play:enabled");
+  await page.waitForSelector('#play:enabled:has-text("Play")');
   await click("#takes");
   assert.equal(
     await order.inputValue(),
@@ -202,8 +284,12 @@ async function test(browser, mobile) {
       route.fulfill({ status: 404, body: "missing" }),
     );
     await page.reload();
-    await page.waitForSelector("#play:enabled");
+    await page.waitForSelector('#play:enabled:has-text("Play")');
     assert.equal(await page.locator("#title").textContent(), "Free play");
+    await click("#library");
+    await page.waitForSelector('#body:has-text("voices only")');
+    assert.equal(await page.locator(".lib-item").count(), 128);
+    await click("#dismiss");
     await click("#play");
     await page.waitForFunction(() => window.signalLevel?.() > 0.001);
     await click("#play");

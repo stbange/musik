@@ -66,6 +66,7 @@ function button(parent, text, click, cls = "choice") {
   return b;
 }
 function modal(title) {
+  silence();
   $("heading").textContent = title;
   body.replaceChildren();
   if (!dialog.open) dialog.showModal();
@@ -119,7 +120,7 @@ function save() {
     $("info").textContent = "Storage full · export project";
   }
 }
-function read(raw) {
+function read(raw, showPitches = false) {
   if (raw.includes("\0") || bytes(raw).length > 16385)
     return { error: "Use up to 16 KiB of plain text" };
   const error = parse(raw);
@@ -134,12 +135,16 @@ function read(raw) {
     for (let j = 0; j < f(4); j++) {
       const start = offset(field(i, j, 0)),
         end = offset(field(i, j, 1));
-      notes.push({
+      const note = {
         start,
         end,
         pitch: field(i, j, 2),
         text: raw.slice(start, end),
-      });
+      };
+      if (showPitches && note.pitch >= 0 && note.text !== "x") {
+        note.tones = note.text.split("+").map((_, k) => field(i, j, 2 + k));
+      }
+      notes.push(note);
     }
     rows.push({
       start: at(0),
@@ -733,22 +738,102 @@ function snapshot(text, reset = false, offset = 0, span = 0) {
   versions.set(id, item);
   return { id, reset, offset, span, bytes: bytes(text) };
 }
+let moduleReady, audition;
+async function audioNode() {
+  if (!ctx) {
+    ctx = new AudioContext({ latencyHint: "interactive" });
+    moduleReady = ctx.audioWorklet.addModule("player.js");
+  }
+  await Promise.all([ctx.resume(), moduleReady]);
+  return new AudioWorkletNode(ctx, "musik", {
+    numberOfInputs: 0,
+    outputChannelCount: [2],
+    processorOptions: { module: wasm, bank: bytes(bank) },
+  });
+}
+function disconnect(player) {
+  player.port.onmessage = player.onprocessorerror = null;
+  player.disconnect();
+  player.port.postMessage({ stop: true });
+  player.port.close();
+}
+function silence(error) {
+  if (!audition) return;
+  const { player, done } = audition;
+  audition = null;
+  if (player) disconnect(player);
+  done(error);
+}
+function canListen() {
+  return !running && !loading && !recording;
+}
+async function listen(info, position, done) {
+  if (!canListen()) return done("Stop playback to listen.");
+  silence();
+  const request = (audition = { done });
+  try {
+    const player = await audioNode();
+    if (request !== audition || !dialog.open || !canListen()) {
+      disconnect(player);
+      return;
+    }
+    request.player = player;
+    player.onprocessorerror = () => {
+      if (request === audition) silence("Preview stopped. Try again.");
+    };
+    player.port.onmessage = ({ data }) => {
+      if (request !== audition) return;
+      if (data.ended) silence();
+      else position(data.local + data.fraction);
+    };
+    // A separate worklet owns this short audition. No transport IDs,
+    // take receipts, mission events or Stage messages are generated.
+    const span = Math.min(
+      8,
+      Math.max(
+        4,
+        ...info.rows.map((r) => Math.ceil(r.notes.length / r.division)),
+      ),
+    );
+    player.port.postMessage({
+      timeline: [
+        {
+          id: 1,
+          bytes: bytes(info.text),
+          reset: true,
+          offset: info.offset,
+          span,
+        },
+      ],
+    });
+    player.connect(ctx.destination);
+  } catch {
+    if (request === audition) {
+      ctx = null;
+      silence("Preview unavailable. Check the audio device and retry.");
+    }
+  }
+}
+dialog.oncancel = () => silence();
+dialog.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  // Dismissing the library must never cancel a queued live launch.
+  e.preventDefault();
+  e.stopPropagation();
+  $("dismiss").click();
+});
+dialog.onclose = () => {
+  if (!dialog.open) silence();
+};
+
 async function start(sequence) {
   if (loading) return;
+  silence();
   loading = true;
   status();
   try {
-    if (!ctx) {
-      ctx = new AudioContext({ latencyHint: "interactive" });
-      await ctx.audioWorklet.addModule("player.js");
-    }
-    await ctx.resume();
     versions.clear();
-    node = new AudioWorkletNode(ctx, "musik", {
-      numberOfInputs: 0,
-      outputChannelCount: [2],
-      processorOptions: { module: wasm, bank: bytes(bank) },
-    });
+    node = await audioNode();
     node.onprocessorerror = () => {
       stop();
       $("message").textContent = "Audio stopped. Press Play to retry.";
@@ -784,10 +869,7 @@ function stop() {
   stagePos = 0;
   $("phase").textContent = "";
   if (node) {
-    node.port.onmessage = null;
-    node.disconnect();
-    node.port.postMessage({ stop: true });
-    node.port.close();
+    disconnect(node);
     node = null;
   }
   versions.clear();
@@ -1233,61 +1315,132 @@ function timeline() {
 }
 
 $("takes").onclick = timeline;
-function catalogue(target) {
-  modal("Sound library");
-  const q = append(body, "input", "");
-  q.type = "search";
-  q.placeholder = "Search e.g. glass, tide, harbor…";
-  const tabs = append(body, "div", ""),
-    list = append(body, "div", "", "list");
-  let filter = "Voice";
-  const entries = voices
-    .map((v) => ["Voice", v, v + " [D4 . A4 . F4 . . .]"])
-    .concat(library);
-  function update() {
-    list.replaceChildren();
-    const hits = entries.filter(
-      ([type, name, s]) =>
-        type === filter &&
-        (name + " " + s).toLowerCase().includes(q.value.toLowerCase()),
-    );
-    append(
-      list,
-      "p",
-      hits.length +
-        " matches · " +
-        (target != null ? "Replace voice" : "Insert into draft"),
-    );
-    for (const [type, name, text] of hits)
-      button(list, name, () => {
-        if (target != null) {
-          const r = rows[target];
-          patch(r.name, r.name + r.voice.length, name);
-        } else if (type === "Scene") {
-          edit(text);
-          dialog.close();
-        } else if (!error && rows.length < 12) {
-          patch(
-            score.length,
-            score.length,
-            (score.endsWith("\n") ? "" : newline()) + text,
-          );
-        } else append(body, "p", "Repair the draft or remove a layer first.");
-      }).title = text;
+async function catalogue(target) {
+  if (!parse) return;
+  modal(target == null ? "Sound library" : "Choose a voice");
+  const root = append(body, "div", "Loading sounds…", "library");
+  const changeVoice = target != null;
+  const row = rows[target];
+  function prepare(entry, shift) {
+    const header = error
+      ? "tempo 80"
+      : score
+          .slice(0, rows[0].start)
+          .match(/^[ \t]*tempo[^\r\n#]*/m)[0]
+          .trim();
+    let text = changeVoice
+      ? header +
+        "\n" +
+        entry.name +
+        score.slice(row.name + row.voice.length, row.end)
+      : entry.type === "Scene"
+        ? entry.text
+        : header + "\n" + entry.text;
+    let data = read(text, true);
+    if (data.error) return data;
+    if (shift) {
+      for (const r of [...data.rows].reverse()) {
+        if (!r.notes.some((n) => n.tones)) continue;
+        const end = r.close + 1;
+        const tail = modifiers(
+          { ...r, transpose: r.transpose + shift },
+          r,
+          text.slice(end, r.end),
+        );
+        text = text.slice(0, end) + tail + text.slice(r.end);
+      }
+      data = read(text, true);
+      if (data.error) return data;
+    }
+    const added = text.slice(data.rows[0].start).replace(/\r?\n/g, newline());
+    const layer = (score.endsWith("\n") ? "" : newline()) + added;
+    const mixedText = changeVoice
+      ? score.slice(0, row.name) +
+        entry.name +
+        score.slice(row.name + row.voice.length)
+      : score + layer;
+    const mix = read(mixedText);
+    const offset = changeVoice ? Math.max(0, row.at) : 0;
+    const layerError = error
+      ? "Repair the source before layering."
+      : !changeVoice && rows.length + data.rows.length > 12
+        ? "Remove a layer first. The limit is 12."
+        : mix.error;
+    return {
+      ...data,
+      text,
+      layer,
+      layerError,
+      offset,
+      mix: { ...mix, text: mixedText, offset },
+    };
   }
-  for (const cat of ["Voice", "Melody", "Chords", "Rhythm", "Scene"]) {
-    if (target != null && cat !== "Voice") continue;
-    button(tabs, cat, () => {
-      filter = cat;
-      update();
+  function close() {
+    silence();
+    dialog.close();
+  }
+  function apply(entry, info, layer) {
+    silence();
+    if (changeVoice) {
+      const end = row.name + row.voice.length;
+      patch(row.name, end, entry.name);
+    } else if (layer) {
+      patch(score.length, score.length, info.layer);
+    } else {
+      edit(info.text);
+      close();
+    }
+  }
+  try {
+    if (!library) {
+      const [pack, entries] = await Promise.all([
+        asset("assets/collections.json").then(JSON.parse),
+        asset("assets/library.json")
+          .then(JSON.parse)
+          .catch(() => null),
+      ]);
+      if (!root.isConnected || !dialog.open) return;
+      const items = Library.index(pack, voices, entries ?? [], read);
+      if (entries) library = { items, credit: pack.credit };
+      else {
+        append(
+          body,
+          "p",
+          "Library unavailable · voices only. Reopen to retry.",
+        );
+        return open(items, pack.credit);
+      }
+    }
+    open(library.items, library.credit);
+  } catch (e) {
+    root.textContent = "Library unavailable · " + e.message;
+  }
+  function open(items, credit) {
+    if (!root.isConnected || !dialog.open) return;
+    root.replaceChildren();
+    Library.browse({
+      root,
+      items: changeVoice ? items.filter((x) => x.type === "Voice") : items,
+      credit,
+      append,
+      button,
+      changeVoice,
+      prepare,
+      apply,
+      canListen,
+      listen,
+      silence,
+      slotAt,
+      close,
     });
   }
-  q.oninput = update;
-  update();
 }
 $("library").onclick = $("add").onclick = () => catalogue();
 $("studio").onclick = () => source.focus();
-$("dismiss").onclick = () => dialog.close();
+$("dismiss").onclick = () => {
+  silence();
+  dialog.close();
+};
 function validProject(obj) {
   if (
     !obj ||
@@ -1619,28 +1772,9 @@ async function boot() {
     return;
   }
   let lessons;
-  [bank, starter, library, lessons, wasm] = await Promise.all([
+  [bank, starter, lessons, wasm] = await Promise.all([
     asset("assets/voices.txt"),
     asset("assets/start.musik"),
-    asset("assets/library.json")
-      .then(JSON.parse)
-      .then((list) => {
-        if (
-          !Array.isArray(list) ||
-          list.some(
-            (e) =>
-              !Array.isArray(e) ||
-              e.length !== 3 ||
-              !e.every((v) => typeof v === "string"),
-          )
-        )
-          throw Error();
-        return list;
-      })
-      .catch(() => {
-        notify("Library unavailable · instrument voices are still loaded");
-        return [];
-      }),
     asset("scripts/mission.lua").catch(() => ""),
     fetch("audio.wasm")
       .then((r) => r.arrayBuffer())

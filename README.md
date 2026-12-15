@@ -18,7 +18,17 @@ haze   [D3 - - -]
 glass  [A4 . D5]
 ```
 
-Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library scenes replace the draft, individual phrases add a layer. **Stage** opens a second window showing active musical tokens and the reactive landscape. Use an extended desktop. The same button blacks out the stage. Allow pop-ups to use it. Closing it leaves the music running.
+Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library selections open a preview. Choose **Layer** to add a phrase or **Keep as draft** to replace the current score. **Stage** opens a second window showing active musical tokens and the reactive landscape. Use an extended desktop. The same button blacks out the stage. Allow pop-ups to use it. Closing it leaves the music running.
+
+## Find a counterline
+
+1. While stopped, open **Library → Melody**. Choose **Ambient** and **3 beats**. Try **Dawn Sundial** or **Harbor Low tide**. Use ↑ and ↓ in the results to compare phrases. A star saves a favorite in this browser.
+2. Press **Listen** to play a short excerpt through the main output. Check **Listen with draft** and press **Listen** again to hear the phrase over your own loop. The preview plays for four to eight beats. Close it with **Cancel** or Escape.
+3. Try **C minor**. The preview grid shows sounding pitches and the source gains `transpose -2`. The original notes stay editable. The pitch range includes every note in a chord. Trigger-only rhythms have no key selector.
+4. Choose **Layer** to append the selection at your current tempo or **Keep as draft** to replace the private draft. A scene has its own tempo when kept. Undo reverses either edit. For just an instrument swap, click an existing layer name and choose **Change voice**.
+5. Press **Play** to start from stopped. While playing or recording, the library offers visual previews only. Edit the private draft and press **Launch** to send a change to the next beat. The audience display and recorded take follow the live version.
+
+The browser library contains **128 voices, 264 melodies, 512 rhythms, 64 chord sequences and 24 scenes**. Search combines words across names, instruments, styles and written notes. Length uses beats, so a six-cell pattern at double speed matches three beats. Scenes can have several loop lengths. The browser fetches the catalogue on first use and keeps it in memory until reload. Open it once before taking a session offline.
 
 ## Practice a live change
 
@@ -121,7 +131,9 @@ Run `node tests/performance.cjs --hour` for one simulated hour using three score
 
 - `src/engine.c` parses the score and generates audio. A second Wasm instance runs in the audio worklet. The C engine owns the sample clock. `docs/app.js` handles browser editing, storage and interaction.
 - `docs/assets/voices.txt` contains one preset per line. Fields are name, attack seconds, decay seconds, modulation depth, frequency ratio, detune, echo send, gain and type (0 held, 1 percussive, 2 noise, 3 kick, 4 partials). Adjust an existing line, reload and run the catalogue check.
-- `docs/assets/library.json` holds editable phrases and scenes. The pack includes algorithmically generated variations. Listening review and individual metadata are pending.
+- `docs/assets/library.json` holds editable phrases and scenes. A phrase entry looks like `["Melody", "Dawn Sundial", "glass [E5 . A4 . D5 .] step 1/2 vol 70"]`. A Scene includes the tempo and all its rows. Keep category and title pairs unique and stable because local favorites use those pairs.
+- `docs/assets/collections.json` supplies pack version 1, shared attribution, collection styles and voice examples. The collection is the title’s first word. For voices, the prefix before the underscore identifies it, with unprefixed voices in Dawn. The reference minor tonic uses pitch class 2 for D. Keep new material in the pack scale for key fitting. Styles are browsing suggestions. Most patterns are generated variations. Individual listening review and separate packs remain open.
+- `node tests/catalog.cjs` checks the inventory, parses the scores in the shipped C audio module and checks for a signal from every item. The editor tests compare the live stereo mix to a separate uninterrupted render during visual preview, then verify capture and Stage at Launch.
 - `docs/scripts/mission.lua` contains the twelve prompts and completion checks. The host supplies achievement flags. The audio engine reports note attacks after placement, gain and chance checks. `src/training.c` checks pitch, chords and phrase alignment on the rendered version. Edit and reload. The two shader files in `docs/assets` control the stage. Project imports contain data only.
 
 ### Change a mission

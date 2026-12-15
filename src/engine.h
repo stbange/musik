@@ -30,6 +30,8 @@ extern Score draft, active;
 extern int total;
 API int setup(const char *text, int hz);
 API const char *parse(const char *source);
+// Cell keys 0 and 1 return source offsets. Keys 2 through 5 return
+// transposed MIDI pitches in written chord order, or -1 for a missing tone.
 API int field(int row, int cell, int key);
 API void commit(int id, int restart, int offset);
 API void cancel(void);
