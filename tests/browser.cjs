@@ -122,6 +122,21 @@ async function test(browser, mobile) {
     await order.inputValue(),
     "song bloom from 21 for 1 beats, dusk for 1 beats",
   );
+  if (!mobile) {
+    await page.route("**/scripts/mission.lua", (route) =>
+      route.fulfill({ body: "function mission() while true do end end" }),
+    );
+    await page.route("**/assets/library.json", (route) =>
+      route.fulfill({ status: 404, body: "missing" }),
+    );
+    await page.reload();
+    await page.waitForSelector("#play:enabled");
+    assert.equal(await page.locator("#title").textContent(), "Free play");
+    await click("#play");
+    await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+    await click("#play");
+    await page.waitForSelector('#status:text("Stopped")');
+  }
   assert.deepEqual(errors, []);
   console.log(mobile ? "Touch" : "Desktop", "passed");
   await page.close();

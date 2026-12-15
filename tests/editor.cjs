@@ -26,8 +26,7 @@ function testContext(publicView = false) {
     _draw() {},
     ccall(name, ret, types, args) {
       if (name !== "setup") return 1;
-      buffer.write(args[0] + "\0", e.input());
-      return e.setup(e.input(), args[1]);
+      return e.setup(args[0], args[1]);
     },
     cwrap: (name) =>
       name === "lesson"

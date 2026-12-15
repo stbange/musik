@@ -485,11 +485,16 @@ function showLesson() {
     }
   $("level").textContent =
     "MISSION " + String(level).padStart(2, "0") + " / 12";
-  $("title").textContent = mission(level, 0, 0);
+  const title = mission(level, 0, 0);
   const done = mission(level, 2, progress);
-  $("guide").textContent = done
-    ? "✓ Complete · " + mission(level, 1, 0)
-    : mission(level, 1, 0);
+  const hint = mission(level, 1, 0);
+  const failed = !title || !hint;
+  $("title").textContent = failed ? "Free play" : title;
+  $("guide").textContent = failed
+    ? "Missions paused. Check scripts/mission.lua, then reload."
+    : (done ? "✓ Complete · " : "") + hint;
+  $("next").hidden = failed;
+  $("mission").disabled = failed;
   $("next").textContent = done ? "Next →" : "Skip →";
 }
 function earn(mask) {
@@ -1283,8 +1288,26 @@ async function boot() {
   [bank, starter, library, lessons, wasm] = await Promise.all([
     asset("assets/voices.txt"),
     asset("assets/start.musik"),
-    asset("assets/library.json").then(JSON.parse),
-    asset("scripts/mission.lua"),
+    asset("assets/library.json")
+      .then(JSON.parse)
+      .then((list) => {
+        if (
+          !Array.isArray(list) ||
+          list.some(
+            (e) =>
+              !Array.isArray(e) ||
+              e.length !== 3 ||
+              !e.every((v) => typeof v === "string"),
+          )
+        )
+          throw Error();
+        return list;
+      })
+      .catch(() => {
+        notify("Library unavailable · instrument voices are still loaded");
+        return [];
+      }),
+    asset("scripts/mission.lua").catch(() => ""),
     fetch("audio.wasm")
       .then((r) => r.arrayBuffer())
       .then((b) => WebAssembly.compile(b)),
@@ -1293,12 +1316,17 @@ async function boot() {
     .trim()
     .split("\n")
     .map((l) => l.split(" ")[0]);
-  if (
-    !m.ccall("setup", "number", ["string", "number"], [bank, 48000]) ||
-    !m.ccall("lessons", "number", ["string"], [lessons])
-  )
-    throw Error("Check voice and lesson assets");
-  mission = m.cwrap("lesson", "string", ["number", "number", "number"]);
+  if (bytes(bank).length > 65536) throw Error("Voice file exceeds 64 KiB");
+  m.HEAPU8.set(bytes(bank), m._input());
+  if (!m.ccall("setup", "number", ["number", "number"], [m._input(), 48000]))
+    throw Error("Check assets/voices.txt");
+  const script = bytes(lessons);
+  const allowed = script.length <= 65536 && !lessons.includes("\0");
+  if (allowed) m.HEAPU8.set(script, m._input());
+  mission =
+    allowed && m.ccall("lessons", "number", ["number"], [m._input()])
+      ? m.cwrap("lesson", "string", ["number", "number", "number"])
+      : () => "";
   field = m._field;
   const ptr = m._input();
   const parsePtr = m.cwrap("parse", "string", ["number"]);

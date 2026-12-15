@@ -1,0 +1,26 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "headless",
+      "displayName": "Engine and mission tests",
+      "binaryDir": "${sourceDir}/build-headless",
+      "cacheVariables": { "TEST_ONLY": "ON", "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "studio",
+      "displayName": "Desktop with static SDL3",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "MUSIK_BUNDLED_SDL": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "headless", "configurePreset": "headless", "configuration": "Debug" },
+    { "name": "studio", "configurePreset": "studio", "configuration": "Release" }
+  ],
+  "testPresets": [
+    { "name": "headless", "configurePreset": "headless", "configuration": "Debug", "output": { "outputOnFailure": true } },
+    { "name": "studio", "configurePreset": "studio", "configuration": "Release", "output": { "outputOnFailure": true } }
+  ]
+}

@@ -31,7 +31,16 @@ static void frames(int n) {
 }
 int main(void) {
   CHECK(!*lesson(1, 1, 1));
+  CHECK(!lessons(NULL));
   CHECK(!lessons("bad"));
+  CHECK(!lessons("io.open('unused')"));
+  CHECK(!lessons("local x='1234' for i=1,20 do x=x..x end"));
+  CHECK(lessons("function mission() while true do end end"));
+  CHECK(!*lesson(1, 1, 1));
+  CHECK(lessons("function mission() return 'v'..MUSIK_API end"));
+  CHECK(!strcmp(lesson(1, 1, 1), "v1"));
+  CHECK(lessons("function mission() return os.clock() end"));
+  CHECK(!*lesson(1, 1, 1));
   CHECK(!lessons("while true do end"));
   CHECK(lessons("function mission() return nil end"));
   CHECK(!*lesson(1, 1, 0));

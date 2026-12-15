@@ -54,6 +54,8 @@ ctest --test-dir build-tests --output-on-failure
 node tests/catalog.cjs
 ```
 
+For the headless CMake preset run `cmake --preset headless`, `cmake --build --preset headless` and `ctest --preset headless`. The `studio` preset includes desktop targets.
+
 For the browser suite, leave the local server running in a separate terminal.
 
 ```sh
@@ -78,6 +80,23 @@ cc -std=c17 -O3 -DMUSIK_TRACE -Isrc tests/endurance.c src/engine.c -lm -o build-
 - `docs/assets/voices.txt` contains one preset per line. Fields are name, attack seconds, decay seconds, modulation depth, frequency ratio, detune, echo send, gain and type (0 held, 1 percussive, 2 noise, 3 kick, 4 partials). Adjust an existing line, reload and run the catalogue check.
 - `docs/assets/library.json` holds editable phrases and scenes. The pack includes algorithmically generated variations. Listening review and individual metadata are pending.
 - `docs/scripts/mission.lua` contains the twelve prompts and completion checks. The host supplies achievement flags. Edit and reload. The two shader files in `docs/assets` control the stage. Project imports contain data only.
+
+### Change a mission
+
+Try changing an instruction in `scripts/mission.lua` beside the program. The web copy is in `docs/scripts`. Reload the browser or restart the desktop program. The web editor reports a paused lesson in free play if a script fails. To customize the first prompt while keeping all the original tests and missions, append this to the script.
+
+```lua
+local previous = mission
+function mission(n, event, flags)
+  if MUSIK_API == 1 and n == 1 and event == 1 then
+    return "Play. Raise D5 to E5, launch it and wait for Glass to return."
+  end
+  return previous(n, event, flags)
+end
+```
+
+API version 1 passes a mission number from 1 to 12, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Bit zero corresponds to mission one. The browser supplies progress. Desktop reads the opening prompt. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
+
 
 ## Scope
 

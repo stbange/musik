@@ -48,16 +48,17 @@ static void halt(void) {
   SDL_UnlockAudioStream(stream);
   error = parse(text);
 }
-static char *asset(const char *file) {
+static char *load_asset(const char *file, bool required) {
   char path[4096];
   SDL_snprintf(path, sizeof path, "%s%s", SDL_GetBasePath(), file);
   char *s = SDL_LoadFile(path, NULL);
-  if (!s) {
+  if (!s && required) {
     SDL_Log("Missing %s", path);
     exit(1);
   }
   return s;
 }
+static char *asset(const char *file) { return load_asset(file, true); }
 static void replace(int from, int to, const char *s) {
   int n = (int)strlen(s);
   if (strlen(text) + n - (to - from) > MAX_TEXT)
@@ -306,11 +307,14 @@ int main(int argc, char **argv) {
   SDL_free(v);
   SDL_free(f);
   SDL_HideWindow(stage_window());
-  char *b = asset("assets/voices.txt"), *l = asset("scripts/mission.lua");
+  char *b = asset("assets/voices.txt"),
+       *l = load_asset("scripts/mission.lua", false);
   char *s = argc > 1 && !test ? SDL_LoadFile(argv[1], NULL)
                               : asset("assets/start.musik");
-  if (!s || strlen(s) > MAX_TEXT || !setup(b, 48000) || !lessons(l))
+  if (!s || strlen(s) > MAX_TEXT || !setup(b, 48000))
     return 1;
+  if (!lessons(l))
+    SDL_Log("Missions unavailable. Free play is enabled.");
   strcpy(text, s);
   strcpy(previous, text);
   SDL_free(b);

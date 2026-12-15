@@ -6,7 +6,7 @@ The performance preview uses external synth presets in place of WAVs. It include
 
 ## 1. Establish the four targets
 
-- [ ] 1.1 Set up C17, CMake presets, an engine target and headless CTest runner. Build and run one assertion on Windows, Linux and macOS.
+- [x] 1.1 Set up C17, CMake presets, an engine target and headless CTest runner. Build and run one assertion on Windows, Linux and macOS.
 - [ ] 1.2 Pin compatible SDL3, Lua and Emscripten releases with checksums and notices. Produce a browser shell with WebGL 2 and desktop windows with OpenGL 3.3 core. Check context creation and a readable unsupported-device error.
 - [ ] 1.3 Add main-only Actions checks for strict OpenSpec validation, four builds, unit tests and separate 95% line coverage gates. Prove a deliberately uncovered local fixture fails the gate before removing the fixture.
 - [ ] 1.4 Document exact configure, build and test commands and the native and web folder layouts. Repeat from a clean directory without global project tools.
@@ -37,7 +37,7 @@ The performance preview uses external synth presets in place of WAVs. It include
 
 ## 5. Teach the first musical idea
 
-- [ ] 5.1 Implement versioned, restricted Lua lesson calls and a sample extension guide. Unit-test allowed actions, disallowed libraries, script timeouts and memory caps with the production host.
+- [x] 5.1 Implement versioned, restricted Lua lesson calls and a sample extension guide. Unit-test allowed actions, disallowed libraries, script timeouts and memory caps with the production host.
 - [ ] 5.2 Write the pitch launch and phrase alignment challenges, tiered hints, skip, retry and free play in Lua. Verify private, queued and cancelled edits cannot win, then solve by blocks and by typing.
 - [ ] 5.3 Validate pack compatibility, paths, sizes, credits and activation before a swap. Run all [runtime content](specs/runtime-content/spec.md) failure scenarios and prove replacement files work with the same executable hash.
 - [ ] 5.4 Observe five musicians who code trying the first mission. Record time to their first deliberate launch and an independent phrase-length change without collecting personal data. Revise and repeat if fewer than four succeed within one and three minutes respectively.
