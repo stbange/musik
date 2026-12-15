@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>Musik · Orbit Studio</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="brand"><svg viewBox="0 0 42 36" width="38" aria-hidden="true"><path stroke="currentColor" stroke-width="5" d="M3 13v10m9-17v24m9-29v34m9-29v24m9-17v10"/></svg>musik</div>
+<nav><button id="studio" class="selected">Studio</button><button id="library">Library</button><button id="takes">Timeline</button></nav>
+<div class="right"><button id="files">Project <span>⌄</span></button><button id="stage">Stage</button></div></header>
+<main>
+<section class="sky"><canvas id="canvas" width="1080" height="600" aria-label="Orbital phase visualizer"></canvas>
+<div class="label"><i></i><span id="night">01 &nbsp; / &nbsp; Dawn Observatory</span></div>
+<div id="skytext"></div>
+<button id="motion" title="Toggle reduced motion" aria-label="Toggle reduced motion">Pause sky</button>
+</section>
+<div class="transport">
+<button class="play" id="play" disabled>Loading</button>
+<div class="tempo"><input id="tempo" type="number" aria-label="Tempo" min="40" max="240" value="80"><small>BPM</small></div>
+<div class="clock"><b id="counter">01.1</b><div id="lights"><i></i><i></i><i></i><i></i></div></div>
+<span id="status" role="status">Preparing audio…</span>
+<button id="cancel" hidden>Cancel</button><button id="launch" disabled>Launch <kbd>Ctrl ↵</kbd></button>
+</div>
+<section class="lesson"><div class="medal">✦</div><div><small id="level">MISSION 01 / 12</small><strong id="title"></strong><p id="guide"></p></div><div class="right"><button id="next">Next →</button><button id="hide" aria-label="Hide missions">×</button></div></section>
+<div class="editors">
+<section class="panel"><div class="bar"><h2><span>⠿</span> Patterns</h2><button id="add">＋ Layer</button></div><div id="grid"></div></section>
+<section class="panel"><div class="bar"><h2><span>‹/›</span> Source</h2><button id="undo" title="Undo">↶</button><button id="redo" title="Redo">↷</button><button id="help">Syntax</button></div>
+<div id="editor"><pre id="numbers"></pre><div id="scroll"><pre id="paint"></pre><textarea aria-label="Score" id="source" autocapitalize="off" autocomplete="off" spellcheck="false" wrap="off"></textarea></div></div>
+<div id="message" role="status"></div></section></div>
+<footer><button id="mission">✦ Missions</button><button id="record">● Record take</button><span id="info"></span><button id="about">About</button></footer>
+</main>
+<dialog id="dialog"><div class="bar"><h2 id="heading"></h2><button id="dismiss" aria-label="Close">×</button></div><div id="body"></div></dialog>
+<script src="musik.js"></script><script type="module" src="app.js"></script>
+</body></html>

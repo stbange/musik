@@ -1,0 +1,11 @@
+Musik · Orbit Studio
+Original visual design, shader art, voices, scores and patterns
+© 2026 Musik contributors · https://github.com/stbange/musik
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Credit the creators, link the license and indicate changes when reusing this material.
+
+Code · MIT (LICENSE). Third-party notices in assets/
+SDL3 · zlib · SDL.LICENSE
+Lua 5.4.8 · MIT · Lua.LICENSE
+Space Grotesk and IBM Plex Mono · SIL OFL · space.LICENSE and plex.LICENSE

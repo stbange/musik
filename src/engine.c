@@ -1,0 +1,391 @@
+#include "engine.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+Preset bank[PRESETS];
+Score draft, active;
+int total;
+static int rate;
+static char buffer[65536], error[128];
+char *input(void) { return buffer; }
+static bool valid;
+static bool between(int n, int a, int b) { return n >= a && n <= b; }
+static const char *spaces(const char *p) {
+  while (*p == ' ' || *p == '\t')
+    p++;
+  return p;
+}
+
+int setup(const char *text, int hz) {
+  total = 0;
+  rate = hz;
+  stop();
+  if (!between(hz, 8000, 192000))
+    return 0;
+  while (*text) {
+    Preset a = {0};
+    int used = 0;
+    if (sscanf(text, "%23[a-z0-9_] %f %f %f %f %f %f %f %d%n", a.name,
+               &a.attack, &a.decay, &a.tone, &a.ratio, &a.spread, &a.send,
+               &a.gain, &a.kind, &used) != 9 ||
+        total >= PRESETS ||
+        !(a.attack >= 0 && a.attack <= 3 && a.decay > .01 && a.decay <= 12 &&
+          a.tone >= 0 && a.tone <= 4 && a.ratio >= 0 && a.ratio <= 12 &&
+          a.spread >= 0 && a.spread <= .1 && a.send >= 0 && a.send <= 1 &&
+          a.gain > 0 && a.gain <= 1 && between(a.kind, 0, 4)))
+      return 0;
+    for (int j = 0; j < total; j++)
+      if (!strcmp(a.name, bank[j].name))
+        return 0;
+    bank[total++] = a;
+    text += used;
+    text += strspn(text, " \t\r\n");
+  }
+  return total;
+}
+
+static int number(const char **at) {
+  const char *p = spaces(*at);
+  int n = 0;
+  if (*p < '0' || *p > '9')
+    return -1;
+  while (*p >= '0' && *p <= '9') {
+    if (n > 100000)
+      return -1;
+    n = n * 10 + *p++ - '0';
+  }
+  *at = p;
+  return n;
+}
+static int pitch(const char **at) {
+  const char *p = *at;
+  if (*p < 'A' || *p > 'G')
+    return 0;
+  int n = (int[]){9, 11, 0, 2, 4, 5, 7}[*p++ - 'A'];
+  if (*p == '#') {
+    n++;
+    p++;
+  } else if (*p == 'b') {
+    n--;
+    p++;
+  }
+  if (!between(*p, '1', '7'))
+    return 0;
+  *at = p + 1;
+  return n + 12 * (*p - '0' + 1);
+}
+#define FAIL(msg)                                                              \
+  do {                                                                         \
+    snprintf(error, sizeof(error), "Line %d · %s", line, msg);                 \
+    return error;                                                              \
+  } while (0)
+const char *parse(const char *s) {
+  valid = false;
+  int line = 1;
+  if (strlen(s) > MAX_TEXT)
+    FAIL("Score exceeds 16 KiB");
+  draft = (Score){.seed = 1};
+  const char *p = s;
+  while (*p) {
+    const char *start = p;
+    p = spaces(p);
+    if (*p && !strchr("#\n\r", *p)) {
+      if (!draft.tempo) {
+        if (strncmp(p, "tempo", 5) || !strchr(" \t", p[5]))
+          FAIL("Start with tempo 80");
+        p = spaces(p + 5);
+        draft.tempoPos = p - s;
+        draft.tempo = number(&p);
+        if (!between(draft.tempo, 40, 240))
+          FAIL("Tempo must be 40–240 BPM");
+        p = spaces(p);
+        if (!strncmp(p, "seed ", 5)) {
+          p += 5;
+          draft.seed = number(&p);
+          if (draft.seed < 0)
+            FAIL("Use seed 1–999999");
+        }
+      } else {
+        if (draft.count == TRACKS)
+          FAIL("Maximum 12 layers");
+        Track *t = &draft.rows[draft.count++];
+        t->division = 1;
+        t->gain = t->chance = 100;
+        t->start = start - s;
+        t->name = p - s;
+        int len = strspn(p, "abcdefghijklmnopqrstuvwxyz0123456789_");
+        int k = 0;
+        while (k < total && (strlen(bank[k].name) != (size_t)len ||
+                             strncmp(p, bank[k].name, len)))
+          k++;
+        if (k == total)
+          FAIL("Unknown voice · choose one from Library");
+        t->preset = k;
+        p = spaces(p + len);
+        if (*p != '[')
+          FAIL("Expected [ before notes");
+        p = spaces(p + 1);
+        while (*p != ']') {
+          if (!*p || *p == '\n' || *p == '\r' || *p == '#')
+            FAIL("Close this phrase with ]");
+          if (t->length == STEPS)
+            FAIL("Maximum 64 cells");
+          Cell *c = &t->cells[t->length];
+          c->from = p - s;
+          if (*p == '.' || *p == '-') {
+            if (*p == '-') {
+              if (!t->length || !(c - 1)->count)
+                FAIL("A hold needs a preceding note");
+              c->count = -1;
+            }
+            p++;
+          } else if (*p == 'x') {
+            c->note[0] = 60;
+            c->count = 1;
+            p++;
+          } else {
+            for (;;) {
+              int n = pitch(&p);
+              if (!n || c->count == 4)
+                FAIL("Use D4, C#3, A3+C4, . or -");
+              c->note[c->count++] = n;
+              if (*p != '+')
+                break;
+              p++;
+            }
+          }
+          c->to = p - s;
+          t->length++;
+          if (*p != ']' && spaces(p) == p && *p && *p != '\n' && *p != '\r')
+            FAIL("Separate notes with spaces");
+          p = spaces(p);
+        }
+        if (!t->length)
+          FAIL("Add a note or rest");
+        t->close = p++ - s;
+        p = spaces(p);
+        if (!strncmp(p, "step 1/", 7)) {
+          p += 7;
+          t->division = number(&p);
+          if (!between(t->division, 1, 4))
+            FAIL("Use 1/2, 1/3 or 1/4");
+        }
+        p = spaces(p);
+        if (!strncmp(p, "vol ", 4)) {
+          p += 4;
+          t->gain = number(&p);
+          if (!between(t->gain, 0, 100))
+            FAIL("Volume must be 0–100");
+        }
+        p = spaces(p);
+        if (!strncmp(p, "chance ", 7)) {
+          p += 7;
+          t->chance = number(&p);
+          if (!between(t->chance, 0, 100))
+            FAIL("Chance must be 0–100");
+        }
+        t->end = p - s + strcspn(p, "\r\n");
+      }
+    }
+    p = spaces(p);
+    if (*p == '#')
+      p += strcspn(p, "\r\n");
+    if (*p && *p != '\r' && *p != '\n')
+      FAIL("Unexpected text · check modifier order");
+    if (*p == '\r')
+      p++;
+    if (*p == '\n')
+      p++;
+    line++;
+  }
+  if (!draft.count)
+    FAIL("Add a phrase, e.g. glass [A4 . D5]");
+  valid = true;
+  return "";
+}
+int field(int row, int cell, int key) {
+  if (row < 0)
+    return key == 0 ? draft.count : key == 1 ? draft.tempo : draft.tempoPos;
+  if (row >= draft.count)
+    return -1;
+  Track *t = &draft.rows[row];
+  if (cell < 0)
+    return ((int[]){t->start, t->end, t->name, t->preset, t->length, t->close,
+                    t->division, t->gain,
+                    t->chance})[between(key, 0, 8) ? key : 0];
+  if (cell >= t->length)
+    return -1;
+  return key ? t->cells[cell].to : t->cells[cell].from;
+}
+
+enum { VOICES = 64, DELAY = 192000, TICKS = 12 };
+typedef struct {
+  float p, q, r, step, gain, pan, envelope, decay, rise;
+  int age, hold, owner;
+  Preset *a;
+} Voice;
+static Voice voices[VOICES];
+static float echo[2][DELAY], out[BLOCK * 2];
+static Score next;
+static int version, queued, reset, offset, head, beat, local, sub, events;
+static int64_t clockUnits;
+static uint32_t noise;
+static bool playing;
+void stop(void) {
+  version = queued = beat = local = sub = head = events = 0;
+  noise = 123;
+  playing = false;
+  valid = false;
+  clockUnits = 0;
+  memset(voices, 0, sizeof voices);
+  memset(echo, 0, sizeof echo);
+}
+void cancel(void) { queued = 0; }
+void commit(int id, int restart, int origin) {
+  if (!valid || id <= 0 || !between(origin, 0, 10000000))
+    return;
+  next = draft;
+  queued = id;
+  reset = restart;
+  offset = origin;
+}
+int state(int key) {
+  return ((int[]){version, queued, beat, local, events,
+                  active.tempo})[between(key, 0, 5) ? key : 0];
+}
+double phase(void) { return playing ? (double)clockUnits / (rate * 60.0) : 0; }
+static void onset(Track *t, int slot, int index, int owner) {
+  Cell *c = &t->cells[slot];
+  Preset *a = &bank[t->preset];
+  int duration = 1;
+  while (slot + duration < t->length && t->cells[slot + duration].count < 0)
+    duration++;
+  int hold = (int)(duration * (60.0 * rate / active.tempo) / t->division * .94);
+  Voice *v = voices;
+  for (int i = 1; i < VOICES; i++)
+    if (voices[i].envelope < v->envelope)
+      v = &voices[i];
+  float freq = 440.f * exp2f((c->note[index] - 69) / 12.f);
+  *v = (Voice){.a = a,
+               .step = freq / rate,
+               .hold = a->kind == 0 ? hold : 0,
+               .rise = 1.f / (1 + a->attack * rate),
+               .decay = expf(-5.f / (a->decay * rate)),
+               .gain = t->gain * .0028f * a->gain / sqrtf(c->count),
+               .pan = .5f + .18f * sinf(1.7f * owner + slot * 2.7f),
+               .envelope = .0001f,
+               .owner = owner};
+  events++;
+}
+static void tick(void) {
+  if (!sub && queued) {
+    for (int i = 0; i < VOICES; i++) {
+      Voice *v = &voices[i];
+      if (v->a && (reset || v->owner >= next.count ||
+                   next.rows[v->owner].preset != active.rows[v->owner].preset))
+        v->hold = 0;
+    }
+    active = next;
+    version = queued;
+    queued = 0;
+    if (reset)
+      local = offset;
+  }
+  for (int i = 0; i < active.count; i++) {
+    Track *t = &active.rows[i];
+    if (sub % (TICKS / t->division))
+      continue;
+    unsigned pos = (unsigned)local * t->division + sub * t->division / TICKS;
+    uint32_t h = pos * 0x9e3779b9u + active.seed * 331u + i * 101u;
+    h = (h ^ (h >> 16)) * 0x7feb352du;
+    h ^= h >> 15;
+    if (h % 100 >= (unsigned)t->chance)
+      continue;
+    int slot = pos % t->length;
+    for (int j = 0; j < t->cells[slot].count; j++)
+      onset(t, slot, j, i);
+  }
+  sub++;
+}
+static float wave(float p) {
+  p -= floorf(p);
+  p = p * 2 - 1;
+  float x = 4 * p * (1 - fabsf(p));
+  return -x * (.775f + .225f * fabsf(x));
+}
+static float sound(Voice *v) {
+  Preset *a = v->a;
+  v->age++;
+  if (v->age * v->rise < 1)
+    v->envelope = v->age * v->rise;
+  else if (v->age <= v->hold)
+    v->envelope = 1;
+  else
+    v->envelope *= v->decay;
+  if (v->envelope < .00005f && v->age > v->hold && v->age*v->rise >= 1) {
+    v->a = NULL;
+    v->envelope = 0;
+    return 0;
+  }
+  v->p += v->step;
+  v->q += v->step * (1 + a->spread);
+  v->r += v->step * a->ratio;
+  float result = wave(v->p + .11f * a->tone * v->envelope * wave(v->r)) * .62f +
+                 wave(v->q) * .38f;
+  if (a->kind == 2) {
+    noise = noise * 1664525u + 1013904223u;
+    result = (float)noise / 2147483648.f - 1;
+  }
+  if (a->kind == 3)
+    result = wave(v->p * .17f + .5f * wave(.3f * v->envelope));
+  if (a->kind == 4)
+    result = .6f * wave(v->p) + .4f * wave(v->r);
+  return result * v->envelope * v->gain;
+}
+float *render(int n) {
+  if (!between(n, 1, BLOCK))
+    return NULL;
+  int span = rate * 60;
+  for (int f = 0; f < n; f++) {
+    if (!playing && queued)
+      playing = true;
+    if (!playing) {
+      out[2 * f] = out[2 * f + 1] = 0;
+      continue;
+    }
+    if (clockUnits >= span) {
+      beat++;
+      local++;
+      sub = 0;
+      clockUnits -= span;
+    }
+    if (clockUnits * TICKS >= sub * span)
+      tick();
+    float l = 0, r = 0, a = 0, b = 0;
+    for (int i = 0; i < VOICES; i++) {
+      Voice *v = &voices[i];
+      if (!v->a)
+        continue;
+      float x = sound(v), left = x * (1 - v->pan), right = x * v->pan;
+      l += left;
+      r += right;
+      if (v->a) {
+        a += left * v->a->send;
+        b += right * v->a->send;
+      }
+    }
+    float u = echo[0][(head + DELAY - rate * 37 / 100) % DELAY],
+          v = echo[1][(head + DELAY - rate * 49 / 100) % DELAY];
+    echo[0][head] = a + .54f * v;
+    echo[1][head] = b + .55f * u;
+    head = (head + 1) % DELAY;
+    l += u * .6f;
+    r += v * .6f;
+    out[2 * f] = l / (1 + fabsf(l));
+    out[2 * f + 1] = r / (1 + fabsf(r));
+    clockUnits += active.tempo;
+  }
+  return out;
+}

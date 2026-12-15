@@ -1,0 +1,4282 @@
+[
+ [
+  "Melody",
+  "Dawn reed 1",
+  "reed [G4 . .]"
+ ],
+ [
+  "Melody",
+  "Dawn flute 2",
+  "flute [A4 G4 F4 A4 C5]"
+ ],
+ [
+  "Melody",
+  "Dawn halo 3",
+  "halo [G4 A4 C5 . . . F4]"
+ ],
+ [
+  "Melody",
+  "Dawn keys 4",
+  "keys [D4 D4 D4 . D4 E4 F4 D4]"
+ ],
+ [
+  "Melody",
+  "Dawn bell 5",
+  "bell [E4 . D4 F4 A4 F4 A4 C5 . G5 A5 A5]"
+ ],
+ [
+  "Melody",
+  "Dawn harp 6",
+  "harp [D4 D4 . G4 C5 . D5 C5 E5 . F5 D5 E5 C5 D5 F5]"
+ ],
+ [
+  "Melody",
+  "Dawn glass 7",
+  "glass [D4 E4 . . . D4]"
+ ],
+ [
+  "Melody",
+  "Dawn bell 8",
+  "bell [E4 D4 . D4 D4 . F4 E4 D4]"
+ ],
+ [
+  "Melody",
+  "Dawn halo 9",
+  "halo [C5 A4 G4]"
+ ],
+ [
+  "Melody",
+  "Dawn keys 10",
+  "keys [D4 D4 F4 E4 .]"
+ ],
+ [
+  "Melody",
+  "Dawn pluck 11",
+  "pluck [F4 . E4 D4 E4 D4 D4]"
+ ],
+ [
+  "Melody",
+  "Dawn pluck 12",
+  "pluck [D5 . G5 A5 . E5 . .]"
+ ],
+ [
+  "Melody",
+  "Dawn halo 13",
+  "halo [F4 E4 D4 F4 A4 F4 D4 F4 D4 D4 F4 A4]"
+ ],
+ [
+  "Melody",
+  "Dawn harp 14",
+  "harp [A4 G4 F4 A4 . . . A5 . E5 C5 . F5 E5 G5 .]"
+ ],
+ [
+  "Melody",
+  "Dawn halo 15",
+  "halo [G4 . D5 F5 D5 E5]"
+ ],
+ [
+  "Melody",
+  "Dawn halo 16",
+  "halo [F4 E4 D4 . D4 D4 D4 . D4]"
+ ],
+ [
+  "Melody",
+  "Dawn reed 17",
+  "reed [E4 . C5]"
+ ],
+ [
+  "Melody",
+  "Dawn reed 18",
+  "reed [A4 C5 . D5 C5]"
+ ],
+ [
+  "Melody",
+  "Dawn reed 19",
+  "reed [D4 F4 A4 D5 C5 . .]"
+ ],
+ [
+  "Melody",
+  "Dawn keys 20",
+  "keys [C5 G4 F4 . . G4 F4 D4]"
+ ],
+ [
+  "Melody",
+  "Dawn halo 21",
+  "halo [G4 C5 E5 G5 E5 . . . . . . A5]"
+ ],
+ [
+  "Melody",
+  "Dawn glass 22",
+  "glass [C5 D5 F5 G5 . A5 . . A5 . A5 A5 . A5 F5 .]"
+ ],
+ [
+  "Melody",
+  "Dawn reed 23",
+  "reed [G4 . G4 A4 . .]"
+ ],
+ [
+  "Melody",
+  "Dawn glass 24",
+  "glass [D5 A4 F4 . E4 F4 . D4 D4]"
+ ],
+ [
+  "Melody",
+  "Dawn halo 25",
+  "halo [A4 G4 F4]"
+ ],
+ [
+  "Melody",
+  "Dawn keys 26",
+  "keys [E5 G5 A5 A5 A5]"
+ ],
+ [
+  "Melody",
+  "Dawn flute 27",
+  "flute [F4 . . A4 D5 E5 F5]"
+ ],
+ [
+  "Melody",
+  "Dawn keys 28",
+  "keys [E5 . F5 E5 . A4 D5 F5]"
+ ],
+ [
+  "Melody",
+  "Dawn reed 29",
+  "reed [F4 G4 A4 D5 F5 . . G5 A5 G5 . .]"
+ ],
+ [
+  "Melody",
+  "Dawn glass 30",
+  "glass [C5 E5 . E5 C5 G4 A4 G4 C5 . . D5 C5 . G5 A5]"
+ ],
+ [
+  "Melody",
+  "Dawn glass 31",
+  "glass [E4 . . F4 A4 F4]"
+ ],
+ [
+  "Melody",
+  "Dawn bell 32",
+  "bell [D4 . E4 G4 F4 A4 D5 F5 .]"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 1",
+  "keys [A5 F5 A4 A4 . D5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 2",
+  "dust [x . . . . . x . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 3",
+  "keys [E5 . . . . . . A5 G4 . . . . E5 C5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 4",
+  "dust [x . . . . . . . x . . . x . x . . x . . x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 5",
+  "dust [x . . . x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 6",
+  "dust [x x . . x x . . . . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 7",
+  "dust [x . x x x x x . . . x x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 8",
+  "keys [F5 D5 . . . D4 E4 A4 F5 . . . . A5 . . A5 . . . D5 . F4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 9",
+  "kick [x x x . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 10",
+  "dust [x x x . . . . . . . x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 11",
+  "dust [x x . x x . . . . . . . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 12",
+  "dust [x . . . . . x x x . . x x . . . . . x . x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 13",
+  "kick [x x x . . x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn pluck 14",
+  "pluck [G5 . . . E5 . . . . . A5 A4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 15",
+  "keys [D4 . . . . F4 . . . . . . . D4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 16",
+  "dust [x . . . x . . x . . x x x . . . . . . . . x . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 17",
+  "keys [A5 . . . . F5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn pluck 18",
+  "pluck [D4 A4 . A5 E4 D4 . G5 . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 19",
+  "kick [x . x x x . . . x . x . . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 20",
+  "dust [x x x . . . x . . x x x . x . . . x . x . . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 21",
+  "keys [E4 F5 . . C5 . F4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 22",
+  "keys [G4 . . C5 A5 . . . . . A4 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 23",
+  "dust [x . x x x . . . x . . . x x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 24",
+  "kick [x . . x x x x . . . . . . x x . x . . . x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 25",
+  "kick [x . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 26",
+  "keys [D5 . F5 . . . . . F5 G4 . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 27",
+  "keys [A4 . F5 . A5 . A5 . . . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn pluck 28",
+  "pluck [A4 . . . . . . C5 . F5 . A5 . G4 E4 . . A5 . . G5 . . F5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 29",
+  "keys [A5 . D4 G5 D4 . E4 A4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn pluck 30",
+  "pluck [A4 E5 A5 C5 C5 . C5 . . . . G4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 31",
+  "dust [x x . . . . x . . x . x . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 32",
+  "keys [F5 . . C5 . . . D4 . . . . A5 E4 . F5 D4 . E4 F4 E4 . E5 G5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 33",
+  "kick [x . x . . x x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 34",
+  "keys [A4 . A4 . E5 . . . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 35",
+  "dust [x x . x . . . x x . x x x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn pluck 36",
+  "pluck [G5 E4 . E5 . A4 . . . . F4 D4 . . D5 F4 . . . . . D5 G5 D4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 37",
+  "kick [x . . x . . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 38",
+  "kick [x x . . . x . x . . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 39",
+  "keys [F4 . . G5 . . . E5 . . C5 A5 . . C5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 40",
+  "keys [F4 . . . F5 F4 F4 . F4 A5 A4 . G5 D4 . E4 G4 . C5 . . . . E5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 41",
+  "kick [x . . x . x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 42",
+  "keys [A5 E5 . . G4 F5 . . . E5 . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 43",
+  "kick [x x x . . . x x . x . x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 44",
+  "kick [x x . . . x . . . . x . . x x . . x x . . . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn pluck 45",
+  "pluck [A5 E5 . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn pluck 46",
+  "pluck [E5 . F4 . . D5 . . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 47",
+  "keys [F5 A4 F4 A5 . . . . . . A5 . A4 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 48",
+  "keys [E5 . . A5 A4 G5 F5 E5 . . . . . . . . . . F5 G4 F4 D4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 49",
+  "kick [x . . . x x . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn pluck 50",
+  "pluck [F5 F5 G5 F4 . . A5 F4 E5 . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 51",
+  "kick [x x x . . x . . x x . x . x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 52",
+  "kick [x . . x . x . . . . x x . . . . x . . . . x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 53",
+  "kick [x x x x x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 54",
+  "dust [x . . x . . . . . x . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 55",
+  "kick [x . . . x . . . x . x x . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 56",
+  "keys [G4 D4 . G4 G4 C5 E5 . . . . . . . . . E4 . D5 . D5 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 57",
+  "dust [x x . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn pluck 58",
+  "pluck [E5 E5 C5 . A4 . D5 . . C5 G5 G4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 59",
+  "keys [A4 F5 . F4 . E4 . . A4 . . . . A5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn pluck 60",
+  "pluck [D4 . . . A5 D4 E4 . . A4 . . . . . . . . . F5 E5 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn dust 61",
+  "dust [x x . . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 62",
+  "keys [E5 E5 . . A4 . . . E4 G4 E4 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn kick 63",
+  "kick [x x . x . . x x . . x . . . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Dawn keys 64",
+  "keys [D5 . . . E5 G5 F4 . F4 . . A5 . E4 . . D4 A5 . . . . D4 F4] step 1/4 vol 60"
+ ],
+ [
+  "Chords",
+  "Dawn 1",
+  "choir [A2+C3+E3 - - - D3+F3+A3 - - - G2+D3+A3 - - - F3+A3+C4 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Dawn Rise",
+  "tempo 68\nchoir [A2+C3+E3 - - - D3+F3+A3 - - - G2+D3+A3 - - - F3+A3+C4 - - -] vol 65\nreed [G4 . .]\nbell [E4 . D4 F4 A4 F4 A4 C5 . G5 A5 A5] vol 55"
+ ],
+ [
+  "Chords",
+  "Dawn 2",
+  "mist [Bb2+D3+F3 - - - D3+F3+A3 - - - A2+C3+E3 - - - C3+E3+G3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Dawn Fall",
+  "tempo 74\nmist [Bb2+D3+F3 - - - D3+F3+A3 - - - A2+C3+E3 - - - C3+E3+G3 - - -] vol 65\nflute [A4 G4 F4 A4 C5]\nharp [D4 D4 . G4 C5 . D5 C5 E5 . F5 D5 E5 C5 D5 F5] vol 55"
+ ],
+ [
+  "Chords",
+  "Dawn 3",
+  "choir [F3+A3+C4 - - - E3+G3+D4 - - - C3+E3+G3 - - - D3+F3+A3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Dawn Return",
+  "tempo 80\nchoir [F3+A3+C4 - - - E3+G3+D4 - - - C3+E3+G3 - - - D3+F3+A3 - - -] vol 65\nhalo [G4 A4 C5 . . . F4]\nglass [D4 E4 . . . D4] vol 55"
+ ],
+ [
+  "Chords",
+  "Dawn 4",
+  "choir [Bb2+D3+F3 - - - C3+E3+G3 - - - G2+D3+A3 - - - F3+A3+C4 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Dawn 5",
+  "choir [C3+E3+G3 - - - F3+A3+C4 - - - Bb2+D3+F3 - - - G2+D3+A3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Dawn 6",
+  "mist [F3+A3+C4 - - - G2+D3+A3 - - - D3+A3+E4 - - - A2+C3+E3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Dawn 7",
+  "haze [G2+D3+A3 - - - E3+G3+D4 - - - C3+E3+G3 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Dawn 8",
+  "haze [E3+G3+D4 - - - G2+D3+A3 - - - A2+C3+E3 - - - D3+F3+A3 - - -] vol 65"
+ ],
+ [
+  "Melody",
+  "Harbor pluck 1",
+  "harbor_pluck [G4 . E4]"
+ ],
+ [
+  "Melody",
+  "Harbor reed 2",
+  "harbor_reed [F4 . . . G4]"
+ ],
+ [
+  "Melody",
+  "Harbor harp 3",
+  "harbor_harp [D5 F5 A5 F5 A5 . E5]"
+ ],
+ [
+  "Melody",
+  "Harbor harp 4",
+  "harbor_harp [E4 D4 D4 F4 G4 . . E5]"
+ ],
+ [
+  "Melody",
+  "Harbor reed 5",
+  "harbor_reed [F4 G4 . . . F4 A4 D5 A4 G4 A4 .]"
+ ],
+ [
+  "Melody",
+  "Harbor keys 6",
+  "harbor_keys [G4 E4 D4 E4 D4 E4 D4 F4 D4 F4 . . G4 E4 F4 D4]"
+ ],
+ [
+  "Melody",
+  "Harbor flute 7",
+  "harbor_flute [G4 . D4 . . D4]"
+ ],
+ [
+  "Melody",
+  "Harbor pluck 8",
+  "harbor_pluck [F4 E4 D4 D4 E4 G4 . D5 C5]"
+ ],
+ [
+  "Melody",
+  "Harbor pluck 9",
+  "harbor_pluck [F4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Harbor keys 10",
+  "harbor_keys [D4 E4 D4 F4 G4]"
+ ],
+ [
+  "Melody",
+  "Harbor keys 11",
+  "harbor_keys [F4 E4 . E4 . F4 A4]"
+ ],
+ [
+  "Melody",
+  "Harbor halo 12",
+  "harbor_halo [G4 A4 F4 . D4 E4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Harbor harp 13",
+  "harbor_harp [E4 . . G4 A4 G4 E4 D4 D4 D4 . .]"
+ ],
+ [
+  "Melody",
+  "Harbor harp 14",
+  "harbor_harp [C5 A4 F4 D4 . . F4 D4 D4 . A4 G4 A4 . E4 D4]"
+ ],
+ [
+  "Melody",
+  "Harbor glass 15",
+  "harbor_glass [A4 D5 A4 G4 C5 D5]"
+ ],
+ [
+  "Melody",
+  "Harbor glass 16",
+  "harbor_glass [E5 . A5 G5 A5 . . A5 .]"
+ ],
+ [
+  "Melody",
+  "Harbor bell 17",
+  "harbor_bell [D4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Harbor glass 18",
+  "harbor_glass [E4 . . D4 .]"
+ ],
+ [
+  "Melody",
+  "Harbor bell 19",
+  "harbor_bell [E4 G4 F4 . . F5 E5]"
+ ],
+ [
+  "Melody",
+  "Harbor pluck 20",
+  "harbor_pluck [D4 F4 D4 . D4 D4 . A4]"
+ ],
+ [
+  "Melody",
+  "Harbor reed 21",
+  "harbor_reed [G4 A4 F4 . F4 G4 . G4 . . A4 F4]"
+ ],
+ [
+  "Melody",
+  "Harbor flute 22",
+  "harbor_flute [G4 E4 . D4 D4 D4 F4 D4 . D4 E4 G4 A4 . E4 .]"
+ ],
+ [
+  "Melody",
+  "Harbor flute 23",
+  "harbor_flute [D4 E4 G4 . D5 .]"
+ ],
+ [
+  "Melody",
+  "Harbor bell 24",
+  "harbor_bell [D5 . . C5 D5 E5 . F5 .]"
+ ],
+ [
+  "Melody",
+  "Harbor bell 25",
+  "harbor_bell [A4 . E4]"
+ ],
+ [
+  "Melody",
+  "Harbor glass 26",
+  "harbor_glass [E5 G5 A5 A5 F5]"
+ ],
+ [
+  "Melody",
+  "Harbor bell 27",
+  "harbor_bell [E4 G4 . F4 G4 C5 A4]"
+ ],
+ [
+  "Melody",
+  "Harbor glass 28",
+  "harbor_glass [C5 G4 . D5 . C5 E5 F5]"
+ ],
+ [
+  "Melody",
+  "Harbor bell 29",
+  "harbor_bell [E4 . . E4 . . . G4 E4 . . G4]"
+ ],
+ [
+  "Melody",
+  "Harbor harp 30",
+  "harbor_harp [E5 . A5 . G5 E5 F5 E5 D5 . G5 A5 A5 A5 . D5]"
+ ],
+ [
+  "Melody",
+  "Harbor flute 31",
+  "harbor_flute [F4 G4 A4 . C5 .]"
+ ],
+ [
+  "Melody",
+  "Harbor pluck 32",
+  "harbor_pluck [C5 E5 G5 E5 G5 F5 G5 A5 F5]"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 1",
+  "harbor_pluck [D5 . . A4 . D4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 2",
+  "harbor_kick [x . x x x . x . x . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 3",
+  "harbor_keys [E5 . . . . A5 . D4 . . F5 A4 E4 . D4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 4",
+  "harbor_dust [x x x . . x . x . . . x . . . . x . . x . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 5",
+  "harbor_dust [x x x . x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 6",
+  "harbor_dust [x x x . . x . . . x . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 7",
+  "harbor_keys [G5 F5 F4 G5 F5 . . . . C5 F4 . . D5 . G5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 8",
+  "harbor_keys [A5 F5 . F5 . D4 . E4 . D4 . . . . . F5 F4 . E5 . . G4 D5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 9",
+  "harbor_pluck [G4 . . . . . E4 A5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 10",
+  "harbor_dust [x . . x . x x x x . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 11",
+  "harbor_pluck [D5 A5 . . . F4 . . A5 . G4 E4 G4 F4 D4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 12",
+  "harbor_pluck [D5 . . . G5 . . . F5 D4 . . A4 . . . E4 G5 E5 F4 C5 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 13",
+  "harbor_dust [x . . . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 14",
+  "harbor_kick [x . x x x . . . x . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 15",
+  "harbor_pluck [G4 E5 . . . . . . . . . F4 A5 E4 . D4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 16",
+  "harbor_dust [x x . . . x . . . x . x . . x x x x . x . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 17",
+  "harbor_dust [x . x . x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 18",
+  "harbor_pluck [F4 . A5 . . . D5 . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 19",
+  "harbor_pluck [A5 . D5 . . . G4 . . D4 . . E4 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 20",
+  "harbor_kick [x . . . x x . . x x . . . x . x . x . x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 21",
+  "harbor_keys [A5 . . . . F5 . G5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 22",
+  "harbor_pluck [E4 A4 . . . . G4 . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 23",
+  "harbor_pluck [A4 F4 . G4 . . . . G4 . . . E4 . F5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 24",
+  "harbor_kick [x . . . . . . x . . . x . x . . . x x . x x . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 25",
+  "harbor_kick [x x . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 26",
+  "harbor_keys [F5 . . . A5 E4 A4 . . D5 . F4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 27",
+  "harbor_pluck [F4 G5 E5 G5 . G4 . E5 . . . . . F4 F5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 28",
+  "harbor_keys [C5 . . E4 . A5 . . . . E5 . F5 E5 . D5 . . . A5 . . A5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 29",
+  "harbor_pluck [G5 E5 G4 . C5 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 30",
+  "harbor_dust [x x . . x x x . . . x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 31",
+  "harbor_kick [x . x . . . x x x x . . x x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 32",
+  "harbor_pluck [C5 D5 . E5 . E4 E5 . C5 E5 . . F5 . . . G4 . . A4 . . D4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 33",
+  "harbor_dust [x . x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 34",
+  "harbor_pluck [F4 . . . . F4 G4 . . A4 E5 D4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 35",
+  "harbor_kick [x . . . . . . . x . x . x . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 36",
+  "harbor_kick [x . . . . x . . . x . x . . x . x . . x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 37",
+  "harbor_pluck [F4 . F4 . F4 . F5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 38",
+  "harbor_kick [x . . x . x . . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 39",
+  "harbor_dust [x . . . . x . . . . . x x . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 40",
+  "harbor_pluck [A4 F5 . . E5 . . . . A5 . A5 E4 D4 G4 . G5 A5 . . E5 . D5 G4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 41",
+  "harbor_keys [C5 . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 42",
+  "harbor_keys [D5 . . F5 . . . C5 G4 A5 F4 A4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 43",
+  "harbor_pluck [G4 . . . G5 E4 G4 . . G4 . D4 . A5 . E4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 44",
+  "harbor_pluck [G4 . E4 C5 . C5 G4 D4 . . . . . . . F5 . . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 45",
+  "harbor_keys [C5 E5 . . . . . D5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 46",
+  "harbor_kick [x x x x . x . . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 47",
+  "harbor_dust [x . x x . . . x . . . x . x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 48",
+  "harbor_kick [x x . . . x . . . . . . . x x . . . . x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 49",
+  "harbor_dust [x . x . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 50",
+  "harbor_kick [x x x . x x . . . x x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 51",
+  "harbor_pluck [C5 . . G4 . E4 D4 A4 F4 D4 . . D5 . . E4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 52",
+  "harbor_kick [x . x . . x x x x x x . . . . . . . . . x x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 53",
+  "harbor_kick [x . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 54",
+  "harbor_pluck [E5 . . . . D4 D5 A5 . . . C5] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 55",
+  "harbor_keys [F5 F4 G5 . . G4 . . . . . . C5 A5 . E5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 56",
+  "harbor_kick [x x . . . . . . x . . . x x x . . x x . x x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 57",
+  "harbor_pluck [G4 . E4 A4 G5 . . D4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 58",
+  "harbor_keys [G4 G4 . . E4 . . . C5 . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 59",
+  "harbor_dust [x . . . . . . . . . x x . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor pluck 60",
+  "harbor_pluck [G5 . E5 . D4 F5 . . E5 . . . F4 . A4 E4 G4 . E4 F4 . . C5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 61",
+  "harbor_keys [D5 . . . . D4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor kick 62",
+  "harbor_kick [x . x . . . . . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor keys 63",
+  "harbor_keys [G4 . . C5 . . F5 D4 . . . D5 F5 . D5 A4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Harbor dust 64",
+  "harbor_dust [x . x . . . . . . . . . . . x . x . . . x . . x] step 1/4 vol 60"
+ ],
+ [
+  "Chords",
+  "Harbor 1",
+  "harbor_haze [G2+D3+A3 - - - A2+C3+E3 - - - F3+A3+C4 - - - E3+G3+D4 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Harbor Rise",
+  "tempo 72\nharbor_haze [G2+D3+A3 - - - A2+C3+E3 - - - F3+A3+C4 - - - E3+G3+D4 - - -] vol 65\nharbor_pluck [G4 . E4]\nharbor_reed [F4 G4 . . . F4 A4 D5 A4 G4 A4 .] vol 55"
+ ],
+ [
+  "Chords",
+  "Harbor 2",
+  "harbor_mist [A2+C3+E3 - - - G2+D3+A3 - - - D3+A3+E4 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Harbor Fall",
+  "tempo 78\nharbor_mist [A2+C3+E3 - - - G2+D3+A3 - - - D3+A3+E4 - - - Bb2+D3+F3 - - -] vol 65\nharbor_reed [F4 . . . G4]\nharbor_keys [G4 E4 D4 E4 D4 E4 D4 F4 D4 F4 . . G4 E4 F4 D4] vol 55"
+ ],
+ [
+  "Chords",
+  "Harbor 3",
+  "harbor_choir [D3+F3+A3 - - - G2+D3+A3 - - - A2+C3+E3 - - - E3+G3+D4 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Harbor Return",
+  "tempo 84\nharbor_choir [D3+F3+A3 - - - G2+D3+A3 - - - A2+C3+E3 - - - E3+G3+D4 - - -] vol 65\nharbor_harp [D5 F5 A5 F5 A5 . E5]\nharbor_flute [G4 . D4 . . D4] vol 55"
+ ],
+ [
+  "Chords",
+  "Harbor 4",
+  "harbor_haze [C3+E3+G3 - - - E3+G3+D4 - - - Bb2+D3+F3 - - - D3+F3+A3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Harbor 5",
+  "harbor_mist [E3+G3+D4 - - - D3+A3+E4 - - - Bb2+D3+F3 - - - G2+D3+A3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Harbor 6",
+  "harbor_haze [G2+D3+A3 - - - A2+C3+E3 - - - D3+A3+E4 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Harbor 7",
+  "harbor_choir [A2+C3+E3 - - - C3+E3+G3 - - - E3+G3+D4 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Harbor 8",
+  "harbor_mist [D3+A3+E4 - - - E3+G3+D4 - - - C3+E3+G3 - - - A2+C3+E3 - - -] vol 65"
+ ],
+ [
+  "Melody",
+  "Ember bell 1",
+  "ember_bell [A4 G4 E4]"
+ ],
+ [
+  "Melody",
+  "Ember flute 2",
+  "ember_flute [D4 E4 . E4 F4]"
+ ],
+ [
+  "Melody",
+  "Ember keys 3",
+  "ember_keys [F4 D4 . D4 . D4 .]"
+ ],
+ [
+  "Melody",
+  "Ember keys 4",
+  "ember_keys [G4 E4 G4 A4 . . . D5]"
+ ],
+ [
+  "Melody",
+  "Ember pluck 5",
+  "ember_pluck [E5 . D5 A4 F4 E4 . . F4 . F4 A4]"
+ ],
+ [
+  "Melody",
+  "Ember bell 6",
+  "ember_bell [G4 C5 . . F4 E4 F4 E4 D4 D4 . . E4 F4 . F4]"
+ ],
+ [
+  "Melody",
+  "Ember reed 7",
+  "ember_reed [C5 E5 G5 E5 D5 F5]"
+ ],
+ [
+  "Melody",
+  "Ember harp 8",
+  "ember_harp [C5 E5 D5 . F4 . . E4 G4]"
+ ],
+ [
+  "Melody",
+  "Ember reed 9",
+  "ember_reed [G4 A4 G4]"
+ ],
+ [
+  "Melody",
+  "Ember harp 10",
+  "ember_harp [A4 . . E4 F4]"
+ ],
+ [
+  "Melody",
+  "Ember halo 11",
+  "ember_halo [A4 D5 E5 . D5 C5 D5]"
+ ],
+ [
+  "Melody",
+  "Ember flute 12",
+  "ember_flute [G4 C5 A4 . . . D4 E4]"
+ ],
+ [
+  "Melody",
+  "Ember glass 13",
+  "ember_glass [A4 D5 C5 . D5 F5 A5 G5 . G5 F5 A5]"
+ ],
+ [
+  "Melody",
+  "Ember harp 14",
+  "ember_harp [D5 F5 D5 . . . D4 D4 . . . D4 E4 F4 . .]"
+ ],
+ [
+  "Melody",
+  "Ember harp 15",
+  "ember_harp [E5 . D5 A4 F4 E4]"
+ ],
+ [
+  "Melody",
+  "Ember flute 16",
+  "ember_flute [E4 D4 D4 F4 D4 E4 F4 . D4]"
+ ],
+ [
+  "Melody",
+  "Ember flute 17",
+  "ember_flute [G4 A4 C5]"
+ ],
+ [
+  "Melody",
+  "Ember reed 18",
+  "ember_reed [D4 D4 D4 . .]"
+ ],
+ [
+  "Melody",
+  "Ember reed 19",
+  "ember_reed [F4 D4 D4 E4 . E4 D4]"
+ ],
+ [
+  "Melody",
+  "Ember reed 20",
+  "ember_reed [E4 . . F4 . F4 . .]"
+ ],
+ [
+  "Melody",
+  "Ember bell 21",
+  "ember_bell [G4 E4 F4 E4 D4 D4 . G4 . C5 E5 C5]"
+ ],
+ [
+  "Melody",
+  "Ember keys 22",
+  "ember_keys [C5 E5 D5 A4 . D4 . G4 A4 C5 G4 C5 G4 . D5 .]"
+ ],
+ [
+  "Melody",
+  "Ember keys 23",
+  "ember_keys [G4 F4 D4 D4 F4 D4]"
+ ],
+ [
+  "Melody",
+  "Ember flute 24",
+  "ember_flute [A4 . . A4 . F4 E4 . D4]"
+ ],
+ [
+  "Melody",
+  "Ember bell 25",
+  "ember_bell [G4 C5 A4]"
+ ],
+ [
+  "Melody",
+  "Ember pluck 26",
+  "ember_pluck [F4 D4 . F4 G4]"
+ ],
+ [
+  "Melody",
+  "Ember glass 27",
+  "ember_glass [G4 F4 A4 G4 C5 E5 .]"
+ ],
+ [
+  "Melody",
+  "Ember halo 28",
+  "ember_halo [F4 E4 G4 E4 . F4 E4 D4]"
+ ],
+ [
+  "Melody",
+  "Ember bell 29",
+  "ember_bell [D5 C5 E5 . A5 F5 A5 G5 E5 . G5 A5]"
+ ],
+ [
+  "Melody",
+  "Ember halo 30",
+  "ember_halo [F4 E4 D4 . D4 F4 E4 . A4 G4 . E4 . . . F4]"
+ ],
+ [
+  "Melody",
+  "Ember glass 31",
+  "ember_glass [C5 . . D4 D4 E4]"
+ ],
+ [
+  "Melody",
+  "Ember halo 32",
+  "ember_halo [D4 . E4 G4 F4 . . F4 G4]"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 1",
+  "ember_keys [G5 . G4 D5 . . D4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 2",
+  "ember_dust [x . x . . x . x . x x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 3",
+  "ember_dust [x . . x x . . . . . . x . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 4",
+  "ember_dust [x . x . . x x . . . . . . . . . x . . . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 5",
+  "ember_pluck [F5 . . E4 . C5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 6",
+  "ember_dust [x x . . . . x x x . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 7",
+  "ember_dust [x x x x x . . . . x x x x x . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 8",
+  "ember_dust [x x . x x x . . . . . . . x x . . x . . x . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 9",
+  "ember_pluck [G4 . . E4 . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 10",
+  "ember_keys [F5 . . . . . A4 . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 11",
+  "ember_dust [x x . . . . x . x . . . x x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 12",
+  "ember_keys [E5 . A5 . . A4 . . . . C5 . . . E5 E5 . D4 E4 A4 D5 . . F4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 13",
+  "ember_dust [x x x x . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 14",
+  "ember_pluck [D4 A4 G5 G4 . G5 . . . E5 . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 15",
+  "ember_dust [x . x x . . . . . x . . x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 16",
+  "ember_keys [A5 D4 . G5 . G5 . . G4 . F5 C5 . A4 A4 . . . . . . . G5 G5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 17",
+  "ember_dust [x x . . . x . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 18",
+  "ember_keys [F4 . . G5 D5 D5 . . . . C5 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 19",
+  "ember_kick [x . . . . . x . . x . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 20",
+  "ember_pluck [C5 . G5 . . A5 . . . . . D4 . . . D4 . A4 G5 . G5 . . G4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 21",
+  "ember_dust [x . . x x . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 22",
+  "ember_kick [x . . x . . x . . . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 23",
+  "ember_keys [E5 . C5 A4 F5 . . A5 . . E4 . . . F4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 24",
+  "ember_dust [x . x . . x . . . x x . . x . . . . . x x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 25",
+  "ember_dust [x x . . x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 26",
+  "ember_dust [x . . . . . x . . . x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 27",
+  "ember_pluck [E5 D4 A5 . . A5 D4 . . . . . F4 E4 E4 A4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 28",
+  "ember_pluck [A4 . . D4 A5 . . E4 F4 G5 . D4 . D5 E4 . . G4 D5 C5 . . . A4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 29",
+  "ember_keys [A5 A5 . . . . F4 D4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 30",
+  "ember_pluck [D5 . . G4 . D5 F4 F4 . A5 G4 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 31",
+  "ember_pluck [C5 . . A4 . . . . . G4 . . . . . D4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 32",
+  "ember_pluck [G5 G5 . G4 . F5 . G5 D5 . D5 . . . C5 . A4 . . A5 . E4 . A4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 33",
+  "ember_pluck [F5 D4 E4 . D4 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 34",
+  "ember_kick [x . . . . . . . . . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 35",
+  "ember_kick [x . . . x . x . . . x . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 36",
+  "ember_kick [x . . x x x x x . . . . . x x . . x . . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 37",
+  "ember_kick [x . x x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 38",
+  "ember_dust [x . x . . . . . . x x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 39",
+  "ember_keys [A5 . . . . . . . . . . . . . E5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 40",
+  "ember_keys [A4 . . G5 . . D5 F5 . G4 . . . . . F4 . A5 . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 41",
+  "ember_pluck [D5 . E4 . G5 . C5 D4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 42",
+  "ember_keys [D5 . A5 F4 . . . . G4 . E5 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 43",
+  "ember_pluck [E4 G5 D4 . . D5 . G5 . . . D5 . A5 G4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 44",
+  "ember_keys [F5 . . . F4 A5 C5 . . E5 . D5 . . F4 . A4 . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 45",
+  "ember_dust [x x . x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 46",
+  "ember_keys [D4 . A4 . . A5 G5 . . . . A4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 47",
+  "ember_keys [E5 . . G5 . F4 . . . A5 . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 48",
+  "ember_kick [x . . . . . x . . x x . . . . x . . x x . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 49",
+  "ember_kick [x x x x x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 50",
+  "ember_dust [x . x . . . x x x x . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember keys 51",
+  "ember_keys [E4 . C5 . . A4 . . F5 . D5 C5 . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 52",
+  "ember_pluck [A5 . D4 . . D5 G5 . . . . . . F5 . . . . . . . . . E5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 53",
+  "ember_pluck [D4 . G4 . . A5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 54",
+  "ember_dust [x x . . x . . x . x . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 55",
+  "ember_kick [x . x x x x . . . x . . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 56",
+  "ember_dust [x . . x . x . . . x x x . x x . x . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 57",
+  "ember_kick [x . x x . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 58",
+  "ember_pluck [F5 E4 A4 . G5 . . C5 . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 59",
+  "ember_dust [x x x . . . x x x x x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember kick 60",
+  "ember_kick [x . . . . x . x x x . . x x . x x . . x . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 61",
+  "ember_dust [x . . x x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 62",
+  "ember_dust [x x . . . x x . x . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember dust 63",
+  "ember_dust [x x . . . . . . . . . . . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Ember pluck 64",
+  "ember_pluck [F5 G5 F5 . . . G4 . . . . C5 . . G5 . G4 . E4 . D4 . . E5] step 1/4 vol 60"
+ ],
+ [
+  "Chords",
+  "Ember 1",
+  "ember_choir [E3+G3+D4 - - - G2+D3+A3 - - - D3+F3+A3 - - - D3+A3+E4 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Ember Rise",
+  "tempo 76\nember_choir [E3+G3+D4 - - - G2+D3+A3 - - - D3+F3+A3 - - - D3+A3+E4 - - -] vol 65\nember_bell [A4 G4 E4]\nember_pluck [E5 . D5 A4 F4 E4 . . F4 . F4 A4] vol 55"
+ ],
+ [
+  "Chords",
+  "Ember 2",
+  "ember_mist [D3+F3+A3 - - - C3+E3+G3 - - - D3+A3+E4 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Ember Fall",
+  "tempo 82\nember_mist [D3+F3+A3 - - - C3+E3+G3 - - - D3+A3+E4 - - - Bb2+D3+F3 - - -] vol 65\nember_flute [D4 E4 . E4 F4]\nember_bell [G4 C5 . . F4 E4 F4 E4 D4 D4 . . E4 F4 . F4] vol 55"
+ ],
+ [
+  "Chords",
+  "Ember 3",
+  "ember_haze [D3+F3+A3 - - - A2+C3+E3 - - - F3+A3+C4 - - - E3+G3+D4 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Ember Return",
+  "tempo 88\nember_haze [D3+F3+A3 - - - A2+C3+E3 - - - F3+A3+C4 - - - E3+G3+D4 - - -] vol 65\nember_keys [F4 D4 . D4 . D4 .]\nember_reed [C5 E5 G5 E5 D5 F5] vol 55"
+ ],
+ [
+  "Chords",
+  "Ember 4",
+  "ember_haze [G2+D3+A3 - - - D3+F3+A3 - - - E3+G3+D4 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Ember 5",
+  "ember_haze [C3+E3+G3 - - - F3+A3+C4 - - - D3+F3+A3 - - - D3+A3+E4 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Ember 6",
+  "ember_haze [Bb2+D3+F3 - - - E3+G3+D4 - - - A2+C3+E3 - - - C3+E3+G3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Ember 7",
+  "ember_mist [A2+C3+E3 - - - Bb2+D3+F3 - - - G2+D3+A3 - - - D3+F3+A3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Ember 8",
+  "ember_haze [D3+F3+A3 - - - A2+C3+E3 - - - G2+D3+A3 - - - F3+A3+C4 - - -] vol 65"
+ ],
+ [
+  "Melody",
+  "Delta bell 1",
+  "delta_bell [C5 A4 .]"
+ ],
+ [
+  "Melody",
+  "Delta reed 2",
+  "delta_reed [A4 G4 . G4 C5]"
+ ],
+ [
+  "Melody",
+  "Delta halo 3",
+  "delta_halo [G4 F4 G4 F4 E4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Delta flute 4",
+  "delta_flute [F4 . F4 E4 D4 D4 . F4]"
+ ],
+ [
+  "Melody",
+  "Delta pluck 5",
+  "delta_pluck [F4 . D5 . F4 G4 E4 D4 F4 A4 G4 E4]"
+ ],
+ [
+  "Melody",
+  "Delta keys 6",
+  "delta_keys [E5 D5 F5 A5 A5 A5 F5 E5 F5 D5 . D5 A4 D5 F5 E5]"
+ ],
+ [
+  "Melody",
+  "Delta bell 7",
+  "delta_bell [A4 D5 . G5 . .]"
+ ],
+ [
+  "Melody",
+  "Delta halo 8",
+  "delta_halo [D5 C5 A4 . A4 G4 C5 . D5]"
+ ],
+ [
+  "Melody",
+  "Delta reed 9",
+  "delta_reed [F4 E4 G4]"
+ ],
+ [
+  "Melody",
+  "Delta harp 10",
+  "delta_harp [E4 . F4 G4 A4]"
+ ],
+ [
+  "Melody",
+  "Delta glass 11",
+  "delta_glass [C5 E5 D5 . F5 D5 A4]"
+ ],
+ [
+  "Melody",
+  "Delta glass 12",
+  "delta_glass [G4 F4 A4 D5 A4 . C5 D5]"
+ ],
+ [
+  "Melody",
+  "Delta pluck 13",
+  "delta_pluck [A4 D5 F5 E5 G5 F5 D5 A4 F4 G4 C5 A4]"
+ ],
+ [
+  "Melody",
+  "Delta reed 14",
+  "delta_reed [C5 G4 . . D4 E4 . E4 . . . E4 . . F4 .]"
+ ],
+ [
+  "Melody",
+  "Delta bell 15",
+  "delta_bell [A4 C5 E5 . A4 G4]"
+ ],
+ [
+  "Melody",
+  "Delta keys 16",
+  "delta_keys [G4 F4 . . D4 E4 . . G4]"
+ ],
+ [
+  "Melody",
+  "Delta halo 17",
+  "delta_halo [C5 . C5]"
+ ],
+ [
+  "Melody",
+  "Delta flute 18",
+  "delta_flute [C5 D5 . E5 C5]"
+ ],
+ [
+  "Melody",
+  "Delta flute 19",
+  "delta_flute [D4 . E4 . D4 D4 D4]"
+ ],
+ [
+  "Melody",
+  "Delta flute 20",
+  "delta_flute [F4 . D5 A4 C5 . F5 .]"
+ ],
+ [
+  "Melody",
+  "Delta bell 21",
+  "delta_bell [D5 . G4 E4 D4 . . E4 D4 E4 G4 F4]"
+ ],
+ [
+  "Melody",
+  "Delta halo 22",
+  "delta_halo [D5 F5 E5 F5 . D5 . A5 . F5 D5 . . C5 G4 .]"
+ ],
+ [
+  "Melody",
+  "Delta keys 23",
+  "delta_keys [F4 G4 E4 G4 E4 G4]"
+ ],
+ [
+  "Melody",
+  "Delta harp 24",
+  "delta_harp [D4 . D4 E4 G4 C5 E5 C5 D5]"
+ ],
+ [
+  "Melody",
+  "Delta bell 25",
+  "delta_bell [D5 . .]"
+ ],
+ [
+  "Melody",
+  "Delta flute 26",
+  "delta_flute [G4 . C5 A4 F4]"
+ ],
+ [
+  "Melody",
+  "Delta reed 27",
+  "delta_reed [F4 . . D4 E4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Delta bell 28",
+  "delta_bell [A4 F4 . . A4 C5 A4 D5]"
+ ],
+ [
+  "Melody",
+  "Delta reed 29",
+  "delta_reed [G4 . D5 A4 . . D5 . C5 . G5 A5]"
+ ],
+ [
+  "Melody",
+  "Delta keys 30",
+  "delta_keys [A4 F4 D4 . . E4 D4 E4 D4 E4 D4 . A4 G4 E4 D4]"
+ ],
+ [
+  "Melody",
+  "Delta flute 31",
+  "delta_flute [D5 C5 . D5 E5 C5]"
+ ],
+ [
+  "Melody",
+  "Delta keys 32",
+  "delta_keys [G4 A4 . E5 G5 A5 F5 G5 A5]"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 1",
+  "delta_dust [x x . x x x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 2",
+  "delta_dust [x . . . . x x . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 3",
+  "delta_pluck [F5 . . . . . . . . . E5 A5 . . A4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 4",
+  "delta_pluck [A5 . . A5 . G5 . . . . . E4 . G5 . . A5 . . . G5 . G5 A4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 5",
+  "delta_kick [x . x x x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 6",
+  "delta_kick [x . . x x . . . . x x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 7",
+  "delta_dust [x x . x . . . . . . . . . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 8",
+  "delta_pluck [E5 C5 . A4 . E4 . . C5 . . D5 . . . . . . . . A5 . . A4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 9",
+  "delta_keys [E4 E5 . . D5 A5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 10",
+  "delta_dust [x . x x x x . x x . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 11",
+  "delta_pluck [C5 . . . . . . . . . . . A4 . F4 E4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 12",
+  "delta_pluck [D5 G5 A5 . D5 C5 C5 . A4 . . F5 E5 D5 . . . . D5 . F5 . E4 F4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 13",
+  "delta_pluck [E4 G5 . G4 . C5 E5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 14",
+  "delta_pluck [E4 F4 D5 A4 E4 E5 . E5 . . C5 E4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 15",
+  "delta_dust [x . . . x . . x x . x . . . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 16",
+  "delta_keys [A5 . . F5 . . . . D4 D4 C5 D5 . D5 A5 . . . F5 . E5 E4 . A5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 17",
+  "delta_pluck [G5 . G4 E5 . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 18",
+  "delta_kick [x . . x . . . . x x . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 19",
+  "delta_kick [x . x . x . . . . . x x . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 20",
+  "delta_kick [x x x x x x x . . . . . . x x . . . x . x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 21",
+  "delta_pluck [A4 . . . . . E4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 22",
+  "delta_keys [A5 . . E4 . . . D5 . D4 . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 23",
+  "delta_keys [E4 . . . . . . . . . . . D5 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 24",
+  "delta_pluck [F4 . . . . . A4 . . . . . . . . . . . . . . E4 . E5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 25",
+  "delta_keys [D5 . G4 . . . . A5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 26",
+  "delta_dust [x x x . . . x x x . x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 27",
+  "delta_keys [F4 . . . D5 E4 . G4 . . . A5 . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 28",
+  "delta_kick [x . x . x . . . . x . . x x . . . x . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 29",
+  "delta_kick [x x . . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 30",
+  "delta_kick [x x x . . . . . . . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 31",
+  "delta_kick [x . x . x x . . x x . x . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 32",
+  "delta_kick [x x . . . . . x x x . . x . . . . . . x x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 33",
+  "delta_dust [x x . . x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 34",
+  "delta_pluck [G4 . . D5 F4 . A4 . . . A5 A4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 35",
+  "delta_keys [A5 . . . A4 . . . D4 . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 36",
+  "delta_keys [F5 . D4 . . . . . F4 . . E4 C5 . G4 . D4 D5 . E5 . A5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 37",
+  "delta_keys [G4 . G4 . . . A4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 38",
+  "delta_keys [A4 . D5 C5 . . . D4 . E4 . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 39",
+  "delta_dust [x . . . x . x x . x . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 40",
+  "delta_pluck [E5 . . . . . . . E5 . . . . G4 . . . F4 G5 . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 41",
+  "delta_kick [x . x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 42",
+  "delta_dust [x . . x . . . x . x x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 43",
+  "delta_keys [G4 . D5 A4 . A4 . . . A5 . D5 . D4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 44",
+  "delta_dust [x x x x x x . x x . . . . . . . . . . . . . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 45",
+  "delta_dust [x . . . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 46",
+  "delta_pluck [C5 . . E4 C5 E4 . . . . G5 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 47",
+  "delta_keys [D5 . A5 . . . D4 . . . . D4 . . C5 E5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 48",
+  "delta_dust [x x . . x . . . x . . x . x . . . . . . x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 49",
+  "delta_pluck [E5 . . . E4 . F4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 50",
+  "delta_dust [x x . x . . . . . . x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 51",
+  "delta_keys [A5 . C5 . D5 . . E4 A5 G5 E5 . . . G4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 52",
+  "delta_dust [x . . . . . . x . x . x . . . . . x . . x x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 53",
+  "delta_pluck [A5 A4 E4 . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 54",
+  "delta_dust [x x x . . . . . x . x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 55",
+  "delta_keys [F4 . F5 . . D4 . G4 . . . . . D5 . D4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 56",
+  "delta_dust [x . x . . . . . x . x x . . . x . x x . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 57",
+  "delta_kick [x . . . . x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 58",
+  "delta_pluck [G4 . . G5 . . E4 . . . G5 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta kick 59",
+  "delta_kick [x x x . . x x . x x . x . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 60",
+  "delta_keys [C5 . . . . . F5 . . A4 . . . . . . D5 . D4 . . . C5 G4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta dust 61",
+  "delta_dust [x . . . . . x . . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta keys 62",
+  "delta_keys [A5 . E4 . . F4 . . . E4 . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 63",
+  "delta_pluck [A4 . C5 E4 . C5 . . . . . . E5 E4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Delta pluck 64",
+  "delta_pluck [A4 E4 F5 . . . A5 G4 . . . . A5 E4 . . . . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Chords",
+  "Delta 1",
+  "delta_choir [C3+E3+G3 - - - E3+G3+D4 - - - D3+A3+E4 - - - F3+A3+C4 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Delta Rise",
+  "tempo 80\ndelta_choir [C3+E3+G3 - - - E3+G3+D4 - - - D3+A3+E4 - - - F3+A3+C4 - - -] vol 65\ndelta_bell [C5 A4 .]\ndelta_pluck [F4 . D5 . F4 G4 E4 D4 F4 A4 G4 E4] vol 55"
+ ],
+ [
+  "Chords",
+  "Delta 2",
+  "delta_choir [E3+G3+D4 - - - D3+A3+E4 - - - A2+C3+E3 - - - C3+E3+G3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Delta Fall",
+  "tempo 86\ndelta_choir [E3+G3+D4 - - - D3+A3+E4 - - - A2+C3+E3 - - - C3+E3+G3 - - -] vol 65\ndelta_reed [A4 G4 . G4 C5]\ndelta_keys [E5 D5 F5 A5 A5 A5 F5 E5 F5 D5 . D5 A4 D5 F5 E5] vol 55"
+ ],
+ [
+  "Chords",
+  "Delta 3",
+  "delta_haze [F3+A3+C4 - - - D3+F3+A3 - - - E3+G3+D4 - - - A2+C3+E3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Delta Return",
+  "tempo 92\ndelta_haze [F3+A3+C4 - - - D3+F3+A3 - - - E3+G3+D4 - - - A2+C3+E3 - - -] vol 65\ndelta_halo [G4 F4 G4 F4 E4 D4 .]\ndelta_bell [A4 D5 . G5 . .] vol 55"
+ ],
+ [
+  "Chords",
+  "Delta 4",
+  "delta_mist [G2+D3+A3 - - - E3+G3+D4 - - - F3+A3+C4 - - - D3+A3+E4 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Delta 5",
+  "delta_haze [A2+C3+E3 - - - Bb2+D3+F3 - - - E3+G3+D4 - - - C3+E3+G3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Delta 6",
+  "delta_choir [G2+D3+A3 - - - A2+C3+E3 - - - D3+A3+E4 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Delta 7",
+  "delta_mist [E3+G3+D4 - - - D3+F3+A3 - - - F3+A3+C4 - - - D3+A3+E4 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Delta 8",
+  "delta_choir [C3+E3+G3 - - - Bb2+D3+F3 - - - E3+G3+D4 - - - A2+C3+E3 - - -] vol 65"
+ ],
+ [
+  "Melody",
+  "Tundra halo 1",
+  "tundra_halo [F4 E4 F4]"
+ ],
+ [
+  "Melody",
+  "Tundra reed 2",
+  "tundra_reed [G4 . A4 F4 G4]"
+ ],
+ [
+  "Melody",
+  "Tundra keys 3",
+  "tundra_keys [C5 E5 C5 . C5 A4 D5]"
+ ],
+ [
+  "Melody",
+  "Tundra bell 4",
+  "tundra_bell [G4 F4 D4 . D4 . G4 E4]"
+ ],
+ [
+  "Melody",
+  "Tundra glass 5",
+  "tundra_glass [D4 D4 . E4 D4 . D4 F4 G4 F4 A4 .]"
+ ],
+ [
+  "Melody",
+  "Tundra keys 6",
+  "tundra_keys [D4 . . . D4 . D4 D4 . E4 F4 . . E5 F5 .]"
+ ],
+ [
+  "Melody",
+  "Tundra halo 7",
+  "tundra_halo [D5 . D5 F5 D5 C5]"
+ ],
+ [
+  "Melody",
+  "Tundra pluck 8",
+  "tundra_pluck [D4 E4 . F4 D4 E4 F4 D4 E4]"
+ ],
+ [
+  "Melody",
+  "Tundra flute 9",
+  "tundra_flute [F4 A4 F4]"
+ ],
+ [
+  "Melody",
+  "Tundra flute 10",
+  "tundra_flute [F4 A4 . . D4]"
+ ],
+ [
+  "Melody",
+  "Tundra reed 11",
+  "tundra_reed [A4 D5 C5 G4 . G4 E4]"
+ ],
+ [
+  "Melody",
+  "Tundra glass 12",
+  "tundra_glass [A4 C5 A4 . E4 . D4 D4]"
+ ],
+ [
+  "Melody",
+  "Tundra glass 13",
+  "tundra_glass [F4 E4 G4 A4 . E4 G4 F4 . E4 F4 A4]"
+ ],
+ [
+  "Melody",
+  "Tundra reed 14",
+  "tundra_reed [G4 C5 . E4 D4 F4 D4 D4 . G4 F4 . D5 A4 . .]"
+ ],
+ [
+  "Melody",
+  "Tundra flute 15",
+  "tundra_flute [E5 G5 . F5 D5 E5]"
+ ],
+ [
+  "Melody",
+  "Tundra flute 16",
+  "tundra_flute [A4 F4 . E4 . . A4 F4 .]"
+ ],
+ [
+  "Melody",
+  "Tundra halo 17",
+  "tundra_halo [D4 D4 D4]"
+ ],
+ [
+  "Melody",
+  "Tundra harp 18",
+  "tundra_harp [D4 . E4 D4 D4]"
+ ],
+ [
+  "Melody",
+  "Tundra harp 19",
+  "tundra_harp [D5 A4 G4 . A4 F4 .]"
+ ],
+ [
+  "Melody",
+  "Tundra reed 20",
+  "tundra_reed [A4 G4 . . . . E4 F4]"
+ ],
+ [
+  "Melody",
+  "Tundra halo 21",
+  "tundra_halo [A4 C5 . . F5 D5 C5 . C5 D5 F5 E5]"
+ ],
+ [
+  "Melody",
+  "Tundra pluck 22",
+  "tundra_pluck [D5 . E5 . A5 A5 . . . E5 D5 . . F5 E5 D5]"
+ ],
+ [
+  "Melody",
+  "Tundra pluck 23",
+  "tundra_pluck [G4 F4 G4 A4 F4 D4]"
+ ],
+ [
+  "Melody",
+  "Tundra pluck 24",
+  "tundra_pluck [F4 E4 D4 . . C5 D5 F5 .]"
+ ],
+ [
+  "Melody",
+  "Tundra halo 25",
+  "tundra_halo [G4 . G4]"
+ ],
+ [
+  "Melody",
+  "Tundra glass 26",
+  "tundra_glass [G4 E4 . A4 .]"
+ ],
+ [
+  "Melody",
+  "Tundra glass 27",
+  "tundra_glass [A4 G4 F4 . C5 . G5]"
+ ],
+ [
+  "Melody",
+  "Tundra bell 28",
+  "tundra_bell [D4 D4 E4 . . A4 . C5]"
+ ],
+ [
+  "Melody",
+  "Tundra halo 29",
+  "tundra_halo [G4 A4 F4 E4 D4 D4 D4 . . . C5 E5]"
+ ],
+ [
+  "Melody",
+  "Tundra halo 30",
+  "tundra_halo [D5 E5 . . F5 . . E5 . A5 F5 E5 D5 A4 G4 F4]"
+ ],
+ [
+  "Melody",
+  "Tundra reed 31",
+  "tundra_reed [A4 F4 A4 G4 . .]"
+ ],
+ [
+  "Melody",
+  "Tundra flute 32",
+  "tundra_flute [F4 A4 . D4 . . E4 D4 .]"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 1",
+  "tundra_pluck [A4 G4 . . . . . G4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 2",
+  "tundra_kick [x . . . . . . . x x x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 3",
+  "tundra_dust [x x . . x . . . x . . x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 4",
+  "tundra_pluck [F4 D5 . . . . . C5 D5 . . . . F4 . E4 G4 . . D4 . . . A4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 5",
+  "tundra_dust [x . . . x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 6",
+  "tundra_pluck [F4 . . . . . . . . . E5 A5] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 7",
+  "tundra_pluck [A4 . . . F5 . . . . G5 D4 . . E4 . A5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 8",
+  "tundra_kick [x x . x x . . x . x . x . . x x . x . x x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 9",
+  "tundra_pluck [G5 . . . E5 . G4 F5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 10",
+  "tundra_kick [x . . . . . . . x . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 11",
+  "tundra_kick [x . x . . . x x x . . x . . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 12",
+  "tundra_pluck [F5 G4 . E5 . E5 . G4 . F4 A5 . . C5 . . . . A4 . F4 . D5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 13",
+  "tundra_keys [A5 D4 . D4 . E4 E5 F5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 14",
+  "tundra_kick [x x x x x . . . x . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 15",
+  "tundra_kick [x x . . . . . x . x . . x x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 16",
+  "tundra_kick [x . . . . x . . . x . . x . . . . . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 17",
+  "tundra_dust [x . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 18",
+  "tundra_keys [E5 F4 . C5 E5 . . E5 . . E4 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 19",
+  "tundra_dust [x . . x x . . x x x . . x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 20",
+  "tundra_keys [A4 E5 . C5 A5 F5 A5 . C5 . E4 . F4 F5 . G5 G4 . . . E4 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 21",
+  "tundra_pluck [F5 F4 F4 . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 22",
+  "tundra_kick [x . . . . . . . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 23",
+  "tundra_kick [x x . x . . . x x . . . . . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 24",
+  "tundra_keys [G5 . A4 . . . . A4 . . . . . . . . D5 . . C5 . F4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 25",
+  "tundra_pluck [F4 A4 F4 . . F4 G4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 26",
+  "tundra_kick [x x . x . x . x x . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 27",
+  "tundra_kick [x . . . . x . x x x . . x x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 28",
+  "tundra_dust [x . . x . . . x . . . . x x . x . . x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 29",
+  "tundra_kick [x . x x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 30",
+  "tundra_dust [x . . x . . . . x x . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 31",
+  "tundra_dust [x . x x . x . . . x x . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 32",
+  "tundra_dust [x x . . . . x x . . x x . . . . . . x . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 33",
+  "tundra_dust [x . . . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 34",
+  "tundra_dust [x . x . . . x x . x . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 35",
+  "tundra_pluck [A5 . . . E5 . . . . . . D5 . C5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 36",
+  "tundra_keys [G5 G4 . F4 . . . . D5 . . . . . G4 . . E5 . A5 E4 G4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 37",
+  "tundra_pluck [C5 . . . . . . G5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 38",
+  "tundra_dust [x x . . . . x . x . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 39",
+  "tundra_kick [x . x . . . x . x . . . x x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 40",
+  "tundra_keys [G4 . . . . . . . . E4 . . . . . . D5 . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 41",
+  "tundra_kick [x x x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 42",
+  "tundra_keys [F5 . D5 . . . E5 D4 . G5 G4 G4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 43",
+  "tundra_pluck [C5 . . A5 . A4 . A4 . A5 E4 . F5 . . D5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 44",
+  "tundra_pluck [C5 . . . . D4 . . F4 E4 E4 . C5 . . . . . E4 . . G4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 45",
+  "tundra_pluck [F4 E4 D5 F5 A5 E4 . C5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 46",
+  "tundra_pluck [F5 . . . . . . . . D5 A5 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 47",
+  "tundra_keys [G4 . . . . A4 C5 . . E4 . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 48",
+  "tundra_keys [G5 E4 . . G4 . . A5 E4 . . . . A5 E4 . E4 F5 . . . E4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 49",
+  "tundra_dust [x . x . . x x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 50",
+  "tundra_pluck [F5 G5 . F5 F5 . . A5 . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 51",
+  "tundra_dust [x x . . . . x x . . x x . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 52",
+  "tundra_kick [x x x . x x x . . . . x x x . x . . x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 53",
+  "tundra_pluck [E5 F4 E4 . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 54",
+  "tundra_pluck [E5 . . G4 . . . . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 55",
+  "tundra_dust [x . . . . x . . . x x . x x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 56",
+  "tundra_keys [D4 . . . F5 . . A4 . . . . . . F4 E5 . . . . D5 . A5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra keys 57",
+  "tundra_keys [F4 . A5 . . G4 A5 F4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 58",
+  "tundra_dust [x . x . . . x . . . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 59",
+  "tundra_pluck [F4 . . . E5 . C5 . . A5 D4 G5 G5 F4 . D5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 60",
+  "tundra_dust [x x x x x . x x x x . . . x . . x x . x x x . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra pluck 61",
+  "tundra_pluck [E5 G5 . . G4 A4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 62",
+  "tundra_dust [x . . . . . x . x x . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra kick 63",
+  "tundra_kick [x . . . . x x x x . . x x x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Tundra dust 64",
+  "tundra_dust [x x . . . x . x . x . . x . . . . . . x . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Chords",
+  "Tundra 1",
+  "tundra_mist [Bb2+D3+F3 - - - F3+A3+C4 - - - D3+A3+E4 - - - A2+C3+E3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Tundra Rise",
+  "tempo 84\ntundra_mist [Bb2+D3+F3 - - - F3+A3+C4 - - - D3+A3+E4 - - - A2+C3+E3 - - -] vol 65\ntundra_halo [F4 E4 F4]\ntundra_glass [D4 D4 . E4 D4 . D4 F4 G4 F4 A4 .] vol 55"
+ ],
+ [
+  "Chords",
+  "Tundra 2",
+  "tundra_mist [D3+F3+A3 - - - Bb2+D3+F3 - - - F3+A3+C4 - - - A2+C3+E3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Tundra Fall",
+  "tempo 90\ntundra_mist [D3+F3+A3 - - - Bb2+D3+F3 - - - F3+A3+C4 - - - A2+C3+E3 - - -] vol 65\ntundra_reed [G4 . A4 F4 G4]\ntundra_keys [D4 . . . D4 . D4 D4 . E4 F4 . . E5 F5 .] vol 55"
+ ],
+ [
+  "Chords",
+  "Tundra 3",
+  "tundra_mist [G2+D3+A3 - - - A2+C3+E3 - - - D3+F3+A3 - - - C3+E3+G3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Tundra Return",
+  "tempo 96\ntundra_mist [G2+D3+A3 - - - A2+C3+E3 - - - D3+F3+A3 - - - C3+E3+G3 - - -] vol 65\ntundra_keys [C5 E5 C5 . C5 A4 D5]\ntundra_halo [D5 . D5 F5 D5 C5] vol 55"
+ ],
+ [
+  "Chords",
+  "Tundra 4",
+  "tundra_mist [Bb2+D3+F3 - - - F3+A3+C4 - - - C3+E3+G3 - - - D3+F3+A3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Tundra 5",
+  "tundra_mist [F3+A3+C4 - - - A2+C3+E3 - - - E3+G3+D4 - - - G2+D3+A3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Tundra 6",
+  "tundra_haze [A2+C3+E3 - - - Bb2+D3+F3 - - - F3+A3+C4 - - - E3+G3+D4 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Tundra 7",
+  "tundra_mist [F3+A3+C4 - - - E3+G3+D4 - - - G2+D3+A3 - - - C3+E3+G3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Tundra 8",
+  "tundra_mist [F3+A3+C4 - - - C3+E3+G3 - - - D3+F3+A3 - - - E3+G3+D4 - - -] vol 65"
+ ],
+ [
+  "Melody",
+  "Nova reed 1",
+  "nova_reed [G4 E4 D4]"
+ ],
+ [
+  "Melody",
+  "Nova bell 2",
+  "nova_bell [E4 D4 D4 . D4]"
+ ],
+ [
+  "Melody",
+  "Nova halo 3",
+  "nova_halo [D4 . G4 . F4 D4 F4]"
+ ],
+ [
+  "Melody",
+  "Nova harp 4",
+  "nova_harp [A4 F4 D4 D4 F4 E4 D4 E4]"
+ ],
+ [
+  "Melody",
+  "Nova flute 5",
+  "nova_flute [C5 . . E5 D5 E5 . . . . A4 .]"
+ ],
+ [
+  "Melody",
+  "Nova flute 6",
+  "nova_flute [F4 D4 . . D4 . D4 . F4 G4 . . C5 D5 . C5]"
+ ],
+ [
+  "Melody",
+  "Nova pluck 7",
+  "nova_pluck [G4 . . D4 F4 E4]"
+ ],
+ [
+  "Melody",
+  "Nova flute 8",
+  "nova_flute [D5 F5 . A5 A5 A5 G5 E5 G5]"
+ ],
+ [
+  "Melody",
+  "Nova keys 9",
+  "nova_keys [C5 . C5]"
+ ],
+ [
+  "Melody",
+  "Nova keys 10",
+  "nova_keys [C5 . . G4 A4]"
+ ],
+ [
+  "Melody",
+  "Nova halo 11",
+  "nova_halo [E4 D4 E4 F4 E4 D4 D4]"
+ ],
+ [
+  "Melody",
+  "Nova flute 12",
+  "nova_flute [A4 . . . G5 E5 F5 .]"
+ ],
+ [
+  "Melody",
+  "Nova flute 13",
+  "nova_flute [A4 C5 E5 . E5 F5 D5 A4 G4 C5 G4 C5]"
+ ],
+ [
+  "Melody",
+  "Nova flute 14",
+  "nova_flute [E4 D4 D4 . D4 E4 . . D4 E4 . E4 G4 C5 A4 F4]"
+ ],
+ [
+  "Melody",
+  "Nova bell 15",
+  "nova_bell [G4 F4 E4 G4 E4 .]"
+ ],
+ [
+  "Melody",
+  "Nova glass 16",
+  "nova_glass [G4 C5 A4 D5 E5 F5 . F5 .]"
+ ],
+ [
+  "Melody",
+  "Nova harp 17",
+  "nova_harp [D4 D4 D4]"
+ ],
+ [
+  "Melody",
+  "Nova glass 18",
+  "nova_glass [F4 E4 . D4 D4]"
+ ],
+ [
+  "Melody",
+  "Nova bell 19",
+  "nova_bell [A4 C5 A4 . C5 G4 C5]"
+ ],
+ [
+  "Melody",
+  "Nova keys 20",
+  "nova_keys [E4 D4 . . . F4 . .]"
+ ],
+ [
+  "Melody",
+  "Nova harp 21",
+  "nova_harp [G4 C5 E5 G5 F5 . . D5 A4 F4 . E4]"
+ ],
+ [
+  "Melody",
+  "Nova glass 22",
+  "nova_glass [F4 G4 . G4 A4 C5 D5 A4 G4 A4 F4 D4 . . F4 .]"
+ ],
+ [
+  "Melody",
+  "Nova keys 23",
+  "nova_keys [A4 C5 . C5 G4 .]"
+ ],
+ [
+  "Melody",
+  "Nova reed 24",
+  "nova_reed [G4 . G4 F4 G4 . D4 F4 E4]"
+ ],
+ [
+  "Melody",
+  "Nova bell 25",
+  "nova_bell [E5 D5 C5]"
+ ],
+ [
+  "Melody",
+  "Nova harp 26",
+  "nova_harp [A4 G4 C5 . A4]"
+ ],
+ [
+  "Melody",
+  "Nova pluck 27",
+  "nova_pluck [A4 F4 A4 G4 F4 A4 D5]"
+ ],
+ [
+  "Melody",
+  "Nova bell 28",
+  "nova_bell [G4 F4 G4 F4 A4 D5 . .]"
+ ],
+ [
+  "Melody",
+  "Nova harp 29",
+  "nova_harp [D4 . F4 . C5 . . G4 . D5 . A5]"
+ ],
+ [
+  "Melody",
+  "Nova flute 30",
+  "nova_flute [E4 . E4 G4 A4 D5 F5 . . . F5 D5 E5 C5 . .]"
+ ],
+ [
+  "Melody",
+  "Nova pluck 31",
+  "nova_pluck [G4 . E4 F4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Nova pluck 32",
+  "nova_pluck [A4 D5 F5 . A5 F5 E5 . .]"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 1",
+  "nova_kick [x x . . x x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 2",
+  "nova_pluck [F4 . . . . . . A5 D5 . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 3",
+  "nova_kick [x . . x . . . . . . . x . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 4",
+  "nova_kick [x . . . . . x . . x . x . x . . x . . x . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 5",
+  "nova_kick [x . x . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 6",
+  "nova_pluck [D5 . . . D5 . . . . . G4 C5] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 7",
+  "nova_dust [x . . . x x . . . . x . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 8",
+  "nova_kick [x x x . x . x x . x . x . . . x x . . x x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 9",
+  "nova_keys [F5 A4 . . . . D5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 10",
+  "nova_keys [D4 . . . F5 E4 . . . . A4 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 11",
+  "nova_dust [x . x . . . . . . x . . x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 12",
+  "nova_pluck [D4 G4 F4 . . . . . E4 . E5 . . . . G4 . . G4 D4 . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 13",
+  "nova_kick [x x . x x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 14",
+  "nova_keys [G5 . . . E4 F5 . . . D4 . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 15",
+  "nova_dust [x . . . . . x . x x x x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 16",
+  "nova_keys [D4 . . . . E4 F5 . . . . C5 . . . F5 . . . D5 E4 E5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 17",
+  "nova_keys [G5 . D4 . . A4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 18",
+  "nova_dust [x . x . . . . . . . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 19",
+  "nova_dust [x . . x . . x x x x x x x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 20",
+  "nova_keys [E4 . F5 . . . F5 . . . . E5 D5 . . E4 . G4 . . G4 A5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 21",
+  "nova_keys [A5 . D5 . . E4 . A5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 22",
+  "nova_keys [F4 . . . E4 . . . . . G5 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 23",
+  "nova_pluck [E4 . G5 . . D5 D5 . A5 . . E5 A5 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 24",
+  "nova_dust [x x . x . . x . . x . . . . . x . x x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 25",
+  "nova_pluck [G5 . . F4 . F5 . G5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 26",
+  "nova_pluck [C5 . A5 . . F4 F4 . F4 . D4 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 27",
+  "nova_kick [x x . x x . . x x . x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 28",
+  "nova_keys [G4 . F4 . . . D4 G4 . . A4 . . F4 C5 A4 G4 . E4 F5 D4 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 29",
+  "nova_keys [D4 F5 . E5 . D5 C5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 30",
+  "nova_keys [C5 . . G4 . . . . D5 A4 . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 31",
+  "nova_pluck [C5 . . C5 . G5 . . . . . G5 . . D4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 32",
+  "nova_kick [x x x . . x . x x . x . x x . . x . . . x x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 33",
+  "nova_pluck [D4 E4 . . G4 . . A5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 34",
+  "nova_dust [x . . x x x x . x . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 35",
+  "nova_dust [x x x . x . x x x x x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 36",
+  "nova_dust [x . x . . . . . x x . x . . x . . x . . . x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 37",
+  "nova_kick [x . x x . x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 38",
+  "nova_dust [x . x x x x . x . . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 39",
+  "nova_pluck [A5 G5 . D4 . E4 . . E5 . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 40",
+  "nova_pluck [G5 D4 D4 . . . . . E4 G4 . A4 G5 G5 . . E5 . . . E4 . D5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 41",
+  "nova_keys [C5 C5 . . A5 F5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 42",
+  "nova_kick [x . x . x x x x . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 43",
+  "nova_dust [x x x . . . . x . x . x . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 44",
+  "nova_pluck [A4 . . . G5 . . . . . F5 . . . . . . . . . F4 . . A4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 45",
+  "nova_kick [x . x x . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 46",
+  "nova_keys [D5 E4 . . . . C5 . E5 . . E5] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 47",
+  "nova_keys [C5 . . . D5 . . C5 . E4 D5 . . . . E4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 48",
+  "nova_kick [x . x x . . x x x . x . . . x . . . . . x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 49",
+  "nova_keys [F4 F4 . . . . E5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 50",
+  "nova_kick [x . . x x . . x x . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 51",
+  "nova_kick [x x x . . x . . . . . x x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 52",
+  "nova_dust [x . . . . . . . x . . x . x . . . . . . x . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 53",
+  "nova_keys [D5 F5 . . D4 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 54",
+  "nova_kick [x . . x . . x . x . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 55",
+  "nova_dust [x . x x . . x . . x . . x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 56",
+  "nova_keys [D5 . E4 . . . . C5 . A5 A4 E4 A4 . . . A5 . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 57",
+  "nova_keys [F5 . . . E4 . . D5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 58",
+  "nova_kick [x . . x . . x . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova keys 59",
+  "nova_keys [E5 . . . . . . . . F5 . . E5 G4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova dust 60",
+  "nova_dust [x x x x x . x x x . x x . . x . . x . . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 61",
+  "nova_pluck [E5 . D5 F5 A4 A5 . F5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 62",
+  "nova_kick [x x . . x . . x x . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova kick 63",
+  "nova_kick [x x . . . x . x x . x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Nova pluck 64",
+  "nova_pluck [D5 . . . G4 . E4 . . . . . . G4 . . . F4 . . . E5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Chords",
+  "Nova 1",
+  "nova_choir [D3+F3+A3 - - - D3+A3+E4 - - - Bb2+D3+F3 - - - F3+A3+C4 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Nova Rise",
+  "tempo 88\nnova_choir [D3+F3+A3 - - - D3+A3+E4 - - - Bb2+D3+F3 - - - F3+A3+C4 - - -] vol 65\nnova_reed [G4 E4 D4]\nnova_flute [C5 . . E5 D5 E5 . . . . A4 .] vol 55"
+ ],
+ [
+  "Chords",
+  "Nova 2",
+  "nova_haze [E3+G3+D4 - - - A2+C3+E3 - - - Bb2+D3+F3 - - - G2+D3+A3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Nova Fall",
+  "tempo 94\nnova_haze [E3+G3+D4 - - - A2+C3+E3 - - - Bb2+D3+F3 - - - G2+D3+A3 - - -] vol 65\nnova_bell [E4 D4 D4 . D4]\nnova_flute [F4 D4 . . D4 . D4 . F4 G4 . . C5 D5 . C5] vol 55"
+ ],
+ [
+  "Chords",
+  "Nova 3",
+  "nova_mist [D3+A3+E4 - - - F3+A3+C4 - - - C3+E3+G3 - - - A2+C3+E3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Nova Return",
+  "tempo 100\nnova_mist [D3+A3+E4 - - - F3+A3+C4 - - - C3+E3+G3 - - - A2+C3+E3 - - -] vol 65\nnova_halo [D4 . G4 . F4 D4 F4]\nnova_pluck [G4 . . D4 F4 E4] vol 55"
+ ],
+ [
+  "Chords",
+  "Nova 4",
+  "nova_mist [D3+A3+E4 - - - F3+A3+C4 - - - C3+E3+G3 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Nova 5",
+  "nova_haze [G2+D3+A3 - - - D3+A3+E4 - - - D3+F3+A3 - - - C3+E3+G3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Nova 6",
+  "nova_choir [G2+D3+A3 - - - E3+G3+D4 - - - F3+A3+C4 - - - D3+A3+E4 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Nova 7",
+  "nova_mist [C3+E3+G3 - - - F3+A3+C4 - - - D3+A3+E4 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Nova 8",
+  "nova_haze [F3+A3+C4 - - - Bb2+D3+F3 - - - D3+A3+E4 - - - G2+D3+A3 - - -] vol 65"
+ ],
+ [
+  "Melody",
+  "Meadow keys 1",
+  "meadow_keys [A4 D5 .]"
+ ],
+ [
+  "Melody",
+  "Meadow harp 2",
+  "meadow_harp [G4 A4 D5 A4 C5]"
+ ],
+ [
+  "Melody",
+  "Meadow keys 3",
+  "meadow_keys [A4 . G4 E4 D4 F4 .]"
+ ],
+ [
+  "Melody",
+  "Meadow halo 4",
+  "meadow_halo [C5 . . C5 D5 C5 E5 D5]"
+ ],
+ [
+  "Melody",
+  "Meadow glass 5",
+  "meadow_glass [E5 F5 . A5 . . A5 . F5 . D5 E5]"
+ ],
+ [
+  "Melody",
+  "Meadow reed 6",
+  "meadow_reed [C5 A4 . . C5 D5 . C5 D5 C5 E5 G5 A5 . . A5]"
+ ],
+ [
+  "Melody",
+  "Meadow halo 7",
+  "meadow_halo [G4 A4 . F5 D5 A4]"
+ ],
+ [
+  "Melody",
+  "Meadow glass 8",
+  "meadow_glass [A4 C5 D5 F5 G5 F5 E5 C5 D5]"
+ ],
+ [
+  "Melody",
+  "Meadow glass 9",
+  "meadow_glass [C5 . F5]"
+ ],
+ [
+  "Melody",
+  "Meadow flute 10",
+  "meadow_flute [F4 D4 D4 F4 D4]"
+ ],
+ [
+  "Melody",
+  "Meadow harp 11",
+  "meadow_harp [C5 D5 . D5 C5 . C5]"
+ ],
+ [
+  "Melody",
+  "Meadow flute 12",
+  "meadow_flute [F4 A4 C5 G4 C5 . D5 E5]"
+ ],
+ [
+  "Melody",
+  "Meadow glass 13",
+  "meadow_glass [A4 . A4 F4 . G4 A4 G4 . C5 . F4]"
+ ],
+ [
+  "Melody",
+  "Meadow harp 14",
+  "meadow_harp [F4 . D4 D4 D4 D4 D4 D4 D4 D4 . . E4 D4 D4 E4]"
+ ],
+ [
+  "Melody",
+  "Meadow glass 15",
+  "meadow_glass [G4 . G4 E4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Meadow pluck 16",
+  "meadow_pluck [A4 C5 A4 . . E5 D5 . D5]"
+ ],
+ [
+  "Melody",
+  "Meadow pluck 17",
+  "meadow_pluck [F4 . D4]"
+ ],
+ [
+  "Melody",
+  "Meadow flute 18",
+  "meadow_flute [F4 A4 F4 D4 E4]"
+ ],
+ [
+  "Melody",
+  "Meadow reed 19",
+  "meadow_reed [G4 . A4 G4 E4 . F4]"
+ ],
+ [
+  "Melody",
+  "Meadow harp 20",
+  "meadow_harp [F4 E4 . . D4 D4 E4 .]"
+ ],
+ [
+  "Melody",
+  "Meadow bell 21",
+  "meadow_bell [D4 D4 . D4 F4 D4 . . E4 D4 . G4]"
+ ],
+ [
+  "Melody",
+  "Meadow glass 22",
+  "meadow_glass [G4 A4 F4 D4 D4 E4 D4 . D4 F4 . D4 D4 D4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Meadow reed 23",
+  "meadow_reed [D5 A4 D5 E5 C5 .]"
+ ],
+ [
+  "Melody",
+  "Meadow harp 24",
+  "meadow_harp [C5 . F4 A4 . E5 G5 . C5]"
+ ],
+ [
+  "Melody",
+  "Meadow glass 25",
+  "meadow_glass [F4 G4 C5]"
+ ],
+ [
+  "Melody",
+  "Meadow glass 26",
+  "meadow_glass [A4 . C5 E5 D5]"
+ ],
+ [
+  "Melody",
+  "Meadow flute 27",
+  "meadow_flute [A4 . . . F4 E4 .]"
+ ],
+ [
+  "Melody",
+  "Meadow glass 28",
+  "meadow_glass [F4 . . A4 . D5 F5 .]"
+ ],
+ [
+  "Melody",
+  "Meadow bell 29",
+  "meadow_bell [A4 C5 A4 . E4 . E4 G4 . . D4 D4]"
+ ],
+ [
+  "Melody",
+  "Meadow glass 30",
+  "meadow_glass [A4 . . F4 E4 D4 D4 F4 . F4 . D4 . D4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Meadow pluck 31",
+  "meadow_pluck [G4 C5 . C5 . E4]"
+ ],
+ [
+  "Melody",
+  "Meadow flute 32",
+  "meadow_flute [C5 . C5 G4 F4 G4 C5 . .]"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 1",
+  "meadow_kick [x x . . x . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 2",
+  "meadow_dust [x x . x . x x x . x . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 3",
+  "meadow_keys [A5 . . . A5 . . . F4 . . F5 . A5 . A5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 4",
+  "meadow_pluck [A5 D4 C5 E4 . D5 E4 . D4 . . . F4 . . . . . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 5",
+  "meadow_pluck [A5 . . F5 . G4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 6",
+  "meadow_pluck [A5 . D4 A5 E4 F5 F4 . . . G5 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 7",
+  "meadow_dust [x . x x x x x x . . . x x . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 8",
+  "meadow_keys [F5 . A5 . D4 C5 . . . G5 . . . A4 . F4 . A4 . D5 . F4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 9",
+  "meadow_keys [G5 . . . . F4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 10",
+  "meadow_kick [x x . x . . x . . . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 11",
+  "meadow_dust [x . x . x x . . x x . . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 12",
+  "meadow_keys [F4 . . F4 E4 . . E4 . . . F4 . . . . D4 D4 G4 . F4 . G5 C5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 13",
+  "meadow_keys [C5 D5 . C5 . . E4 C5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 14",
+  "meadow_dust [x . . x . x x . . x . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 15",
+  "meadow_keys [C5 F5 F4 G4 . C5 . . . . F4 E5 G5 . . F4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 16",
+  "meadow_pluck [E4 . . . . . . A4 . E5 . . . E4 G4 . . E5 . C5 A4 D5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 17",
+  "meadow_pluck [A4 . . . D4 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 18",
+  "meadow_dust [x . . . x . x . . . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 19",
+  "meadow_pluck [D4 F5 . . . G5 . . F4 C5 . . . . C5 E5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 20",
+  "meadow_pluck [G5 . . . . . . F5 . E4 . F4 . . G4 . . C5 . F5 D5 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 21",
+  "meadow_keys [E4 G5 . . . D4 A5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 22",
+  "meadow_keys [E4 . . . . . . . . . E5 A5] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 23",
+  "meadow_kick [x . . x . . . x x . x x . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 24",
+  "meadow_dust [x . . . x x . . . . . x . x . . x x x . . . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 25",
+  "meadow_keys [G5 . . . A5 . . E5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 26",
+  "meadow_dust [x . x x x . . . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 27",
+  "meadow_dust [x x x x . . . . x . . . . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 28",
+  "meadow_kick [x . x x . x . x . x . . x . . . . . x x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 29",
+  "meadow_dust [x . . . . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 30",
+  "meadow_kick [x . . x . . . x . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 31",
+  "meadow_kick [x x . . . . . . x . . . x x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 32",
+  "meadow_kick [x . x . . x . . x . x . . . x . . . . . . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 33",
+  "meadow_kick [x x x . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 34",
+  "meadow_kick [x . . . . . x x . . x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 35",
+  "meadow_pluck [D5 C5 . . . F5 D5 . A5 . . . . G4 G4 E5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 36",
+  "meadow_keys [E4 . G5 D5 . . F5 . . E4 . . . . . . A4 G4 . . . . G4 C5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 37",
+  "meadow_keys [C5 . . . . . . G5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 38",
+  "meadow_pluck [A5 . . . . D5 . . . . E5 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 39",
+  "meadow_pluck [F5 . . E5 . . . . . . . . . . E5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 40",
+  "meadow_keys [F5 . . . F4 . . E4 . D5 . . . . . F4 . G4 G5 C5 G4 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 41",
+  "meadow_pluck [A5 . E4 . F5 . G4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 42",
+  "meadow_kick [x . . . . . . x x . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 43",
+  "meadow_pluck [E4 . D4 . E4 . . G5 . D5 D5 . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 44",
+  "meadow_pluck [G5 . G5 G4 . G4 . . . . F5 . F5 G5 . A4 D4 F5 . . E4 D4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 45",
+  "meadow_kick [x . x . . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 46",
+  "meadow_dust [x . . x x . . x . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 47",
+  "meadow_dust [x . x . x x x . x . x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 48",
+  "meadow_kick [x . . . . x x . . . . . x x . . . . x x . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 49",
+  "meadow_pluck [C5 . . . . . . D4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 50",
+  "meadow_pluck [A5 G5 . . G5 . . . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 51",
+  "meadow_pluck [E4 . . . . D4 E5 E4 . . . A4 . . A4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 52",
+  "meadow_pluck [E5 . . . . E5 . . G5 . G5 . . . . . . . F5 . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 53",
+  "meadow_keys [F5 . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 54",
+  "meadow_dust [x x x . . . . . . x . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 55",
+  "meadow_keys [G5 . . . C5 . . . G5 . . . . D5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 56",
+  "meadow_pluck [E5 . . . D5 . F4 F5 . . E4 . . C5 . . . . . . . . G5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 57",
+  "meadow_pluck [F5 . A4 . . . . G4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow dust 58",
+  "meadow_dust [x . . . x . . . . x . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 59",
+  "meadow_kick [x x . . . x x . . . . x . x . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 60",
+  "meadow_kick [x . . . . x . x . x x . x . x x x . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow keys 61",
+  "meadow_keys [A4 . . . . . F5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 62",
+  "meadow_kick [x . . . x x x . . . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow kick 63",
+  "meadow_kick [x . . x x . x . . . . x . . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Meadow pluck 64",
+  "meadow_pluck [E4 . . . . . G5 . D5 . . . . C5 . D4 . . E5 F5 F5 E4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Chords",
+  "Meadow 1",
+  "meadow_mist [A2+C3+E3 - - - Bb2+D3+F3 - - - C3+E3+G3 - - - F3+A3+C4 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Meadow Rise",
+  "tempo 92\nmeadow_mist [A2+C3+E3 - - - Bb2+D3+F3 - - - C3+E3+G3 - - - F3+A3+C4 - - -] vol 65\nmeadow_keys [A4 D5 .]\nmeadow_glass [E5 F5 . A5 . . A5 . F5 . D5 E5] vol 55"
+ ],
+ [
+  "Chords",
+  "Meadow 2",
+  "meadow_haze [A2+C3+E3 - - - G2+D3+A3 - - - D3+F3+A3 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Meadow Fall",
+  "tempo 98\nmeadow_haze [A2+C3+E3 - - - G2+D3+A3 - - - D3+F3+A3 - - - Bb2+D3+F3 - - -] vol 65\nmeadow_harp [G4 A4 D5 A4 C5]\nmeadow_reed [C5 A4 . . C5 D5 . C5 D5 C5 E5 G5 A5 . . A5] vol 55"
+ ],
+ [
+  "Chords",
+  "Meadow 3",
+  "meadow_haze [F3+A3+C4 - - - E3+G3+D4 - - - Bb2+D3+F3 - - - A2+C3+E3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Meadow Return",
+  "tempo 104\nmeadow_haze [F3+A3+C4 - - - E3+G3+D4 - - - Bb2+D3+F3 - - - A2+C3+E3 - - -] vol 65\nmeadow_keys [A4 . G4 E4 D4 F4 .]\nmeadow_halo [G4 A4 . F5 D5 A4] vol 55"
+ ],
+ [
+  "Chords",
+  "Meadow 4",
+  "meadow_choir [D3+F3+A3 - - - Bb2+D3+F3 - - - C3+E3+G3 - - - D3+A3+E4 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Meadow 5",
+  "meadow_choir [E3+G3+D4 - - - A2+C3+E3 - - - D3+F3+A3 - - - D3+A3+E4 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Meadow 6",
+  "meadow_choir [C3+E3+G3 - - - D3+A3+E4 - - - G2+D3+A3 - - - D3+F3+A3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Meadow 7",
+  "meadow_haze [G2+D3+A3 - - - D3+F3+A3 - - - Bb2+D3+F3 - - - C3+E3+G3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Meadow 8",
+  "meadow_mist [A2+C3+E3 - - - C3+E3+G3 - - - D3+A3+E4 - - - E3+G3+D4 - - -] vol 65"
+ ],
+ [
+  "Melody",
+  "Cinder reed 1",
+  "cinder_reed [C5 E5 G5]"
+ ],
+ [
+  "Melody",
+  "Cinder glass 2",
+  "cinder_glass [D4 D4 . . D4]"
+ ],
+ [
+  "Melody",
+  "Cinder glass 3",
+  "cinder_glass [D4 . F4 G4 C5 E5 D5]"
+ ],
+ [
+  "Melody",
+  "Cinder harp 4",
+  "cinder_harp [F4 A4 C5 G4 A4 C5 E5 .]"
+ ],
+ [
+  "Melody",
+  "Cinder pluck 5",
+  "cinder_pluck [D4 . D4 . D4 D4 F4 G4 . E4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Cinder halo 6",
+  "cinder_halo [A4 . C5 A4 G4 F4 G4 C5 G4 F4 . C5 . . A5 A5]"
+ ],
+ [
+  "Melody",
+  "Cinder reed 7",
+  "cinder_reed [A4 C5 . . D5 C5]"
+ ],
+ [
+  "Melody",
+  "Cinder keys 8",
+  "cinder_keys [C5 E5 . F5 E5 D5 C5 . D5]"
+ ],
+ [
+  "Melody",
+  "Cinder halo 9",
+  "cinder_halo [A4 F4 .]"
+ ],
+ [
+  "Melody",
+  "Cinder keys 10",
+  "cinder_keys [F4 E4 D4 . .]"
+ ],
+ [
+  "Melody",
+  "Cinder reed 11",
+  "cinder_reed [C5 . C5 E5 D5 A4 C5]"
+ ],
+ [
+  "Melody",
+  "Cinder reed 12",
+  "cinder_reed [D5 F5 G5 A5 G5 A5 A5 G5]"
+ ],
+ [
+  "Melody",
+  "Cinder glass 13",
+  "cinder_glass [F4 E4 . A4 D5 A4 C5 . F5 A5 A5 A5]"
+ ],
+ [
+  "Melody",
+  "Cinder reed 14",
+  "cinder_reed [G4 . . F4 . . D4 D4 D4 F4 G4 . E5 D5 A4 C5]"
+ ],
+ [
+  "Melody",
+  "Cinder halo 15",
+  "cinder_halo [G4 C5 E5 C5 D5 C5]"
+ ],
+ [
+  "Melody",
+  "Cinder bell 16",
+  "cinder_bell [F4 G4 E4 F4 E4 D4 E4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Cinder halo 17",
+  "cinder_halo [E5 G5 A5]"
+ ],
+ [
+  "Melody",
+  "Cinder pluck 18",
+  "cinder_pluck [E5 G5 F5 . F5]"
+ ],
+ [
+  "Melody",
+  "Cinder halo 19",
+  "cinder_halo [D4 F4 A4 . F4 . C5]"
+ ],
+ [
+  "Melody",
+  "Cinder halo 20",
+  "cinder_halo [F4 E4 G4 E4 G4 E4 D4 .]"
+ ],
+ [
+  "Melody",
+  "Cinder halo 21",
+  "cinder_halo [E4 D4 . D4 . . F4 E4 G4 C5 . A4]"
+ ],
+ [
+  "Melody",
+  "Cinder bell 22",
+  "cinder_bell [G4 F4 E4 D4 D4 . . . D4 D4 F4 D4 F4 A4 . .]"
+ ],
+ [
+  "Melody",
+  "Cinder keys 23",
+  "cinder_keys [G4 A4 . A4 G4 .]"
+ ],
+ [
+  "Melody",
+  "Cinder bell 24",
+  "cinder_bell [G4 F4 A4 C5 G4 A4 . G4 .]"
+ ],
+ [
+  "Melody",
+  "Cinder bell 25",
+  "cinder_bell [A4 F4 .]"
+ ],
+ [
+  "Melody",
+  "Cinder glass 26",
+  "cinder_glass [A4 D5 . C5 G4]"
+ ],
+ [
+  "Melody",
+  "Cinder harp 27",
+  "cinder_harp [D5 C5 A4 . A4 G4 .]"
+ ],
+ [
+  "Melody",
+  "Cinder glass 28",
+  "cinder_glass [C5 . G5 . . D5 F5 .]"
+ ],
+ [
+  "Melody",
+  "Cinder pluck 29",
+  "cinder_pluck [F4 . F4 E4 . . . D4 F4 G4 E4 G4]"
+ ],
+ [
+  "Melody",
+  "Cinder keys 30",
+  "cinder_keys [G4 . F4 E4 D4 E4 G4 E4 G4 A4 D5 A4 . E5 C5 .]"
+ ],
+ [
+  "Melody",
+  "Cinder harp 31",
+  "cinder_harp [E5 D5 C5 D5 E5 .]"
+ ],
+ [
+  "Melody",
+  "Cinder keys 32",
+  "cinder_keys [A4 C5 D5 F5 D5 F5 G5 F5 D5]"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 1",
+  "cinder_keys [D5 G4 . G4 . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 2",
+  "cinder_dust [x . x . . . . x . . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 3",
+  "cinder_pluck [D4 G4 D4 . . . E4 . . D5 . . . D5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 4",
+  "cinder_dust [x . . . . . . . . . . . x . x . x . . . x . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 5",
+  "cinder_dust [x . . . x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 6",
+  "cinder_pluck [F5 . . . . . . . . . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 7",
+  "cinder_pluck [E4 . . C5 . C5 . . G5 . F5 . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 8",
+  "cinder_kick [x . . . . x x . . . . . . . . . . . . . . . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 9",
+  "cinder_pluck [C5 . . . . . G4 A4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 10",
+  "cinder_keys [A4 E4 E4 . . . . D5 . . F4 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 11",
+  "cinder_kick [x x . . . . x . x . x . x x x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 12",
+  "cinder_kick [x . . . . x . . x x x . . x . . x x . x . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 13",
+  "cinder_dust [x . . x . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 14",
+  "cinder_kick [x . x . . . x x . . . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 15",
+  "cinder_dust [x . . . . . . . x x x . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 16",
+  "cinder_pluck [C5 F4 . . . . A5 . . C5 . . . F5 . . . A4 . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 17",
+  "cinder_dust [x . . . x x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 18",
+  "cinder_dust [x x . x . . . x x . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 19",
+  "cinder_kick [x . x x . x x . x . x x . x . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 20",
+  "cinder_dust [x . x x . . . . x . x x x . . . . x . x . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 21",
+  "cinder_dust [x . x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 22",
+  "cinder_pluck [F4 . . . . F4 . . . D4 . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 23",
+  "cinder_dust [x . . . x . . . . x . x x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 24",
+  "cinder_dust [x . x . . . . . x x . x . . . . . . . x . x x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 25",
+  "cinder_dust [x . . . x . x .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 26",
+  "cinder_keys [G4 . . . A4 . . . . E5 . E4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 27",
+  "cinder_pluck [D5 . A5 . G5 . D5 . . . F5 D5 . . E5 D5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 28",
+  "cinder_pluck [F5 . . . F4 D5 G4 F4 . . . C5 A4 E5 . . F4 . . . F4 G5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 29",
+  "cinder_kick [x x x . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 30",
+  "cinder_pluck [D4 . . D5 G4 . F4 F5 . . G4 .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 31",
+  "cinder_dust [x . x x x x . . . . . . x . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 32",
+  "cinder_keys [E4 E4 . . . F5 . E5 . F4 D5 . . . D5 . . . . . . . D5 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 33",
+  "cinder_pluck [G5 D5 . . . . D4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 34",
+  "cinder_kick [x x . x x . . . . x x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 35",
+  "cinder_pluck [D5 D4 . . . G4 E4 . . F4 . E4 . E5 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 36",
+  "cinder_pluck [G4 . A4 . . . . . A5 F5 G5 . . . . G4 C5 F4 . C5 . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 37",
+  "cinder_kick [x . . . . x x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 38",
+  "cinder_dust [x x . . x . . . x . x x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 39",
+  "cinder_keys [A5 . . F5 . . . C5 . . . D4 E4 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 40",
+  "cinder_keys [C5 A4 . E5 . . . E4 . . D5 F5 G5 . . . F4 C5 F4 . . G4 . C5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 41",
+  "cinder_dust [x x . x x . . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 42",
+  "cinder_pluck [D5 . . . . D4 F5 F5 . A5 F4 A4] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 43",
+  "cinder_keys [A5 E4 . . A5 . . . F5 E4 D4 . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 44",
+  "cinder_dust [x . . x x x . x . . . . x . x . . . . . x . x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 45",
+  "cinder_keys [C5 . . G5 F4 . E4 F4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 46",
+  "cinder_pluck [F5 G5 . . . . . . . D5 . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 47",
+  "cinder_keys [F5 . . E5 F4 E4 . . E4 . . . C5 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 48",
+  "cinder_pluck [D4 . E4 . C5 E4 G5 . . E5 A5 G5 . . G5 . E4 C5 D5 . A4 A5 D4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 49",
+  "cinder_pluck [G4 . . . . D4 . G4] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 50",
+  "cinder_keys [D4 E5 A4 F5 . C5 . . D4 . . .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 51",
+  "cinder_pluck [E4 . . F4 . . . . . . . . . . F4 .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 52",
+  "cinder_pluck [D5 . . . E4 C5 . . . . . G5 . . . . . . . . F5 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 53",
+  "cinder_kick [x x . x x x x x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 54",
+  "cinder_kick [x . . . . . . . . . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 55",
+  "cinder_pluck [A4 A5 . . F5 . . G4 . D5 . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 56",
+  "cinder_keys [D5 E4 F5 E4 . A5 . . . . . . . . . . . A4 . . G5 . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder dust 57",
+  "cinder_dust [x x . . . x . x] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 58",
+  "cinder_kick [x . x . . . . . x x . x] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 59",
+  "cinder_keys [D4 . D5 . E4 . F5 . . . . . . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 60",
+  "cinder_pluck [C5 . G5 D4 A5 D4 . . . . D4 D5 E4 . . . . . E5 G4 . A4 . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder pluck 61",
+  "cinder_pluck [D5 . . G4 . . . .] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 62",
+  "cinder_kick [x . x . . x . x x . x .] step 1/3 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder keys 63",
+  "cinder_keys [E5 . . . A5 . . . . . . D5 . . . E5] step 1/4 vol 60"
+ ],
+ [
+  "Rhythm",
+  "Cinder kick 64",
+  "cinder_kick [x x . x . . . . x . x x . . . . . x . . . . . x] step 1/4 vol 60"
+ ],
+ [
+  "Chords",
+  "Cinder 1",
+  "cinder_mist [G2+D3+A3 - - - F3+A3+C4 - - - A2+C3+E3 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Cinder Rise",
+  "tempo 96\ncinder_mist [G2+D3+A3 - - - F3+A3+C4 - - - A2+C3+E3 - - - Bb2+D3+F3 - - -] vol 65\ncinder_reed [C5 E5 G5]\ncinder_pluck [D4 . D4 . D4 D4 F4 G4 . E4 D4 .] vol 55"
+ ],
+ [
+  "Chords",
+  "Cinder 2",
+  "cinder_haze [Bb2+D3+F3 - - - D3+A3+E4 - - - F3+A3+C4 - - - A2+C3+E3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Cinder Fall",
+  "tempo 102\ncinder_haze [Bb2+D3+F3 - - - D3+A3+E4 - - - F3+A3+C4 - - - A2+C3+E3 - - -] vol 65\ncinder_glass [D4 D4 . . D4]\ncinder_halo [A4 . C5 A4 G4 F4 G4 C5 G4 F4 . C5 . . A5 A5] vol 55"
+ ],
+ [
+  "Chords",
+  "Cinder 3",
+  "cinder_choir [F3+A3+C4 - - - A2+C3+E3 - - - G2+D3+A3 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Scene",
+  "Cinder Return",
+  "tempo 108\ncinder_choir [F3+A3+C4 - - - A2+C3+E3 - - - G2+D3+A3 - - - Bb2+D3+F3 - - -] vol 65\ncinder_glass [D4 . F4 G4 C5 E5 D5]\ncinder_reed [A4 C5 . . D5 C5] vol 55"
+ ],
+ [
+  "Chords",
+  "Cinder 4",
+  "cinder_choir [C3+E3+G3 - - - Bb2+D3+F3 - - - G2+D3+A3 - - - D3+F3+A3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Cinder 5",
+  "cinder_haze [A2+C3+E3 - - - E3+G3+D4 - - - G2+D3+A3 - - - D3+F3+A3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Cinder 6",
+  "cinder_haze [D3+F3+A3 - - - E3+G3+D4 - - - D3+A3+E4 - - - Bb2+D3+F3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Cinder 7",
+  "cinder_mist [F3+A3+C4 - - - C3+E3+G3 - - - Bb2+D3+F3 - - - G2+D3+A3 - - -] vol 65"
+ ],
+ [
+  "Chords",
+  "Cinder 8",
+  "cinder_haze [E3+G3+D4 - - - D3+F3+A3 - - - C3+E3+G3 - - - D3+A3+E4 - - -] vol 65"
+ ]
+]

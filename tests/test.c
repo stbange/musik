@@ -1,0 +1,132 @@
+#include "engine.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define CHECK(x)                                                               \
+  do {                                                                         \
+    if (!(x)) {                                                                \
+      fprintf(stderr, "%d: %s\n", __LINE__, #x);                               \
+      exit(1);                                                                 \
+    }                                                                          \
+  } while (0)
+extern int lessons(const char *);
+extern const char *lesson(int, int, int);
+static char file[65536];
+static char *load(const char *path) {
+  FILE *f = fopen(path, "rb");
+  CHECK(f);
+  file[fread(file, 1, sizeof file - 1, f)] = 0;
+  fclose(f);
+  return file;
+}
+static void frames(int n) {
+  while (n > 0) {
+    int k = n > 431 ? 431 : n;
+    float *out = render(k);
+    for (int i = 0; i < 2 * k; i++)
+      CHECK(isfinite(out[i]) && fabsf(out[i]) <= 1);
+    n -= k;
+  }
+}
+int main(void) {
+  CHECK(!*lesson(1, 1, 1));
+  CHECK(!lessons("bad"));
+  CHECK(!lessons("while true do end"));
+  CHECK(lessons("function mission() return nil end"));
+  CHECK(!*lesson(1, 1, 0));
+  CHECK(lessons(load("docs/scripts/mission.lua")));
+  for (int i = 1; i <= 12; i++) {
+    CHECK(*lesson(i, 0, 0) && *lesson(i, 1, 0));
+    CHECK(!*lesson(i, 2, 0) && !strcmp(lesson(i, 2, 1 << (i - 1)), "lit"));
+  }
+  CHECK(!*lesson(13, 0, 0));
+  CHECK(!setup("bad", 48000) && !setup("", 0));
+  CHECK(!setup("x 0 1 1 1 0 0 1 0\nx 0 1 1 1 0 0 1 0", 48000));
+  CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
+  const char *bad[] = {"",
+                       "tempo 2",
+                       "tempo 99 seed -",
+                       "tempo 55 seed 999999999",
+                       "tempo 80\nhaze []",
+                       "tempo 77\nbad [D4]",
+                       "tempo 77\nhaze [D4",
+                       "tempo 77\nhaze D4",
+                       "tempo 77\nhaze [-]",
+                       "tempo 77\nhaze [B]",
+                       "tempo 80\nhaze [A3B4]",
+                       "tempo 80\nhaze [X3]",
+                       "tempo 80\nhaze [x] step 1/5",
+                       "tempo 80\nhaze [x] vol 120",
+                       "tempo 80\nhaze [x] chance -5",
+                       "tempo 80\nhaze [x] junk",
+                       "tempo 80\nhaze [C2+D2+D2+D2+D2]"};
+  for (int i = 0; i < (int)(sizeof bad / sizeof bad[0]); i++)
+    CHECK(*parse(bad[i]));
+  memset(input(), 'a', MAX_TEXT + 1);
+  input()[MAX_TEXT + 1] = 0;
+  CHECK(*parse(input()));
+  strcpy(file, "tempo 88\nhaze [");
+  for (int i = 0; i < 65; i++)
+    strcat(file, "x ");
+  CHECK(*parse(file));
+  strcpy(file, "tempo 88\n");
+  for (int i = 0; i < 13; i++)
+    strcat(file, "haze [x]\n");
+  CHECK(*parse(file));
+  commit(1, 1, 0);
+  CHECK(!state(1));
+  CHECK(!render(3000));
+  CHECK(!phase());
+  frames(30);
+  char *s = load("docs/assets/start.musik");
+  CHECK(!*parse(s));
+  CHECK(field(-1, 0, 0) == 2 && field(-1, 0, 1) == 80 && field(-1, 0, 2) > 0);
+  CHECK(field(0, -1, 4) == 4 && field(2, 0, 0) < 0 && field(0, 4, 0) < 0);
+  CHECK(!strncmp(s + field(1, 2, 0), "D5", 2) &&
+        field(1, 2, 1) - field(1, 2, 0) == 2);
+  commit(1, 1, 0);
+  frames(48000);
+  CHECK(state(4) == 2 && state(2) == 1 && state(3) == 1 &&
+        fabs(phase() - 1. / 3) < 1e-6);
+  CHECK(!*parse("# Łódź\r\ntempo 80\r\nhaze [D3 - - -]\nglass [A4 . E5]"));
+  commit(2, 0, 0);
+  commit(3, 0, 0);
+  cancel();
+  CHECK(!state(1));
+  commit(4, 0, 0);
+  CHECK(*parse("incomplete"));
+  commit(5, 0, 0);
+  frames(24000);
+  CHECK(state(0) == 1 && state(1) == 4);
+  frames(1);
+  CHECK(state(0) == 4 && state(4) == 3 && state(3) == 2);
+  frames(432000 - 72001);
+  CHECK(state(4) == 11);
+  frames(1);
+  CHECK(state(4) == 13);
+  CHECK(!*parse("tempo 137 seed 3\nkick [x] step 1/2 vol 30\ndust [x .] step "
+                "1/3\nharp [C#4+Bb3+F4] chance 0\nhalo [A3]"));
+  commit(7, 1, 5);
+  frames(140000);
+  CHECK(state(0) == 7 && state(3) > 5);
+  for (int i = 0; i < total; i++) {
+    snprintf(file, sizeof file, "tempo 240\n%s [D4]", bank[i].name);
+    CHECK(!*parse(file));
+    stop();
+    CHECK(!*parse(file));
+    commit(1, 1, 0);
+    float *out = render(2048);
+    double energy = 0;
+    for (int k = 0; k < 4096; k++)
+      energy += out[k] * out[k];
+    CHECK(energy > 0 && isfinite(energy));
+  }
+  CHECK(setup(load("docs/assets/voices.txt"), 44100) == 128);
+  CHECK(!*parse("tempo 137\nhaze [.]"));
+  commit(1, 1, 0);
+  frames(44100 * 30);
+  CHECK(state(2) == 68 && fabs(phase() - .5) < 1e-6);
+  puts("Clock, score, DSP, instruments, launch snapshots and Lua missions "
+       "passed");
+}

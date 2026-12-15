@@ -1,0 +1,39 @@
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#define API EMSCRIPTEN_KEEPALIVE
+#else
+#define API
+#endif
+enum { TRACKS = 12, STEPS = 64, PRESETS = 160, MAX_TEXT = 16384, BLOCK = 2048 };
+typedef struct {
+  char name[24];
+  float attack, decay, tone, ratio, spread, send, gain;
+  int kind;
+} Preset;
+typedef struct {
+  int from, to, note[4], count;
+} Cell;
+typedef struct {
+  int preset, length, division, gain, chance, start, end, name, close;
+  Cell cells[STEPS];
+} Track;
+typedef struct {
+  int tempo, tempoPos, count, seed;
+  Track rows[TRACKS];
+} Score;
+extern Preset bank[PRESETS];
+extern Score draft, active;
+extern int total;
+API int setup(const char *text, int hz);
+API const char *parse(const char *source);
+API int field(int row, int cell, int key);
+API void commit(int id, int restart, int offset);
+API void cancel(void);
+API void stop(void);
+API float *render(int n);
+API int state(int key);
+API double phase(void);
+API char *input(void);
