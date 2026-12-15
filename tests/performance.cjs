@@ -1,0 +1,89 @@
+// Offline worklet simulation. Run with --hour for 100 live changes between
+// three scores. This checks audio frames, not the physical device or UI clock.
+const fs = require("node:fs"),
+  vm = require("node:vm"),
+  assert = require("node:assert/strict");
+const read = (name) => fs.readFileSync("docs/" + name);
+const bytes = (s) => new TextEncoder().encode(s + "\0");
+let Player;
+const context = vm.createContext({
+  sampleRate: 48000,
+  currentTime: 0,
+  registerProcessor: (_, k) => (Player = k),
+  AudioWorkletProcessor: class {
+    port = {};
+  },
+});
+vm.runInContext(read("player.js").toString(), context);
+const node = new Player({
+  processorOptions: {
+    module: new WebAssembly.Module(read("audio.wasm")),
+    bank: bytes(read("assets/voices.txt").toString()),
+  },
+});
+const song = JSON.parse(read("assets/dusk.musik.json"));
+const scores = [read("assets/start.musik").toString(), ...song.sections];
+const long = process.argv.includes("--hour");
+const starts = [],
+  expected = long
+    ? Array.from({ length: 101 }, (_, i) => 47 * i)
+    : [0, 12, 36, 60];
+let peak = 0,
+  power = 0,
+  last = 0,
+  ended = 0,
+  next = 0;
+node.port.postMessage = (data) => {
+  if (data.target != null) return;
+  if (data.ended) ended++;
+  if (data.id !== last) {
+    last = data.id;
+    starts.push(data.beat);
+  }
+};
+if (!long) {
+  vm.runInContext(read("order.js").toString(), context);
+  const order = vm.runInContext("Order", context);
+  const clips = order.expand(order.materialize(song.take));
+  const timeline = clips.map((t, i) => ({
+    id: i + 1,
+    reset: true,
+    offset: t.offset,
+    span: t.span,
+    bytes: bytes(t.text),
+  }));
+  node.port.onmessage({ data: { timeline } });
+}
+const frames = (long ? 3600 : 54) * 48000;
+const out = [[new Float32Array(128), new Float32Array(128)]];
+for (let i = 0; i < frames; i += 128) {
+  if (long && next < expected.length && i >= expected[next] * 36000 - 12000) {
+    const msg = {
+      id: next + 1,
+      reset: true,
+      offset: 0,
+      bytes: bytes(scores[next % 3]),
+    };
+    node.port.onmessage({ data: msg });
+    next++;
+  }
+  context.currentTime = i / 48000;
+  assert.equal(node.process([], out), long || i + 128 < frames);
+  for (const channel of out[0])
+    for (const v of channel) {
+      peak = Math.max(peak, Math.abs(v));
+      power += v * v;
+    }
+}
+assert.equal(ended, long ? 0 : 1);
+assert.deepEqual(starts, expected);
+assert(peak < 1 && peak > 0.01);
+console.log(
+  frames,
+  "stereo frames,",
+  starts.length,
+  "launches including start, peak",
+  peak,
+  "RMS",
+  Math.sqrt(power / (2 * frames)),
+);

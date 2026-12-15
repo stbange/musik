@@ -74,6 +74,8 @@ cc -std=c17 -O3 -DMUSIK_TRACE -Isrc tests/endurance.c src/engine.c -lm -o build-
 ./build-tests/endurance
 ```
 
+Run `node tests/performance.cjs --hour` for one simulated hour using three scores and 100 live changes. Without the flag it checks the 54-second example. Both use the shipped audio worklet and WebAssembly. In addition, the Linux workflow runs 100,000 deterministic parser mutations with AddressSanitizer and UndefinedBehaviorSanitizer.
+
 ## Extend the preview
 
 - `src/engine.c` parses the score and generates audio. A second Wasm instance runs in the audio worklet. The C engine owns the sample clock. `docs/app.js` handles browser editing, storage and interaction.

@@ -26,6 +26,8 @@ jobs:
           python3 tests/coverage.py checks
           cc -std=c17 -O3 -DMUSIK_TRACE -Isrc tests/endurance.c src/engine.c -lm -o endurance
           ./endurance
+          cc -std=c17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc tests/score_mutations.c src/engine.c -lm -o mutations
+          UBSAN_OPTIONS=halt_on_error=1 ./mutations
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMUSIK_BUNDLED_SDL=ON
       - run: cmake --build build --parallel 4 --config Release
       - run: ctest --test-dir build -C Release --output-on-failure
