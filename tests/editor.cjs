@@ -81,6 +81,7 @@ function testContext(publicView = false) {
       };
     },
     confirm: () => true,
+    structuredClone,
     Musik: async () => app,
     fetch: async (url) => new Response(file(url)),
     requestAnimationFrame: () => {},
@@ -639,11 +640,11 @@ async function browseSounds() {
   assert.throws(() => index(pack, [], [sample, sample], read));
   assert(!run("library"));
   await show();
-  assert.equal(run("library.items.length"), 994);
+  assert.equal(run("library.items.length"), 1117);
   click("Melody");
   change('[aria-label="All styles"]', "Ambient");
   change('[aria-label="All lengths"]', "3");
-  assert.equal(document.querySelectorAll(".lib-item").length, 12);
+  assert.equal(document.querySelectorAll(".lib-item").length, 15);
   const arrow = (key) =>
     sel(".lib-item[aria-pressed=true]").dispatchEvent(
       new window.KeyboardEvent("keydown", { key }),
@@ -807,10 +808,46 @@ async function browseSounds() {
   await pending;
   assert(!get("body").textContent.includes("Library unavailable"));
   await show();
-  assert.equal(document.querySelectorAll(".lib-item").length, 130);
+  assert.equal(document.querySelectorAll(".lib-item").length, 146);
+  run(
+    'lagoon=null; fetch=async url=>url.endsWith("/lagoon.json")?{ok:false}:realFetch(url)',
+  );
+  await show();
+  assert(get("body").textContent.includes("Lagoon unavailable"));
+  click("Melody");
+  assert.equal(document.querySelectorAll(".lib-item").length, 264);
+  assert(!run("library"));
   run("fetch=realFetch");
   await show();
-  assert.equal(run("library.items.length"), 994);
+  assert.equal(run("library.items.length"), 1117);
+  change('[aria-label="All collections"]', "Lagoon");
+  for (const [tab, count] of [
+    ["Voice", 16],
+    ["Rhythm", 64],
+    ["Scene", 3],
+    ["Chords", 8],
+    ["Melody", 32],
+  ]) {
+    click(tab);
+    assert.equal(document.querySelectorAll(".lib-item").length, count);
+  }
+  click("Lagoon Sand Letters");
+  change(".lib-fit select", "-2");
+  assert.match(
+    sel(".lib-detail pre").textContent,
+    /transpose -2 every 2 reverse/,
+  );
+  assert.match(sel(".lib-note").textContent, /10 beats/);
+  assert.match(sel(".lib-detail").textContent, /crisp string/);
+  sel(".lib-mix input").checked = true;
+  const before = run("score");
+  hit(".lib-listen");
+  await turn();
+  const bar = run("Math.ceil(48000 * 60 / read(score).tempo / 128)");
+  tick(bar * 5 + 15);
+  assert(sel(".lib-strip span:last-child.lit"));
+  hit(".lib-cancel");
+  assert.equal(run("score"), before);
   localStorage.setItem("musik-favorites-1", "broken");
   await show();
   const storage = Object.getPrototypeOf(localStorage),
@@ -929,6 +966,24 @@ async function setListTests() {
   assert(!one(".setRow:last-of-type .setLaunch").disabled);
   await pick(JSON.stringify({ format: 1, score: a.text, take: [b, b2] }));
   assert.equal(run("setlist[4].clips.length"), 2);
+  const beforeLagoon = run("score");
+  await one(".setLagoon").onclick();
+  assert.equal(run("setlist.length"), 8);
+  assert.equal(run("score"), beforeLagoon);
+  assert(!run("running"));
+  assert.equal(run("preflight(setlist[5]).timeline.length"), 4);
+  const rename = one('[aria-label="Song 6 name"]');
+  rename.value = "My Lagoon";
+  rename.onchange();
+  await one(".setLagoon").onclick();
+  assert.equal(run("setlist[8].title"), "Stillwater");
+  assert.equal(run("setlist[5].title"), "My Lagoon");
+  one(".setRow:last-of-type button[title='Edit a copy in Timeline']").click();
+  assert.equal(run("take.length"), 4);
+  assert(run("Order.code(take)").includes("open_water for 6 bars"));
+  click("Undo order");
+  hit("dismiss");
+  hit("sets");
   run("fetch=async()=>{throw Error('offline')}");
   await one(".setDemo").onclick();
   assert(get("body").textContent.includes("connection"));
@@ -1293,7 +1348,10 @@ function linkedCorpus(run) {
   const sounds = run("Library").index(
     JSON.parse(file("assets/collections.json")),
     run("voices"),
-    JSON.parse(file("assets/library.json")),
+    [
+      ...JSON.parse(file("assets/library.json")),
+      ...run("Library").lagoonEntries(JSON.parse(file("assets/lagoon.json"))),
+    ],
     read,
   );
   const corpus = Array.from(sounds, (s) =>
@@ -1302,8 +1360,11 @@ function linkedCorpus(run) {
   corpus.push(
     file("assets/start.musik").toString(),
     file("assets/tides.musik").toString(),
+    file("assets/lagoon.musik").toString(),
     ...JSON.parse(file("assets/dusk.musik.json")).sections,
   );
+  for (const song of JSON.parse(file("assets/lagoon.json")).songs)
+    for (const clip of song.clips) corpus.push(clip.text);
   for (const song of JSON.parse(file("assets/night-set.json")))
     for (const clip of song.clips) corpus.push(clip.text);
   for (const raw of corpus) {
@@ -1784,6 +1845,10 @@ async function automationTests() {
   assert(input("Transform").disabled);
   assert.equal(document.querySelectorAll(".passList div").length, 1);
   click("Apply");
+  get("files").click();
+  click("Try Lagoon · ambient ensemble");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(run("score"), file("assets/lagoon.musik").toString());
   get("files").click();
   click("Try Tidal Lights · automation");
   await new Promise((resolve) => setImmediate(resolve));

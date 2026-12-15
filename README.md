@@ -20,6 +20,22 @@ glass  [A4 . D5]
 
 Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library selections open a preview. Choose **Layer** to add a phrase or **Keep as draft** to replace the current score.
 
+## Play Lagoon
+
+Open **Project → Try Lagoon · ambient ensemble**, then press **Play**. The glass line takes seven beats. The plucked string takes five and runs backwards on every second pass. Try removing `every 2 reverse` and pressing **Launch**. The two loops still meet every 35 beats, but the string now plays the same way each time.
+
+To build your own version, stop and choose **Library → All collections → Lagoon**. Pick **Chords → Lagoon Shoals → Keep as draft**. Reopen Lagoon, select **Melody → Lagoon Pier Light**, tick **Listen with draft** and press **Listen**. Choose **Layer** and try adding **Rhythm → Lagoon Shoreline**. All three parts share D minor. Try searching for `bell`, `shaker`, `bass` or `bowed` within the relevant tab.
+
+**Set list → Add Lagoon set** appends three songs without starting playback. **Launch** performs one, **Edit** opens a copy of its four sections in Timeline, and the final section loops until you stop or cue another song. In **Library → Scene**, each song’s second section is available on its own.
+
+| Song | BPM | What to listen for |
+| --- | ---: | --- |
+| Stillwater | 64 | A seven-beat bell drifts across the eight-beat pad. Bowed glass joins in the second section. |
+| Rain Map | 78 | Water drops and brushed reeds play in triplets. The middle fills up with plucked strings, then thins back out. |
+| Night Ferry | 92 | A low kick holds four beats against a seven-beat bass line. The bass switches to five beats in open water. |
+
+The [Lagoon pack](docs/assets/lagoon.json) adds 12 synth voices, four original sampled instruments, 32 melodies, 64 rhythms and eight chord progressions. On desktop, open [assets/lagoon.musik](docs/assets/lagoon.musik) with the executable. Collection browsing and the song picker are currently browser features.
+
 ## Shape a sound
 
 1. Open **Project → Try Night Harbour · sound design**. This changes the draft and keeps your timeline. Undo restores the previous draft.
@@ -108,12 +124,12 @@ Keep the studio in the foreground. WebGL 2 is needed for the landscape. If the b
 ## Find a counterline
 
 1. While stopped, open **Library → Melody**. Choose **Ambient** and **3 beats**. Try **Dawn Sundial** or **Harbor Low tide**. Use ↑ and ↓ in the results to compare phrases. A star saves a favorite in this browser.
-2. Press **Listen** to play a short excerpt through the main output. Check **Listen with draft** and press **Listen** again to hear the phrase over your own loop. The preview plays for four to eight beats. Close it with **Cancel** or Escape.
+2. Press **Listen** to play a short excerpt through the main output. Check **Listen with draft** and press **Listen** again to hear the phrase over your own loop. The preview lasts four to sixteen beats. The grid follows changes such as a reversed second pass. Close it with **Cancel** or Escape.
 3. Try **C minor**. The preview grid shows sounding pitches and the source gains `transpose -2`. The original notes stay editable. The pitch range includes every note in a chord. Trigger-only rhythms have no key selector.
 4. Choose **Layer** to append the selection at your current tempo or **Keep as draft** to replace the private draft. A scene has its own tempo when kept. Undo reverses either edit. For just an instrument swap, click an existing layer name and choose **Change voice**.
 5. Press **Play** to start from stopped. While playing or recording, the library offers visual previews only. Edit the private draft and press **Launch** to send a change to the next beat. The audience display and recorded take follow the live version.
 
-The browser library contains **128 synth voices, two sampled voices, 264 melodies, 512 rhythms, 64 chord sequences and 24 scenes**. Search combines words across names, instruments, styles and written notes. Length uses beats, so a six-cell pattern at double speed matches three beats. Scenes can have several loop lengths. The browser fetches the catalogue on first use and keeps it in memory until reload. Open it once before taking a session offline.
+The browser library contains **140 synth voices, six sampled voices, 296 melodies, 576 rhythms, 72 chord sequences and 27 scenes**. Search combines words across names, instruments, styles and written notes. Length uses beats, so a six-cell pattern at double speed matches three beats. Scenes can have several loop lengths. The browser fetches the catalogue on first use and keeps it in memory until reload. Open it once before taking a session offline.
 
 ## Practice a live change
 
@@ -284,7 +300,9 @@ Run `node tests/performance.cjs --hour` for one simulated hour using three score
 - `docs/assets/night-set.json` contains three original songs. Each has a title and an ordered array of clips. Each clip holds score text, a zero-based beat offset and a beat span. `docs/setlist.js` validates and prepares these scores in memory.
 - `docs/assets/voices.txt` contains one preset per line. Fields are name, attack seconds, decay seconds, modulation depth, frequency ratio, detune, echo send, gain and type (0 held, 1 percussive, 2 noise, 3 kick, 4 partials). Adjust an existing line, reload and run the catalogue check.
 - `docs/assets/library.json` holds editable phrases and scenes. A phrase entry looks like `["Melody", "Dawn Sundial", "glass [E5 . A4 . D5 .] step 1/2 vol 70"]`. A Scene includes the tempo and all its rows. Keep category and title pairs unique and stable because local favorites use those pairs.
-- `docs/assets/collections.json` supplies pack version 1, shared attribution, collection styles and voice examples. The collection is the title’s first word. For voices, the prefix before the underscore identifies it, with unprefixed voices in Dawn. The reference minor tonic uses pitch class 2 for D. Keep new material in the pack scale for key fitting. Styles are browsing suggestions. Most patterns are generated variations. Individual listening review and separate packs remain open.
+- `docs/assets/collections.json` supplies pack version 1, shared attribution, collection styles and voice examples. The collection is the title’s first word. For voices, the prefix before the underscore identifies it, with unprefixed voices in Dawn. The reference minor tonic uses pitch class 2 for D. Keep new material in the pack scale for key fitting. Styles are browsing suggestions. The older collections include generated variations. Lagoon uses hand-written scores and searchable instrument descriptions.
+- `docs/assets/lagoon.json` holds credits, version, meter, tempo range, phrase triples and song clips. Keep the Lagoon prefix on phrase titles. Use a single instrument per phrase and the same score format for each song section. The web app fetches this file on first library use or when adding the Lagoon set. The six small WAV files load at startup so saved projects can play immediately.
+- `node tests/catalog.cjs --levels` prints RMS and peak for each Lagoon render. `node tests/performance.cjs --pcm` writes each full arrangement as raw 48 kHz stereo audio under `build/lagoon/`. To listen locally with FFmpeg, run `ffplay -f s16le -ar 48000 -ch_layout stereo "build/lagoon/Rain Map.s16le"`.
 - `node tests/catalog.cjs` checks the inventory, parses the scores in the shipped C audio module and checks for a signal from every item. The editor tests compare the live stereo mix to a separate uninterrupted render during visual preview, then verify capture and Stage at Launch.
 - `docs/scripts/mission.lua` contains the fifteen prompts and completion checks. The host supplies achievement flags. The audio engine reports note attacks after placement, gain and chance checks. `src/training.c` checks pitch, chords and phrase alignment on the rendered version. Edit and reload. The two shader files in `docs/assets` control the stage. Project imports contain data only.
 
@@ -311,7 +329,7 @@ Put a file such as `chime.wav` in `assets/` beside the installed executable, or 
 - Use a canonical 44-byte WAV header followed by mono little-endian 16-bit PCM, 8–96 kHz and 2–32,000 frames. Extra metadata chunks and compressed formats are unsupported.
 - The four fields are the name, MIDI root note (24–107), loop start and exclusive loop end in frames. Use `0 0` for a one-shot or try `silk 57 0 22050` for a one-second loop at 22,050 Hz. Choose matching loop boundaries to avoid clicks.
 - The first eight nonempty lines are loaded at startup, with a combined limit of 160 synth and sample voices. Missing or invalid samples are skipped. A score referencing an unavailable voice needs repair before playback. Projects contain names, so keep the WAV and manifest with the project when moving between devices.
-- The original Silk and Opal WAVs are synthesized recordings released under CC BY 4.0. Include credits and the applicable licenses for any sounds you distribute.
+- Silk, Opal and the four Lagoon WAVs are original synthesized recordings released under CC BY 4.0. Include credits and the applicable licenses for any sounds you distribute.
 
 ## Scope
 

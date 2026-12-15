@@ -1,6 +1,8 @@
 Musik · Orbit Studio
 Original visual design, shader art, voices, scores and patterns
 Includes mission examples and starters, Tidal Lights, Night Harbour, Silk (silk.wav) and Opal (opal.wav)
+Lagoon 1.0.0 · Stillwater, Rain Map, Night Ferry, ensemble, instruments and patterns
+Original synthesized samples · lagoon_bow.wav, lagoon_drop.wav, lagoon_shell.wav, lagoon_reeds.wav
 © 2026 Musik contributors · https://github.com/stbange/musik
 Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/

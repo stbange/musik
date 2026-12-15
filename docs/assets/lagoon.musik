@@ -1,0 +1,8 @@
+# Lagoon · five beats of plucked strings against seven beats of glass
+tempo 72 seed 29
+lagoon_veil [D3+A3+E4 - - - F3+A3+C4 - - -] vol 40 move cutoff 510 2100 16 sine
+lagoon_bow [A3 - - C4 - D4 -] vol 38 env 270 320 78 700 room 48
+lagoon_koto [D4 F4 . A4 . G4 . . E4 .] step 1/2 vol 46 every 2 reverse
+lagoon_drop [D4 . . . . . . A4 . . . .] step 1/3 vol 52 move pan -50 50 8 sine
+lagoon_shell [. . A4 . . D5 . . . . . . . .] step 1/2 vol 42 room 34
+lagoon_reeds [. x . . . . . x . . . x] step 1/3 vol 38 every 3 skip

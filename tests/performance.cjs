@@ -15,11 +15,12 @@ const context = vm.createContext({
   },
 });
 vm.runInContext(read("player.js").toString(), context);
-const makePlayer = () =>
+const makePlayer = (samples) =>
   new Player({
     processorOptions: {
       module: new WebAssembly.Module(read("audio.wasm")),
       bank: bytes(read("assets/voices.txt").toString()),
+      samples,
     },
   });
 const node = makePlayer();
@@ -164,3 +165,85 @@ console.log(
   "RMS",
   Math.sqrt(power / (2 * frames)),
 );
+
+// Render the complete arrangements through the shipped worklet, including
+// samples and section changes. Optionally keep stereo PCM for listening.
+if (!long) {
+  const pack = JSON.parse(read("assets/lagoon.json"));
+  const samples = read("assets/samples.txt")
+    .toString()
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => ({
+      entry: bytes(line),
+      wav: read("assets/" + line.split(" ")[0] + ".wav"),
+    }));
+  assert.equal(pack.songs.length, 3);
+  for (const song of pack.songs) {
+    const player = makePlayer(samples);
+    const timeline = song.clips.map((clip, i) => ({
+      ...clip,
+      id: i + 1,
+      reset: true,
+      bytes: bytes(clip.text),
+    }));
+    const tempo = Number(timeline[0].text.split(" ")[1]);
+    const sections = [];
+    let beats = 0;
+    for (const clip of timeline) {
+      sections.push(beats);
+      beats += clip.span;
+      assert(clip.text.startsWith("tempo " + tempo + " "));
+    }
+    const length = Math.ceil((beats * 60 * 48000) / tempo);
+    const heard = [];
+    let lastId = 0,
+      complete = false,
+      peak = 0,
+      power = 0;
+    player.port.postMessage = (data) => {
+      if (data.ended) complete = true;
+      else if (data.id !== lastId) {
+        lastId = data.id;
+        heard.push(data.beat);
+        assert.equal(data.local, 0);
+      }
+    };
+    player.port.onmessage({ data: { timeline, hold: false } });
+    const pcm = process.argv.includes("--pcm")
+      ? Buffer.alloc(length * 4)
+      : null;
+    for (let i = 0; i < length; i += 128) {
+      context.currentTime = i / 48000;
+      const more = player.process([], out);
+      assert.equal(more, i + 128 < length, song.title);
+      for (let j = 0; j < 128 && i + j < length; j++)
+        for (let c = 0; c < 2; c++) {
+          const v = out[0][c][j];
+          peak = Math.max(peak, Math.abs(v));
+          power += v * v;
+          if (pcm) pcm.writeInt16LE(Math.round(v * 32767), (i + j) * 4 + c * 2);
+        }
+    }
+    const rms = Math.sqrt(power / (2 * length));
+    console.log(
+      song.title,
+      tempo,
+      "BPM",
+      heard,
+      "peak",
+      peak.toFixed(3),
+      "RMS",
+      rms.toFixed(4),
+    );
+    assert.deepEqual(heard, sections);
+    assert(complete && peak < 1 && rms > 0.001, song.title);
+    if (pcm) {
+      fs.mkdirSync("build/lagoon", { recursive: true });
+      fs.writeFileSync(
+        "build/lagoon/" + song.title.replace(/[^a-zA-Z0-9 ]/g, "_") + ".s16le",
+        pcm,
+      );
+    }
+  }
+}

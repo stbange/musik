@@ -10,7 +10,8 @@
     "Tundra": "Minimal",
     "Nova": "Electronic",
     "Meadow": "Minimal",
-    "Cinder": "Electronic"
+    "Cinder": "Electronic",
+    "Lagoon": "Ambient"
   },
   "examples": {
     "silk": "[A3+E4 - - - G3+D4 - - -] room 40",
@@ -23,6 +24,40 @@
     "sub": "[D2 - . .]",
     "dust": "[. x . . . x x .] step 1/2",
     "kick": "[x . . x . . x .] step 1/2",
-    "tide": "[x - - -]"
+    "tide": "[x - - -]",
+    "veil": "[D3+A3 - - - F3+C4 - - -] vol 55 room 45",
+    "dune": "[D3 - - A2 Bb2 - C3 -] vol 58 low 1200 15",
+    "wake": "[A4 - G4 E4 - . F4 -] vol 56 room 35",
+    "moon": "[D3 . . . C3 . A2 .] vol 65 delay 500 25 25",
+    "keel": "[D2 - . A2 . C3 - .] vol 64",
+    "seaglass": "[D5 . A4 . . E5 .] vol 53 room 50",
+    "koto": "[D4 . F4 A4 . . C5 .] step 1/2 vol 59",
+    "pearl": "[D4+F4 . A4 C5 . E4 . .] vol 56 room 28",
+    "buoy": "[A3 . . . E4 . D3 . . . A3 .] step 1/3 vol 52",
+    "floor": "[x . . . . x . .] step 1/2 vol 65",
+    "salt": "[. . x . . x x .] step 1/2 vol 65",
+    "swell": "[x . . .] vol 60 low 3200 15 move pan -50 50 8 sine",
+    "bow": "[D4 - - - A3 - - -] vol 39 env 420 300 80 950 room 48",
+    "drop": "[D4 . . A4 . D5 . .] step 1/2 vol 60 delay 375 30 25",
+    "shell": "[A4 C5 . . F4 . D4 .] step 1/2 vol 54 room 34",
+    "reeds": "[. x . . x . . x .] step 1/3 vol 70"
+  },
+  "descriptions": {
+    "lagoon_veil": "Pad · slow detuned bloom",
+    "lagoon_dune": "Strings · warm low cello",
+    "lagoon_wake": "Lead · airy reed",
+    "lagoon_moon": "Pad · floating fifths",
+    "lagoon_keel": "Bass · rounded sub",
+    "lagoon_seaglass": "Bell · bright FM chime",
+    "lagoon_koto": "Pluck · crisp string",
+    "lagoon_pearl": "Keys · soft piano",
+    "lagoon_buoy": "Percussion · hollow woodblock",
+    "lagoon_floor": "Kick · deep pulse",
+    "lagoon_salt": "Percussion · fine noise hat",
+    "lagoon_swell": "Texture · rising wind",
+    "lagoon_bow": "Sample · bowed glass loop",
+    "lagoon_drop": "Sample · water pluck",
+    "lagoon_shell": "Sample · marimba chime",
+    "lagoon_reeds": "Sample · brush shaker"
   }
 }

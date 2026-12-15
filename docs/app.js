@@ -1915,7 +1915,7 @@ async function listen(info, position, done) {
     player.port.onmessage = ({ data }) => {
       if (request !== audition) return;
       if (data.ended) silence();
-      else position(data.local + data.fraction, data.id);
+      else position(data.local + data.fraction, data.id, data.slots);
     };
     // A separate worklet owns this short audition. No transport IDs,
     // take receipts, mission events or Stage messages are generated.
@@ -2605,6 +2605,22 @@ function timeline() {
 }
 
 $("takes").onclick = timeline;
+let lagoon;
+async function loadLagoon() {
+  if (lagoon) return lagoon;
+  const pack = JSON.parse(await asset("assets/lagoon.json"));
+  if (
+    pack?.version !== 1 ||
+    pack.name !== "Lagoon" ||
+    !Array.isArray(pack.entries) ||
+    !SetList.valid(pack.songs) ||
+    !pack.songs.length ||
+    pack.songs.some((song) => song.clips.length < 2)
+  )
+    throw Error("Check the Lagoon pack");
+  lagoon = pack;
+  return pack;
+}
 async function catalogue(target) {
   if (!parse) return;
   modal(target == null ? "Sound library" : "Choose a voice");
@@ -2659,13 +2675,30 @@ async function catalogue(target) {
       : !changeVoice && rows.length + data.rows.length > 12
         ? "Remove a layer first. The limit is 12."
         : mix.error;
+    const previewBeats = Math.min(
+      16,
+      Math.max(
+        4,
+        ...data.rows.map((r) => {
+          const passes = Number(r.motion.match(/every\s+(\d+)/)?.[1] ?? 1);
+          return Math.ceil((r.notes.length * passes) / r.division);
+        }),
+      ),
+    );
     return {
       ...data,
+      previewBeats,
       text,
       layer,
       layerError,
       offset,
-      mix: { ...mix, text: mixedText, offset },
+      mix: {
+        ...mix,
+        text: mixedText,
+        offset,
+        previewBeats,
+        previewRow: changeVoice ? target : rows.length,
+      },
     };
   }
   function close() {
@@ -2686,21 +2719,48 @@ async function catalogue(target) {
   }
   try {
     if (!library) {
-      const [pack, entries] = await Promise.all([
+      const [pack, entries, extra] = await Promise.all([
         asset("assets/collections.json").then(JSON.parse),
         asset("assets/library.json")
           .then(JSON.parse)
           .catch(() => null),
+        loadLagoon().catch(() => null),
       ]);
       if (!root.isConnected || !dialog.open) return;
       const items = Library.index(pack, voices, entries ?? [], read);
-      if (entries) library = { items, credit: pack.credit };
-      else {
+      if (!entries) {
         append(
           body,
           "p",
           "Library unavailable · voices only. Reopen to retry.",
         );
+        return open(items, pack.credit);
+      }
+      try {
+        if (
+          extra?.credit !== pack.credit ||
+          extra.minorTonic !== pack.minorTonic
+        )
+          throw Error();
+        const available = Library.lagoonEntries(extra).filter(([, , text]) =>
+          text
+            .split("\n")
+            .every(
+              (row) =>
+                row.startsWith("tempo ") || voices.includes(row.split(" ")[0]),
+            ),
+        );
+        items.push(...Library.index(pack, [], available, read));
+        if (available.length < extra.entries.length + extra.songs.length)
+          append(
+            body,
+            "p",
+            "Some Lagoon instruments are missing. Reload to retry.",
+          );
+        library = { items, credit: pack.credit };
+      } catch {
+        lagoon = null;
+        append(body, "p", "Lagoon unavailable · reopen to retry.");
         return open(items, pack.credit);
       }
     }
@@ -2852,23 +2912,38 @@ function showSets() {
   const draftClips = () => [
     { text: score, offset: 0, span: initialSpan(rows) },
   ];
-  const demo = button(
-    actions,
-    "Add night set",
-    async () => {
-      demo.disabled = true;
-      try {
-        const examples = JSON.parse(await asset("assets/night-set.json"));
-        update([...setlist, ...examples]);
-      } catch {
-        warning.textContent =
-          "Could not load the night set. Check the connection and retry.";
-      } finally {
-        demo.disabled = false;
-      }
-    },
-    "setDemo",
-  );
+  for (const [label, className, load] of [
+    [
+      "night",
+      "setDemo",
+      async () => JSON.parse(await asset("assets/night-set.json")),
+    ],
+    [
+      "Lagoon",
+      "setLagoon",
+      async () => structuredClone((await loadLagoon()).songs),
+    ],
+  ]) {
+    const demo = button(
+      actions,
+      "Add " + label + " set",
+      async () => {
+        demo.disabled = true;
+        try {
+          const examples = await load();
+          update([...setlist, ...examples]);
+        } catch {
+          warning.textContent =
+            "Could not load the " +
+            label +
+            " set. Check the connection and retry.";
+        } finally {
+          demo.disabled = false;
+        }
+      },
+      className,
+    );
+  }
   button(actions, "+ Draft", () =>
     add("Loop " + (setlist.length + 1), draftClips()),
   ).disabled = !!error;
@@ -2903,11 +2978,11 @@ function showSets() {
     f.click();
   });
   if (!setlist.length) {
-    append(panel, "h3", "Night set");
+    append(panel, "h3", "Start a set");
     append(
       panel,
       "p",
-      "Try three ambient songs. Each has an opening and a second phrase. You can also add your draft, a recorded timeline or a project file.",
+      "Try three short night songs or the four-section Lagoon arrangements. You can also add your draft, a recorded timeline or a project file.",
     );
   }
   setlist.forEach((song, i) => {
@@ -3133,6 +3208,7 @@ $("files").onclick = () => {
     ["Try Afterglow · linked patterns", "drift"],
     ["Try Night Harbour · sound design", "harbor"],
     ["Try Tidal Lights · automation", "tides"],
+    ["Try Lagoon · ambient ensemble", "lagoon"],
   ])
     button(body, title, async (event) => {
       const button = event.currentTarget;

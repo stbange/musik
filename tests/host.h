@@ -15,7 +15,11 @@ static void press(SDL_Keycode code, bool ctrl) {
   event(ev, &quit);
 }
 static bool host_checks(void) {
-  REQUIRE(total == 130 && bank[128].sample == 1 && bank[129].sample == 2);
+  REQUIRE(total == 146 && bank[140].sample == 1 && bank[141].sample == 2 &&
+          bank[145].sample == 6);
+  char *ensemble = asset("assets/lagoon.musik");
+  REQUIRE(ensemble && !*parse(ensemble) && !*parse(text));
+  SDL_free(ensemble);
   bool quit = false;
   SDL_Event e = {0};
   e.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;

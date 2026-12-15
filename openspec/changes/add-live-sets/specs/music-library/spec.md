@@ -61,3 +61,16 @@ A saved project SHALL retain exact source, take history, timing, instrument vers
 - **GIVEN** a recording continues with a storage warning above the song cues
 - **WHEN** space becomes available and a checkpoint succeeds before the performer taps Retry
 - **THEN** a confirmation stays in place until dismissed and the tap does not launch a song
+
+### Requirement: Perform with the Lagoon ambient collection
+The Lagoon collection SHALL contain 16 playable instruments, 32 melodies, 64 rhythms, eight chord progressions and three editable songs. Players SHALL be able to isolate the collection, hear a part and layer it without changing the live mix.
+
+#### Scenario: Find and perform an ambient song
+- **WHEN** a performer chooses Lagoon in the library and filters by instrument role
+- **THEN** matching phrases show their loop length and source instrument
+- **AND** adding the Lagoon set preserves existing songs, the draft and the transport
+- **AND** each song opens as individually editable sections
+
+#### Scenario: A collection file is offline
+- **WHEN** the Lagoon score pack fails to load
+- **THEN** the base library remains usable and reopening the library retries the collection

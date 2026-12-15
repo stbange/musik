@@ -12,7 +12,7 @@ async function test(browser, mobile) {
   const errors = [];
   const libraryRequests = [];
   page.on("request", (r) => {
-    if (/\/(library|collections)\.json$/.test(r.url()))
+    if (/\/(library|collections|lagoon)\.json$/.test(r.url()))
       libraryRequests.push(r.url());
   });
   page.on("pageerror", (e) => errors.push(e.message));
@@ -54,7 +54,7 @@ async function test(browser, mobile) {
   assert.equal(libraryRequests.length, 0);
   await click("#library");
   await click('.lib-tab:text("Melody")');
-  assert.equal(libraryRequests.length, 2);
+  assert.equal(libraryRequests.length, 3);
   await page.getByLabel("All styles").selectOption("Ambient");
   await page.getByLabel("All lengths").selectOption("3");
   await page.getByLabel("Search library").fill("sundial");
@@ -100,6 +100,20 @@ async function test(browser, mobile) {
   else await page.keyboard.press("Escape");
   await page.waitForFunction(() => window.activePlayers.size === 0);
   assert.equal(await code.inputValue(), initial);
+  await click("#library");
+  await page.getByLabel("All collections").selectOption("Lagoon");
+  assert.equal(await page.locator(".lib-item").count(), 16);
+  await page.getByLabel("Search library").fill("marimba");
+  assert.equal(await page.locator(".lib-item").innerText(), "lagoon_shell");
+  await click(".lib-listen");
+  await page.waitForFunction(
+    () => window.activePlayers.size === 1 && window.signalLevel?.() > 0.001,
+  );
+  await click(".lib-layer");
+  assert.match(await code.inputValue(), /lagoon_shell \[A4 C5/);
+  await click("#undo");
+  assert.equal(await code.inputValue(), initial);
+  console.log("Lagoon sample preview, layer and undo passed");
   // Name an existing layer, make a linked variation and detach it.
   await click(".row:nth-child(2) .name");
   await click('button:text("Name pattern")');
@@ -708,6 +722,21 @@ async function test(browser, mobile) {
   console.log(
     "Storage retry, silent recovery, draft restore and timeline undo passed",
   );
+  await click("#sets");
+  await click(".setLagoon");
+  await page.waitForSelector(
+    '.setReady:has-text("7 / 8 playable"):has-text("Audio loaded")',
+  );
+  const end = page.locator(".setRow").last();
+  assert.equal(await end.locator("input").inputValue(), "Night Ferry");
+  assert.match(await end.textContent(), /4 clips/);
+  assert.equal(await page.evaluate(() => window.activePlayers.size), 0);
+  await end.locator(".setLaunch").click();
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await page.waitForSelector('#nowSong:has-text("1 of 4")');
+  await click("#play");
+  await page.waitForSelector('#status:text("Stopped")');
+  console.log("Lagoon set append and launch passed");
   if (!mobile) {
     await page.route("**/scripts/mission.lua", (route) =>
       route.fulfill({ body: "function mission() while true do end end" }),
@@ -726,7 +755,7 @@ async function test(browser, mobile) {
     assert.equal(await page.locator("#title").textContent(), "Free play");
     await click("#library");
     await page.waitForSelector('#body:has-text("voices only")');
-    assert.equal(await page.locator(".lib-item").count(), 128);
+    assert.equal(await page.locator(".lib-item").count(), 144);
     await click("#dismiss");
     await click("#play");
     await page.waitForFunction(() => window.signalLevel?.() > 0.001);

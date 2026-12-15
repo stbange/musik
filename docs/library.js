@@ -76,6 +76,10 @@ const Library = (() => {
       if (parsed.error || (type !== "Scene" && parsed.rows.length !== 1))
         throw Error("Check " + name);
       const duration = type === "Scene" ? null : length(parsed.rows[0]);
+      const description =
+        type === "Scene"
+          ? ""
+          : (pack.descriptions?.[parsed.rows[0].voice] ?? "");
       const summary =
         type === "Scene" ? parsed.tempo + " BPM" : beats(duration);
       return {
@@ -88,7 +92,10 @@ const Library = (() => {
         collection,
         duration,
         summary,
-        search: [name, collection, style, text].join(" ").toLowerCase(),
+        description,
+        search: [name, collection, style, description, text]
+          .join(" ")
+          .toLowerCase(),
       };
     });
   }
@@ -119,7 +126,8 @@ const Library = (() => {
     const filters = append(root, "div", "", "lib-filters");
     const search = append(filters, "input", "");
     search.type = "search";
-    search.placeholder = "Search name, instrument or note";
+    search.placeholder = "Search";
+    search.title = "Search by name, instrument, role or note";
     search.setAttribute("aria-label", "Search library");
     function filter(label, options, describe = String) {
       const select = append(filters, "select", "");
@@ -130,6 +138,10 @@ const Library = (() => {
       select.onchange = refresh;
       return select;
     }
+    const collection = filter(
+      "All collections",
+      [...new Set(items.map((x) => x.collection))].sort(),
+    );
     const style = filter("All styles", new Set(items.map((x) => x.style)));
     const duration = filter(
       "All lengths",
@@ -183,6 +195,7 @@ const Library = (() => {
             ? favorites.has(entry.id)
             : entry.type === tab) &&
           (!duration.value || entry.duration === +duration.value) &&
+          (!collection.value || entry.collection === collection.value) &&
           (!style.value || entry.style === style.value) &&
           words.every((word) => entry.search.includes(word)),
       );
@@ -262,6 +275,10 @@ const Library = (() => {
         "small",
         entry.style + " · " + entry.collection + " · " + info.tempo + " BPM",
       );
+      if (entry.description)
+        append(detail, "div", entry.description, "lib-description");
+      if (entry.type === "Scene" && entry.collection === "Lagoon")
+        append(detail, "p", "Full arrangement in Set list → Add Lagoon set");
       const tones = info.rows.flatMap((r) =>
         r.notes.flatMap((n) => n.tones || []),
       );
@@ -320,9 +337,13 @@ const Library = (() => {
         together.onchange = () => silence();
         label.append("Listen with draft · " + info.mix.tempo + " BPM");
       }
-      function position(pos) {
+      function position(pos, id, slots) {
+        const first = together?.checked ? info.mix.previewRow : 0;
         lanes.forEach((cells, i) => {
-          const j = pos == null ? -1 : slotAt(info.rows[i], pos);
+          const j =
+            pos == null
+              ? -1
+              : (slots?.[first + i] ?? slotAt(info.rows[i], pos));
           cells.forEach((cell, k) => cell.classList.toggle("lit", k === j));
         });
       }
@@ -368,7 +389,7 @@ const Library = (() => {
       message.textContent = [
         play.disabled
           ? "Visual only during a set. Stop playback to listen."
-          : "Listen uses the main output for up to 8 beats.",
+          : `Listen uses the main output for ${beats(info.previewBeats)}.`,
         info.layerError ||
           (changeVoice
             ? "Only the instrument name will change."
@@ -378,5 +399,14 @@ const Library = (() => {
     search.oninput = refresh;
     refresh();
   }
-  return { index, browse };
+  function lagoonEntries(pack) {
+    return pack.entries.concat(
+      pack.songs.map((song) => [
+        "Scene",
+        "Lagoon " + song.title,
+        song.clips[1].text,
+      ]),
+    );
+  }
+  return { index, browse, lagoonEntries };
 })();

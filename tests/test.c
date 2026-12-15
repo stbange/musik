@@ -273,7 +273,7 @@ static void test_sound(void) {
   for (int j = 0; j < 2 * BLOCK; j++)
     CHECK(block[j] == 0);
   stop();
-  CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
+  CHECK(setup(load("docs/assets/voices.txt"), 48000) == 140);
   CHECK(!*parse(load("docs/assets/harbor.musik")));
   commit(1, SECTION, 0);
   frames(240000);
@@ -282,7 +282,7 @@ static void test_sound(void) {
 }
 
 static void test_samples(void) {
-  CHECK(setup(load("docs/assets/voices.txt"), 44100) == 128);
+  CHECK(setup(load("docs/assets/voices.txt"), 44100) == 140);
   unsigned char *wav = (unsigned char *)load("docs/assets/silk.wav");
   const int size = 44144;
   const char *entry = "silk 57 0 22050";
@@ -299,7 +299,7 @@ static void test_samples(void) {
   CHECK(!sample_add("silk 0 0 0", wav, size));
   CHECK(!sample_add("silk 57 0 0 extra", wav, size));
   CHECK(!sample_add("glass 57 0 0", wav, size));
-  CHECK(sample_add(entry, wav, size) && total == 129);
+  CHECK(sample_add(entry, wav, size) && total == 141);
   CHECK(!sample_add(entry, wav, size));
   // Root note at twice the source sample rate interpolates halfway.
   // An octave higher must play two complete, identical loops per second.
@@ -501,7 +501,7 @@ static void practice_bars(void) {
   stop();
   CHECK(!rehearse(SWEEP, 1));
   CHECK(!setup("", 8000));
-  CHECK(setup(load("docs/assets/voices.txt"), 8000) == 128);
+  CHECK(setup(load("docs/assets/voices.txt"), 8000) == 140);
   for (int n = 1; n <= 15; n++) {
     const char *target = lesson(n, 7, 0);
     if (*target)
@@ -602,13 +602,13 @@ int main(void) {
   CHECK(!*lesson(16, 0, 0));
   CHECK(!setup("bad", 48000) && !setup("", 0));
   CHECK(!setup("x 0 1 1 1 0 0 1 0\nx 0 1 1 1 0 0 1 0", 48000));
-  CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
+  CHECK(setup(load("docs/assets/voices.txt"), 48000) == 140);
   patterns_and_fades();
   test_sound();
   test_samples();
   automation();
   practice_bars();
-  CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
+  CHECK(setup(load("docs/assets/voices.txt"), 48000) == 140);
   song_changes();
   const char *bad[] = {"",
                        "tempo 2",
@@ -797,7 +797,7 @@ int main(void) {
   CHECK(!meeting_ticks() && evidence() == (32 | 64 | 128));
   CHECK(pulse() > .49 && pulse() < .5);
   stop();
-  CHECK(setup(load("docs/assets/voices.txt"), 44100) == 128);
+  CHECK(setup(load("docs/assets/voices.txt"), 44100) == 140);
   CHECK(!*parse("tempo 137\nhaze [.]"));
   commit(1, 1, 0);
   frames(44100 * 30);

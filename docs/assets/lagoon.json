@@ -1,0 +1,629 @@
+{
+  "version": 1,
+  "name": "Lagoon",
+  "credit": "Musik contributors · CC BY 4.0",
+  "packVersion": "1.0.0",
+  "meter": "4/4",
+  "creator": "Musik contributors",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "history": [
+    "Original scores and synthesized recordings, December 2026"
+  ],
+  "source": "https://github.com/stbange/musik",
+  "tempoRange": [
+    64,
+    92
+  ],
+  "minorTonic": 2,
+  "entries": [
+    [
+      "Melody",
+      "Lagoon Fathoms",
+      "lagoon_pearl [A4 . F4 E4 . D4] step 1/2 vol 62 room 35"
+    ],
+    [
+      "Melody",
+      "Lagoon Sea Fan",
+      "lagoon_wake [D4 - F4 - A4 - G4 - E4 -] step 1/2 vol 49 room 34 move pan -30 30 10 sine"
+    ],
+    [
+      "Melody",
+      "Lagoon Low Cloud",
+      "lagoon_dune [F3 - - G3 A3 - E3 - - . C3 - D3 - - .] vol 42 low 870 18"
+    ],
+    [
+      "Melody",
+      "Lagoon Pier Light",
+      "lagoon_seaglass [D5 . . A4 . E5 .] vol 49 delay 500 20 24 room 45"
+    ],
+    [
+      "Melody",
+      "Lagoon Sand Letters",
+      "lagoon_koto [D4 F4 . A4 . G4 . . E4 .] step 1/2 vol 57 every 2 reverse"
+    ],
+    [
+      "Melody",
+      "Lagoon Water Clock",
+      "lagoon_drop [D4 . . F4 . A4 . . . C5 . .] step 1/3 vol 57 delay 250 35 23"
+    ],
+    [
+      "Melody",
+      "Lagoon Spindrift",
+      "lagoon_shell [A4 C5 . D5 . .] step 1/2 vol 49 move pan -42 42 6 triangle"
+    ],
+    [
+      "Melody",
+      "Lagoon Deep Current",
+      "lagoon_keel [D2 - - . C3 - A2 . Bb2 - - . F2 . A2 .] vol 54"
+    ],
+    [
+      "Melody",
+      "Lagoon Passing Sail",
+      "lagoon_bow [A3 - - C4 - D4 - - - . E4 - F4 - - .] vol 38 env 270 320 78 700 room 48"
+    ],
+    [
+      "Melody",
+      "Lagoon Night Buoy",
+      "lagoon_moon [D3 . . A3 . . C4 .] vol 46 room 37"
+    ],
+    [
+      "Melody",
+      "Lagoon Ebb",
+      "lagoon_pearl [F5 . E5 . . C5 A4 . . G4 E4 . D4 .] step 1/2 vol 51 pan -18 room 32"
+    ],
+    [
+      "Melody",
+      "Lagoon Sun Shower",
+      "lagoon_drop [A4 . D5 F5 . . E5 . .] step 1/3 vol 48 chance 85 delay 375 26 29"
+    ],
+    [
+      "Melody",
+      "Lagoon Kite",
+      "lagoon_wake [F4 - A4 - - . C5 - D5 - A4 -] step 1/2 vol 55 low 2700 15 room 40"
+    ],
+    [
+      "Melody",
+      "Lagoon Afterimage",
+      "lagoon_seaglass [F4 . C5 . . E5 . D5 . .] step 1/2 vol 53 room 52 every 3 rotate"
+    ],
+    [
+      "Melody",
+      "Lagoon Cloud Stairs",
+      "lagoon_shell [D4 . F4 . A4 . C5 . E5 . D5 . . . . .] step 1/4 vol 54 delay 375 22 18"
+    ],
+    [
+      "Melody",
+      "Lagoon Driftwood",
+      "lagoon_koto [A3 . . E4 . . D4 . . A3 . C4 . . D4 .] step 1/2 vol 58 low 2200 22"
+    ],
+    [
+      "Melody",
+      "Lagoon Long Return",
+      "lagoon_dune [D3 - - - C3 - A2 - F2 - - - G2 - A2 -] vol 51 move cutoff 480 1850 16 sine"
+    ],
+    [
+      "Melody",
+      "Lagoon Crossing",
+      "lagoon_bow [E4 - F4 - - - D4 - - -] step 1/2 vol 38 env 185 260 65 850"
+    ],
+    [
+      "Melody",
+      "Lagoon Horizon",
+      "lagoon_veil [D4 - - A3 - C4 - -] vol 51 move room 15 65 8 sine"
+    ],
+    [
+      "Melody",
+      "Lagoon Lantern Fish",
+      "lagoon_buoy [D3 . . A3 . F3 . . . D4 . .] step 1/3 vol 49 room 30"
+    ],
+    [
+      "Melody",
+      "Lagoon Longshore",
+      "lagoon_keel [D2 - . . A2 . C3 . D3 - . A2 . .] step 1/2 vol 61"
+    ],
+    [
+      "Melody",
+      "Lagoon Quiet Orbit",
+      "lagoon_moon [G3 . . . F3 . D3] vol 53 move pan 36 -36 14 sine"
+    ],
+    [
+      "Melody",
+      "Lagoon Undertow",
+      "lagoon_pearl [D4 . E4 F4 . . D4 . A3 . . .] step 1/2 vol 56 room 28 every 2 reverse"
+    ],
+    [
+      "Melody",
+      "Lagoon Coral Steps",
+      "lagoon_shell [F4 . G4 A4 . D5 C5 . . .] step 1/2 vol 51 pan 18 delay 490 22 25"
+    ],
+    [
+      "Melody",
+      "Lagoon Ripple",
+      "lagoon_drop [D4 . A4 . . D4 . .] step 1/2 vol 61 move pan -60 60 8 sine pick 0 0 12"
+    ],
+    [
+      "Melody",
+      "Lagoon Updraft",
+      "lagoon_wake [D4 - E4 - F4 - . A4 - C5 - - E5 - - .] step 1/2 vol 46 room 38"
+    ],
+    [
+      "Melody",
+      "Lagoon Clear Sky",
+      "lagoon_seaglass [A4 . . D5 . . . . C5 . . G4 . . E4 .] vol 51 delay 375 32 30 room 39"
+    ],
+    [
+      "Melody",
+      "Lagoon Net Mender",
+      "lagoon_koto [D4 . F4 . E4 . . A4 G4 . . . D4 . .] step 1/3 vol 54 move cutoff 800 3600 10 triangle"
+    ],
+    [
+      "Melody",
+      "Lagoon Moon Pool",
+      "lagoon_bow [F4 - E4 - D4 - -] vol 42 env 400 240 78 980 room 37"
+    ],
+    [
+      "Melody",
+      "Lagoon Salt Flats",
+      "lagoon_pearl [A3 . C4 . E4 . . F4 . D4 . . A3 . . .] step 1/2 vol 52 room 32"
+    ],
+    [
+      "Melody",
+      "Lagoon Slow Arc",
+      "lagoon_veil [A3 - - - D4 - - - F4 - - - E4 - - -] vol 48 move level 55 95 8 sine"
+    ],
+    [
+      "Melody",
+      "Lagoon Jetty",
+      "lagoon_keel [D2 . D3 . . A2 . C3 . .] step 1/2 vol 62 low 760 22"
+    ],
+    [
+      "Chords",
+      "Lagoon Shoals",
+      "lagoon_veil [D3+A3+E4 - - - F3+A3+C4 - - -] vol 42 room 39 move cutoff 510 2100 16 sine"
+    ],
+    [
+      "Chords",
+      "Lagoon Tidal Arch",
+      "lagoon_bow [D3+F3+A3 - - - Bb2+F3+A3 - - - G2+D3+F3 - - - A2+E3+G3 - - -] vol 30 env 420 300 76 790 room 38"
+    ],
+    [
+      "Chords",
+      "Lagoon Overlook",
+      "lagoon_pearl [D3+F3+C4 . . . A2+E3+C4 . . . Bb2+D3+A3 . . . C3+G3+D4 . . .] vol 48 delay 500 25 28 room 45"
+    ],
+    [
+      "Chords",
+      "Lagoon White Cap",
+      "lagoon_moon [D3+A3 . . F3+C4 . . G3+D4 .] vol 47 room 33"
+    ],
+    [
+      "Chords",
+      "Lagoon Channel",
+      "lagoon_dune [D3+A3 - - - C3+G3 - - - Bb2+F3 - - - C3+E3 - - -] vol 39 low 950 10"
+    ],
+    [
+      "Chords",
+      "Lagoon Rain Garden",
+      "lagoon_shell [D4+F4 . . A3+E4 . . . . Bb3+D4 . . F4+A4 . . E4+G4 .] step 1/2 vol 45 room 38"
+    ],
+    [
+      "Chords",
+      "Lagoon Blue Hour",
+      "lagoon_veil [D3+F3+A3+C4 - - - G2+D3+A3+C4 - - - Bb2+F3+A3+D4 - - - C3+E3+G3+D4 - - -] vol 34 room 36"
+    ],
+    [
+      "Chords",
+      "Lagoon Shallows",
+      "lagoon_wake [A3+D4 - - F3+C4 - - E3+A3 -] vol 38 low 1500 10 move pan -20 20 8 sine"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Keelson",
+      "lagoon_floor [x . . . . . . . . . x . . . . x] step 1/4 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Twin Hull",
+      "lagoon_floor [x . . x . . . . . . . . x . . . x . . . . . . . . . . x . . . .] step 1/4 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Mooring",
+      "lagoon_floor [x . . . . . . . x . x . . . . . . . x . . . . .] step 1/3 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Lull",
+      "lagoon_floor [x . . . . . . x . . x . . . . .] step 1/2 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Deep Well",
+      "lagoon_floor [x . . . . . . x . . x . . . . . . . . . . . . . x . . . . . . .] step 1/4 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Lock Gate",
+      "lagoon_floor [x . . . . . . . . x . . . . x . . . . .] step 1/4 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Beacon",
+      "lagoon_floor [x . . . . . . x . x . . . . . . . . . . . . x .] step 1/3 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Heartbeat",
+      "lagoon_floor [x . x . . . . . . . . . . . . x x . . . . . x . . . . . . . . .] step 1/4 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Stilt House",
+      "lagoon_floor [x . . x . . . . x . . x . x . .] step 1/2 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Drag Anchor",
+      "lagoon_floor [x . . . . . x . . . . . . . . . . . . x . . . x . . . . . . x .] step 1/4 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Oarlock",
+      "lagoon_floor [x . . . x . . . . . . x . . . x . . . . .] step 1/3 vol 58"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Floodgate",
+      "lagoon_floor [x . . . . . . . . . . . . . . . x . . . . . . x . . . . . x . .] step 1/4 vol 58 every 2 skip"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Piling",
+      "lagoon_buoy [. . x . . . . x . . . . x . . x] step 1/4 vol 44 room 33"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Starboard",
+      "lagoon_buoy [. x . . . x . . . x . . . x .] step 1/3 vol 44 pan 32"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Hull Tap",
+      "lagoon_buoy [. . . . . . x x . . . . . x . . . . . . x . . x . . . x . . . .] step 1/4 vol 44 pan -25 room 26"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Skiff",
+      "lagoon_buoy [x . . . x . . . x . x . . x . . . .] step 1/3 vol 44 every 2 rotate"
+    ],
+    [
+      "Rhythm",
+      "Lagoon North Mark",
+      "lagoon_buoy [. . . x . . x . . . . x x . . . . . . . . . . .] step 1/4 vol 44 delay 375 30 24"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Sounding",
+      "lagoon_buoy [. x . . x . . . . . . x x . . x] step 1/2 vol 44 room 57"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Gust",
+      "lagoon_buoy [. . x . x . x . x . . .] step 1/3 vol 44 move pan -38 38 6 sine"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Overboard",
+      "lagoon_buoy [. . . . . . . . . . . x x . x . . . . x . . . . . x . . . . x .] step 1/4 vol 44 low 900 12"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Raft",
+      "lagoon_buoy [. x . . x . . . . . x x . . . . . . x . . . x . . . . .] step 1/4 vol 44 delay 250 23 22"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Bell Rope",
+      "lagoon_buoy [x . . . . . x . x . . x . . x . . . . . . . x .] step 1/3 vol 44 room 39"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Silt",
+      "lagoon_salt [. . x . . x . x . . x . . . . .] step 1/4 vol 54 pan -21"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Foam",
+      "lagoon_salt [. x . x . . . x . . x . . . x x . . . x . x . . . . x . x . x x] step 1/4 vol 54 chance 74 room 24"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Wake Line",
+      "lagoon_salt [. . x . . x . x x . x .] step 1/3 vol 54 low 4100 12"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Sea Lace",
+      "lagoon_salt [. x . . . . x x . x . . . x . . . . . x] step 1/4 vol 54 move pan -45 45 10 sine"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Shingle",
+      "lagoon_salt [. x . x . x . . . . x x . . x x . . . x .] step 1/3 vol 54 every 2 reverse"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Hiss",
+      "lagoon_salt [. x . x . x x . . . . x x x . x] step 1/2 vol 54 low 5600 9"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Needle Rain",
+      "lagoon_salt [. . x x . . . x x x . . . . . x . . x . . . x x] step 1/4 vol 54 chance 77"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Mist Net",
+      "lagoon_salt [x . x . x . . . x x x . . x . . . .] step 1/3 vol 54 move level 30 90 6 triangle"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Dapple",
+      "lagoon_salt [. . . x . . x . . . x . x x . x] step 1/4 vol 54 delay 375 15 18"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Snow Drift",
+      "lagoon_salt [x . . x . . . x . . . . . x . . . x x x . x . . . . x . x . . .] step 1/4 vol 54 low 3000 17"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Glass Dust",
+      "lagoon_salt [x . . x . x . x . . . x . x . . x x . . x x . .] step 1/3 vol 54 move room 10 54 8 sine"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Sea Spray",
+      "lagoon_salt [. . . x x x . . . x . x . . . x . . x . . x . x . . . .] step 1/4 vol 54 every 3 shuffle"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Marsh",
+      "lagoon_reeds [. x . . . . . x . . . x x . . . x . . . . . . x] step 1/3 vol 56 pan 24"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Crosswind",
+      "lagoon_reeds [. x . . . . x . . . . . x x . . . . x . . . x . . x . . . . . .] step 1/4 vol 56 move pan -54 54 8 sine"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Paddle",
+      "lagoon_reeds [. x x . . x . x . . x . . x] step 1/2 vol 56 pan -27"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Flutter",
+      "lagoon_reeds [. . x x . x . . . . . x x . x .] step 1/4 vol 56 room 15"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Sand Bar",
+      "lagoon_reeds [x . . . . x x . . . x . . . . . . .] step 1/3 vol 56 delay 500 21 24"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Rushes",
+      "lagoon_reeds [. . x . . . x . . . . . . . x . . . . x x . . . . x . . . . x .] step 1/4 vol 56 low 4100 18"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Scull",
+      "lagoon_reeds [. . . x . x . . x . x . . x . . . x . . .] step 1/3 vol 56 every 2 rotate"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Breakers",
+      "lagoon_reeds [x x . . . x . x . x . . x x . .] step 1/2 vol 56 move level 40 95 8 sine"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Rattle",
+      "lagoon_reeds [x . . x . . . x . . . x . . x x . . . . . x . .] step 1/4 vol 56 pan 26"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Slipstream",
+      "lagoon_reeds [. . x . . . . x x . x . . . x . . . x . x . x .] step 1/3 vol 56 chance 80"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Porthole",
+      "lagoon_drop [. . . . . . . x . x . . . . . . x . . . . . . . . . x . . . . .] step 1/4 vol 48 delay 375 38 20"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Drizzle",
+      "lagoon_drop [x . . . . x . . . . x . . . . x . x . . . . . x] step 1/3 vol 48 move pan 50 -50 8 sine"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Pearl Diver",
+      "lagoon_drop [. . x . . . . . . x . x . .] step 1/2 vol 48 room 42"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Puddles",
+      "lagoon_drop [. x . . . . . . . . x . . x . . x . . .] step 1/4 vol 48 pan -32"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Sonar",
+      "lagoon_drop [. . . . . . x . . . . . . . . . . x . x . . . .] step 1/3 vol 48 delay 500 45 35"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Kelp",
+      "lagoon_drop [. x . x . . . . . . . . . . x] step 1/3 vol 48 every 2 reverse"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Stones",
+      "lagoon_drop [x . x . . . . . . . x . . . . x . . . . . . . .] step 1/4 vol 48 pan 23"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Cavern",
+      "lagoon_drop [. . . x . . . . x . . . . . x . . . . . . . . . . x . . . x . .] step 1/4 vol 48 room 67"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Dew Point",
+      "lagoon_drop [. . x . . . . . . x . x . . . . x .] step 1/3 vol 48 move pan -50 50 6 triangle"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Rock Pool",
+      "lagoon_drop [. . . . x . . . . . x x . . . x . . . . . . . . . . x .] step 1/4 vol 48 chance 78 room 42"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Shoreline",
+      "lagoon_swell [x . . . . . . . . . . . . . . . . . . x . . . . . . . . . . . .] step 1/4 vol 49 low 1800 11"
+    ],
+    [
+      "Rhythm",
+      "Lagoon White Sand",
+      "lagoon_swell [. . . . . x . . . . . . . . . x . . . . . . x .] step 1/3 vol 49 low 2400 10 move pan -30 30 8 sine"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Sea Air",
+      "lagoon_swell [. . . . . . . x . . . . . . . . . . . . . . . . . . x . . . . .] step 1/4 vol 49 low 3300 13"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Reef",
+      "lagoon_swell [. x . . . . . . . . x . . x] step 1/2 vol 49 low 1900 11"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Headland",
+      "lagoon_swell [. . . . . . . x . . . . . . . . . . . x . . . x] step 1/3 vol 49 move cutoff 700 3400 8 sine"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Night Surf",
+      "lagoon_swell [. . . . . . . . . . . . x . . . . . . . . x . . . . . . . . . x] step 1/4 vol 49 low 1100 20"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Shifting Sands",
+      "lagoon_swell [. . x . . . . . . . . . . . x . . . x . .] step 1/3 vol 49 move pan 42 -42 7 triangle"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Undercurrent",
+      "lagoon_swell [. . . . . x . . . . . . . . . . . x . . . . . . . . . x . . . .] step 1/4 vol 49 low 900 25"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Veil of Rain",
+      "lagoon_swell [. . . x . . . . . . . . . . . x . . x . . . . .] step 1/4 vol 49 low 2900 12"
+    ],
+    [
+      "Rhythm",
+      "Lagoon Squall",
+      "lagoon_swell [x . . . . . . . . . . . . x . . . . . . x . . .] step 1/3 vol 49 move level 40 90 8 sine"
+    ]
+  ],
+  "songs": [
+    {
+      "title": "Stillwater",
+      "clips": [
+        {
+          "text": "tempo 64 seed 29\nlagoon_veil [D3+A3+E4 - - - F3+A3+C4 - - -] vol 42 room 39 move cutoff 510 2100 16 sine\nlagoon_swell [x . . . . . . . . . . . . . . . . . . x . . . . . . . . . . . .] step 1/4 vol 49 low 1800 11",
+          "span": 16,
+          "offset": 0,
+          "part": " mist for 4 bars"
+        },
+        {
+          "text": "tempo 64 seed 29\nlagoon_veil [D3+A3+E4 - - - F3+A3+C4 - - -] vol 42 room 39 move cutoff 510 2100 16 sine\nlagoon_seaglass [D5 . . A4 . E5 .] vol 49 delay 500 20 24 room 45\nlagoon_bow [A3 - - C4 - D4 - - - . E4 - F4 - - .] vol 38 env 270 320 78 700 room 48\nlagoon_swell [x . . . . . . . . . . . . . . . . . . x . . . . . . . . . . . .] step 1/4 vol 49 low 1800 11",
+          "span": 24,
+          "offset": 0,
+          "part": " glint for 6 bars"
+        },
+        {
+          "text": "tempo 64 seed 29\nlagoon_veil [D3+F3+A3+C4 - - - G2+D3+A3+C4 - - - Bb2+F3+A3+D4 - - - C3+E3+G3+D4 - - -] vol 34 room 36\nlagoon_seaglass [D5 . . A4 . E5 .] vol 49 delay 500 20 24 room 45\nlagoon_wake [D4 - F4 - A4 - G4 - E4 -] step 1/2 vol 49 room 34 move pan -30 30 10 sine\nlagoon_dune [D3 - - - C3 - A2 - F2 - - - G2 - A2 -] vol 51 move cutoff 480 1850 16 sine\nlagoon_swell [. x . . . . . . . . x . . x] step 1/2 vol 49 low 1900 11",
+          "span": 16,
+          "offset": 0,
+          "part": " drift for 4 bars"
+        },
+        {
+          "text": "tempo 64 seed 29\nlagoon_veil [D3+A3+E4 - - - F3+A3+C4 - - -] vol 42 room 39 move cutoff 510 2100 16 sine\nlagoon_veil [D4 - - A3 - C4 - -] vol 51 move room 15 65 8 sine\nlagoon_swell [. . . . . . . x . . . . . . . . . . . . . . . . . . x . . . . .] step 1/4 vol 49 low 3300 13",
+          "span": 16,
+          "offset": 0,
+          "part": " reflection for 4 bars"
+        }
+      ]
+    },
+    {
+      "title": "Rain Map",
+      "clips": [
+        {
+          "text": "tempo 78 seed 53\nlagoon_drop [D4 . . F4 . A4 . . . C5 . .] step 1/3 vol 57 delay 250 35 23\nlagoon_reeds [. x . . . . . x . . . x x . . . x . . . . . . x] step 1/3 vol 56 pan 24",
+          "span": 8,
+          "offset": 0,
+          "part": " first_drops for 2 bars"
+        },
+        {
+          "text": "tempo 78 seed 53\nlagoon_pearl [D3+F3+C4 . . . A2+E3+C4 . . . Bb2+D3+A3 . . . C3+G3+D4 . . .] vol 48 delay 500 25 28 room 45\nlagoon_drop [D4 . . F4 . A4 . . . C5 . .] step 1/3 vol 57 delay 250 35 23\nlagoon_keel [D2 - - . C3 - A2 . Bb2 - - . F2 . A2 .] vol 54\nlagoon_reeds [. x . . . . . x . . . x x . . . x . . . . . . x] step 1/3 vol 56 pan 24\nlagoon_floor [x . . . . . . . x . x . . . . . . . x . . . . .] step 1/3 vol 58",
+          "span": 16,
+          "offset": 0,
+          "part": " showers for 4 bars"
+        },
+        {
+          "text": "tempo 78 seed 53\nlagoon_shell [D4+F4 . . A3+E4 . . . . Bb3+D4 . . F4+A4 . . E4+G4 .] step 1/2 vol 45 room 38\nlagoon_koto [D4 . F4 . E4 . . A4 G4 . . . D4 . .] step 1/3 vol 54 move cutoff 800 3600 10 triangle\nlagoon_drop [A4 . D5 F5 . . E5 . .] step 1/3 vol 48 chance 85 delay 375 26 29\nlagoon_salt [. . x . . x . x x . x .] step 1/3 vol 54 low 4100 12\nlagoon_reeds [. . . x . x . . x . x . . x . . . x . . .] step 1/3 vol 56 every 2 rotate\nlagoon_floor [x . . . . . . . x . x . . . . . . . x . . . . .] step 1/3 vol 58\nlagoon_keel [D2 - - . C3 - A2 . Bb2 - - . F2 . A2 .] vol 54",
+          "span": 24,
+          "offset": 0,
+          "part": " downpour for 6 bars"
+        },
+        {
+          "text": "tempo 78 seed 53\nlagoon_moon [D3+A3 . . F3+C4 . . G3+D4 .] vol 47 room 33\nlagoon_drop [D4 . . F4 . A4 . . . C5 . .] step 1/3 vol 57 delay 250 35 23\nlagoon_reeds [. x . . . . . x . . . x x . . . x . . . . . . x] step 1/3 vol 56 pan 24",
+          "span": 16,
+          "offset": 0,
+          "part": " clear for 4 bars"
+        }
+      ]
+    },
+    {
+      "title": "Night Ferry",
+      "clips": [
+        {
+          "text": "tempo 92 seed 83\nlagoon_dune [D3+A3 - - - C3+G3 - - - Bb2+F3 - - - C3+E3 - - -] vol 39 low 950 10\nlagoon_floor [x . . . . . . x . . x . . . . .] step 1/2 vol 58",
+          "span": 8,
+          "offset": 0,
+          "part": " depart for 2 bars"
+        },
+        {
+          "text": "tempo 92 seed 83\nlagoon_bow [D3+F3+A3 - - - Bb2+F3+A3 - - - G2+D3+F3 - - - A2+E3+G3 - - -] vol 30 env 420 300 76 790 room 38\nlagoon_koto [A3 . . E4 . . D4 . . A3 . C4 . . D4 .] step 1/2 vol 58 low 2200 22\nlagoon_keel [D2 - . . A2 . C3 . D3 - . A2 . .] step 1/2 vol 61\nlagoon_floor [x . . . . . . . . . x . . . . x] step 1/4 vol 58\nlagoon_salt [. . x . . x . x . . x . . . . .] step 1/4 vol 54 pan -21",
+          "span": 16,
+          "offset": 0,
+          "part": " motor for 4 bars"
+        },
+        {
+          "text": "tempo 92 seed 83\nlagoon_veil [D3+F3+A3+C4 - - - G2+D3+A3+C4 - - - Bb2+F3+A3+D4 - - - C3+E3+G3+D4 - - -] vol 34 room 36\nlagoon_drop [D4 . A4 . . D4 . .] step 1/2 vol 61 move pan -60 60 8 sine pick 0 0 12\nlagoon_keel [D2 . D3 . . A2 . C3 . .] step 1/2 vol 62 low 760 22\nlagoon_koto [D4 F4 . A4 . G4 . . E4 .] step 1/2 vol 57 every 2 reverse\nlagoon_floor [x . . . . . . . . . x . . . . x] step 1/4 vol 58\nlagoon_salt [. x . . . . x x . x . . . x . . . . . x] step 1/4 vol 54 move pan -45 45 10 sine\nlagoon_buoy [. . x . . . . x . . . . x . . x] step 1/4 vol 44 room 33",
+          "span": 24,
+          "offset": 0,
+          "part": " open_water for 6 bars"
+        },
+        {
+          "text": "tempo 92 seed 83\nlagoon_veil [D3+A3+E4 - - - F3+A3+C4 - - -] vol 42 room 39 move cutoff 510 2100 16 sine\nlagoon_moon [G3 . . . F3 . D3] vol 53 move pan 36 -36 14 sine\nlagoon_floor [x . . . . . . x . . x . . . . .] step 1/2 vol 58\nlagoon_swell [. . . . . . . x . . . . . . . . . . . . . . . . . . x . . . . .] step 1/4 vol 49 low 3300 13",
+          "span": 16,
+          "offset": 0,
+          "part": " arrival for 4 bars"
+        }
+      ]
+    }
+  ]
+}

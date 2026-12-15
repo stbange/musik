@@ -55,12 +55,17 @@ if(NOT TEST_ONLY AND NOT EMSCRIPTEN)
   install(TARGETS musik RUNTIME DESTINATION . COMPONENT studio)
   install(DIRECTORY docs/assets docs/scripts DESTINATION . COMPONENT studio)
   install(FILES LICENSE docs/credits.txt DESTINATION . COMPONENT studio)
-  foreach(dir assets scripts)
-    add_custom_command(TARGET musik POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/docs/${dir}" "$<TARGET_FILE_DIR:musik>/${dir}")
-  endforeach()
-  add_custom_command(TARGET musik POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/docs/credits.txt" "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" "$<TARGET_FILE_DIR:musik>")
+  # Sync loose files even when a pack update does not relink the executable.
+  file(GLOB_RECURSE studio_files CONFIGURE_DEPENDS docs/assets/* docs/scripts/*)
+  set(stamp "${CMAKE_CURRENT_BINARY_DIR}/studio-assets-$<CONFIG>.stamp")
+  add_custom_command(OUTPUT "${stamp}"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/docs/assets" "$<TARGET_FILE_DIR:musik>/assets"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/docs/scripts" "$<TARGET_FILE_DIR:musik>/scripts"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/docs/credits.txt" "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" "$<TARGET_FILE_DIR:musik>"
+    COMMAND ${CMAKE_COMMAND} -E touch "${stamp}"
+    DEPENDS ${studio_files} docs/credits.txt LICENSE VERBATIM)
+  add_custom_target(studio_assets DEPENDS "${stamp}")
+  add_dependencies(musik studio_assets)
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT TEST_ONLY)
   add_executable(check_host src/native.c src/stage.c)

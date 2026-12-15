@@ -1,2 +1,6 @@
 silk 57 0 22050
 opal 69 0 0
+lagoon_bow 57 0 22050
+lagoon_drop 60 0 0
+lagoon_shell 69 0 0
+lagoon_reeds 60 0 0

@@ -10,7 +10,7 @@ int main(void) {
     return 1;
   bankdata[fread(bankdata, 1, 63999, f)] = 0;
   fclose(f);
-  if (setup(bankdata, 48000) != 128)
+  if (setup(bankdata, 48000) != 140)
     return 2;
   const char *score =
       "tempo 137 seed 71\r\npattern drift = glass [A4 . E5] step 1/3 vol 0 to "

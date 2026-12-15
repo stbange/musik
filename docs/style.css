@@ -1165,6 +1165,10 @@ dialog:has(.library) {
 .lib-title {
   justify-content: space-between;
 }
+.lib-description {
+  margin: 4px 0;
+  font-size: 14px;
+}
 .lib-title h3 {
   margin: 0;
   color: #f8f4ff;
@@ -1290,10 +1294,9 @@ dialog:has(.library) {
   }
   .lib-filters {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #body .lib-filters input[type="search"] {
-    grid-column: span 2;
     width: 100%;
   }
   .lib-filters select {
@@ -1328,6 +1331,9 @@ dialog:has(.library) {
   #body .lib-detail pre {
     order: 1;
     margin: 5px 0;
+  }
+  .lib-description {
+    order: 1;
   }
   .lib-note {
     order: 2;
