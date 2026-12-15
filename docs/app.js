@@ -1,3 +1,4 @@
+const missionCount = 15;
 const $ = (id) => document.getElementById(id);
 const source = $("source"),
   grid = $("grid"),
@@ -50,6 +51,8 @@ let take = [],
   retrying = false,
   freePlay = false,
   trainingSince = 0,
+  sessionId = 1,
+  drill = 0,
   reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let projector,
   stagePort,
@@ -1671,6 +1674,8 @@ function status() {
       ? "■  Stop"
       : "▶  Play";
   $("launch").disabled = !running || !!error || loading;
+  $("cueFirst").disabled = $("launch").disabled;
+  $("example").textContent = running ? "View example" : "Hear example";
   $("cancel").hidden = !queued;
   $("status").textContent = !running
     ? "Stopped"
@@ -1697,7 +1702,11 @@ function hintTargets() {
     note?.el.classList.toggle("hinted", glass && level === 1);
     note?.token?.classList.toggle("hinted", glass && level === 1);
     r.more?.classList.toggle("hinted", glass && level === 2);
+    r.block
+      .querySelector(".name")
+      ?.classList.toggle("hinted", point && level >= 13);
   }
+  $("cueFirst").classList.toggle("hinted", hintDepth === 3);
   $("launch").classList.toggle(
     "hinted",
     !freePlay && hintDepth === 3 && level <= 9,
@@ -1707,7 +1716,7 @@ function showLesson() {
   document.querySelector(".lesson").hidden = freePlay;
   const stars = $("stars");
   stars.replaceChildren();
-  for (let n = 0; n < 12; n++)
+  for (let n = 0; n < missionCount; n++)
     if (progress & (1 << n)) {
       const lamp = append(stars, "img", "");
       lamp.src = "assets/lantern.svg";
@@ -1717,7 +1726,7 @@ function showLesson() {
       lamp.style.animationDelay = -n * 1.7 + "s";
     }
   $("level").textContent =
-    "MISSION " + String(level).padStart(2, "0") + " / 12";
+    "MISSION " + String(level).padStart(2, "0") + " / " + missionCount;
   const title = mission(level, 0, 0);
   const done = !retrying && mission(level, 2, progress);
   document.querySelector(".medal").textContent = done ? "✓" : "✦";
@@ -1730,6 +1739,9 @@ function showLesson() {
       ? "✓ Complete · " + (mission(level, 6, 0) || hint)
       : hint;
   $("next").hidden = $("retry").hidden = $("mission").disabled = failed;
+  $("example").hidden = failed || !mission(level, 7, 0);
+  $("cueFirst").hidden = failed || level < 13 || !!done;
+  if (done || freePlay) $("feedback").textContent = "";
   $("hint").hidden = failed || !!done;
   $("tip").hidden = failed || !!done || !hintDepth;
   $("hint").textContent = ["Hint", "Hint 2", "Hint 3", "Hide tip"][hintDepth];
@@ -1752,22 +1764,84 @@ function chooseLesson(n, retry = false) {
   freePlay = !n;
   if (n) level = n;
   trainingSince = id;
+  sessionId++;
+  drill = 0;
+  $("feedback").textContent = "";
   retrying = retry;
   hintDepth = 0;
   if (retry && level <= 9) edit(starter);
+  if (retry && level >= 13) {
+    const phrase = mission(level, 8, 0);
+    if (phrase && !read(phrase).error) edit(phrase);
+  }
   showLesson();
   save();
 }
+$("cueFirst").onclick = () => launch(score, true);
+$("example").onclick = () => {
+  const text = mission(level, 7, 0);
+  const data = read(text);
+  modal(mission(level, 0, 0) + " · Example");
+  append(body, "pre", text, "practiceExample");
+  if (data.error) {
+    append(body, "p", data.error, "bad");
+    return;
+  }
+  const note = append(
+    body,
+    "p",
+    canListen()
+      ? "Private preview · your draft stays unchanged."
+      : "Stop playback to listen privately.",
+  );
+  const hear = button(body, "Listen", () => {
+    if (audition) return silence();
+    hear.textContent = "Stop preview";
+    listen(
+      {
+        text,
+        rows: data.rows,
+        offset: 0,
+        previewBeats: level === 5 ? 13 : level === 15 ? 4 : 8,
+        repeatBar: level === 15,
+      },
+      (position, id) => {
+        if (level !== 15) return;
+        const message =
+          (id === 1 ? "First bar" : "Same seed again") +
+          " · beat " +
+          (1 + Math.min(3, Math.floor(position))) +
+          " of 4";
+        if (note.textContent !== message) note.textContent = message;
+      },
+      (err) => {
+        hear.textContent = "Listen";
+        if (err) note.textContent = err;
+        else if (level === 15)
+          note.textContent = "The same seed repeats the same pitch choices.";
+      },
+    );
+  });
+  const practice = mission(level, 8, 0);
+  if (practice && !read(practice).error)
+    button(body, "Use starter", () => {
+      silence();
+      chooseLesson(level, true);
+      dialog.close();
+    });
+  hear.disabled = !canListen();
+  if (!hear.disabled) hear.click();
+};
 $("hint").onclick = () => {
   hintDepth = (hintDepth + 1) % 4;
   showLesson();
 };
 $("retry").onclick = () => chooseLesson(level, true);
-$("next").onclick = () => chooseLesson((level % 12) + 1);
+$("next").onclick = () => chooseLesson((level % missionCount) + 1);
 $("hide").onclick = () => chooseLesson(0);
 $("mission").onclick = () => {
   modal("Missions");
-  for (let i = 1; i <= 12; i++)
+  for (let i = 1; i <= missionCount; i++)
     button(
       body,
       (progress & (1 << (i - 1)) ? "✓ " : "") + i + " · " + mission(i, 0, 0),
@@ -1841,7 +1915,7 @@ async function listen(info, position, done) {
     player.port.onmessage = ({ data }) => {
       if (request !== audition) return;
       if (data.ended) silence();
-      else position(data.local + data.fraction);
+      else position(data.local + data.fraction, data.id);
     };
     // A separate worklet owns this short audition. No transport IDs,
     // take receipts, mission events or Stage messages are generated.
@@ -1854,16 +1928,15 @@ async function listen(info, position, done) {
           ...info.rows.map((r) => Math.ceil(r.notes.length / r.division)),
         ),
       );
+    const clip = {
+      id: 1,
+      bytes: bytes(info.text),
+      reset: true,
+      offset: info.offset,
+      span,
+    };
     player.port.postMessage({
-      timeline: [
-        {
-          id: 1,
-          bytes: bytes(info.text),
-          reset: true,
-          offset: info.offset,
-          span,
-        },
-      ],
+      timeline: info.repeatBar ? [clip, { ...clip, id: 2 }] : [clip],
     });
     player.connect(ctx.destination);
   } catch {
@@ -1938,6 +2011,8 @@ async function start(sequence, session) {
 function stop(interrupted = false) {
   if (recording) endTake(interrupted);
   running = false;
+  drill = 0;
+  $("feedback").textContent = "";
   replay = false;
   queued = live = meter = lastSong = null;
   stagePos = 0;
@@ -1954,6 +2029,10 @@ function launch(text = score, reset = false) {
   if (!running || loading || read(text).error) return;
   const d = snapshot(text, reset);
   versions.get(d.id).performed = true;
+  if (!freePlay && level >= 13) {
+    d.goal = level;
+    d.sessionId = sessionId;
+  }
   queue(d, d.id);
 }
 function queue(data, first) {
@@ -2049,6 +2128,7 @@ function receive({ data: d }) {
   if (change) {
     const previous = live;
     live = versions.get(d.id);
+    $("feedback").textContent = "";
     replay = !!live.replay;
     if (live.session) lastSong = live.session.song;
     live.raised =
@@ -2076,8 +2156,32 @@ function receive({ data: d }) {
     } else status();
   }
   if (recording && !change && newBeat) recordBeat();
-  if (live.performed && live.id > trainingSince)
+  if (live.performed && live.id > trainingSince) {
     earn(live.raised ? d.evidence : d.evidence & ~1);
+    if (
+      !freePlay &&
+      level >= 13 &&
+      d.drill &&
+      (retrying || !(progress & (1 << (level - 1))))
+    ) {
+      if (d.drill === 6) earn(1 << (level - 1));
+      else if (
+        d.drill !== drill ||
+        change ||
+        (level === 15 && d.drill === 1 && newBeat)
+      ) {
+        $("feedback").textContent =
+          d.drill === 1
+            ? level === 15
+              ? "Listening · beat " + (d.local + 1) + " of 4"
+              : level === 14
+                ? "Listening for a moved note…"
+                : "Listening for a full sweep…"
+            : mission(level, 9, d.drill);
+      }
+      drill = d.drill;
+    }
+  }
   if (recording) notify("Recording · beat " + (d.beat + 1));
   sendStage();
 }
@@ -3096,7 +3200,12 @@ document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey) {
     if (e.key === "Enter") {
       e.preventDefault();
-      if (!e.repeat) $("launch").click();
+      if (!e.repeat)
+        $(
+          e.shiftKey && !freePlay && !$("cueFirst").hidden
+            ? "cueFirst"
+            : "launch",
+        ).click();
     }
     if (e.key.toLowerCase() === "z") {
       e.preventDefault();
@@ -3561,11 +3670,15 @@ async function boot() {
     sections = stored.sections || [];
     setlist = stored.setlist ?? [];
     level =
-      Number.isInteger(stored.level) && stored.level >= 1 && stored.level <= 12
+      Number.isInteger(stored.level) &&
+      stored.level >= 1 &&
+      stored.level <= missionCount
         ? stored.level
         : 1;
     freePlay = stored.freePlay === true;
-    progress = Number.isInteger(stored.progress) ? stored.progress & 4095 : 0;
+    progress = Number.isInteger(stored.progress)
+      ? stored.progress & ((1 << missionCount) - 1)
+      : 0;
   }
   showLesson();
   cues();

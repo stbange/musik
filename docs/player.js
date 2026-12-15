@@ -106,9 +106,18 @@ class Player extends AudioWorkletProcessor {
       this.start = beat;
     }
     this.schedule();
+    const cue = this.active.timeline[this.index];
+    const drill = cue.goal ? e.rehearse(cue.goal, cue.sessionId) : 0;
     const attacks = e.state(6);
-    if (changed || attacks || beat !== this.beat || ++this.count % 10 === 0) {
+    if (
+      changed ||
+      drill !== this.drill ||
+      attacks ||
+      beat !== this.beat ||
+      ++this.count % 10 === 0
+    ) {
       this.beat = beat;
+      this.drill = drill;
       this.port.postMessage({
         id,
         beat,
@@ -117,6 +126,7 @@ class Player extends AudioWorkletProcessor {
         tempo: e.state(5),
         events: e.state(4),
         attacks,
+        drill,
         triggers: e.state(7),
         slots: Array.from({ length: 12 }, (_, i) => e.state(8 + i)),
         pulse: e.pulse(),

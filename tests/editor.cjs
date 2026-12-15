@@ -32,7 +32,15 @@ function testContext(publicView = false) {
     cwrap: (name) =>
       name === "lesson"
         ? (n, i, flags) =>
-            i === 2 ? (flags & (1 << (n - 1)) ? "lit" : "") : "Lesson " + n
+            i === 7 || i === 8
+              ? n >= 13
+                ? "tempo 120 seed 29\nglass [C5 G5 C4 D4] step 1/2"
+                : ""
+              : i === 2
+                ? flags & (1 << (n - 1))
+                  ? "lit"
+                  : ""
+                : "Lesson " + n
         : (ptr) => {
             const pos = e.parse(ptr);
             return buffer.toString("utf8", pos, buffer.indexOf(0, pos));
@@ -238,6 +246,120 @@ async function checkDisplay() {
     "Private drafts, delayed publication, blackout and reconnect with uninterrupted stereo and capture passed",
   );
 }
+async function evolvingMissions() {
+  const t = testContext();
+  await ready(t);
+  const { get, run, tick, click, document } = t;
+  const hit = (name) => get(name).click();
+  const edit = (text) => run("edit(" + JSON.stringify(text) + ")");
+  const original = run("score");
+  const start = "tempo 120 seed 29\nglass [C5 G5 C4 D4] step 1/2";
+  const cue = () => {
+    hit("cueFirst");
+    tick(980);
+  };
+  hit("mission");
+  click("13 · Lesson 13");
+  assert(get("cueFirst").disabled);
+  assert.equal(run("score"), original);
+  hit("example");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert(tick(8).some((x) => x !== 0));
+  assert(run("audition && !running && !take.length && !progress"));
+  click("Stop preview");
+  click("Use starter");
+  assert.equal(run("score"), start);
+  hit("undo");
+  assert.equal(run("score"), original);
+  hit("retry");
+  assert.equal(run("score"), start);
+  hit("hint");
+  hit("hint");
+  assert(document.querySelector(".name.hinted"));
+  hit("hint");
+  assert(get("cueFirst").classList.contains("hinted"));
+  await run("start()");
+  tick();
+  hit("example");
+  assert(document.querySelector("#body button").disabled);
+  hit("dismiss");
+  cue();
+  assert.equal(run("drill"), 7);
+  edit(start + " move pan -50 50 4 triangle");
+  hit("cueFirst");
+  hit("cancel");
+  tick(1000);
+  assert.equal(run("progress"), 0);
+  hit("launch");
+  tick(200);
+  assert.equal(run("drill"), 5);
+  hit("cueFirst");
+  tick(370);
+  assert.equal(run("drill"), 1);
+  assert.equal(run("progress"), 0);
+  edit(start);
+  tick(610);
+  assert.equal(run("progress"), 4096);
+  assert.equal(run("score"), start);
+  hit("next");
+  edit(start + " every 2 rotate");
+  hit("cueFirst");
+  tick(220);
+  hit("hide");
+  tick(900);
+  assert.equal(run("progress"), 4096);
+  hit("mission");
+  click("14 · Lesson 14");
+  tick(800);
+  assert.equal(run("progress"), 4096);
+  cue();
+  assert.equal(run("progress"), 12288);
+  hit("next");
+  const phrase = start + " pick 0 0 7 12";
+  edit(phrase);
+  cue();
+  assert.equal(run("drill"), 2);
+  assert(!get("guide").textContent.includes("Complete"));
+  tick(1000);
+  assert.equal(run("drill"), 2);
+  edit(phrase.replace("29", "42"));
+  cue();
+  assert.equal(run("drill"), 3);
+  assert.equal(run("progress"), 12288);
+  hit("retry");
+  edit(phrase);
+  cue();
+  assert.equal(run("drill"), 2);
+  edit(phrase.replace("G5", "F5"));
+  cue();
+  assert.equal(run("drill"), 3);
+  edit(phrase);
+  cue();
+  assert.equal(run("progress"), 28672);
+  assert.equal(get("stars").childElementCount, 3);
+  const fresh = testContext();
+  fresh.localStorage.setItem("musik-1", t.localStorage.getItem("musik-1"));
+  await ready(fresh);
+  assert.equal(fresh.run("level"), 15);
+  assert.equal(fresh.run("progress"), 28672);
+  assert(fresh.get("guide").textContent.includes("Complete"));
+  fresh.get("example").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  fresh.tick(1);
+  assert(fresh.get("body").textContent.includes("First bar"));
+  fresh.tick(750);
+  assert(fresh.get("body").textContent.includes("Same seed again"));
+  fresh.tick(750);
+  assert(!fresh.run("audition || running || take.length"));
+  assert.equal(fresh.run("progress"), 28672);
+  hit("next");
+  assert.equal(run("level"), 1);
+  hit("play");
+  console.log(
+    "Cue from bar one, private reference, sweep, pass change, mismatched seed, retry and persistence passed",
+  );
+}
+
 async function solveMissions() {
   const t = testContext();
   await ready(t);
@@ -322,7 +444,7 @@ async function solveMissions() {
   assert(!run("running"));
   assert.equal(run("progress"), 4095);
   assert.equal(get("stars").querySelectorAll("img").length, 12);
-  console.log("All 12 host mission triggers and lantern rewards passed");
+  console.log("Original 12 host mission triggers and lantern rewards passed");
 }
 
 async function missionBoundaries() {
@@ -1790,6 +1912,7 @@ async function tests() {
   await browseSounds();
   await alternateMissions();
   await missionBoundaries();
+  await evolvingMissions();
   await solveMissions();
   const t = testContext();
   await ready(t);

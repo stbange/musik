@@ -479,6 +479,58 @@ async function test(browser, mobile) {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  // Hear a private reference, perform a sweep and compare two seeded bars.
+  await click("#mission");
+  await click('button:has-text("Open the sky")');
+  await click("#example");
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  assert.equal(await code.inputValue(), saved);
+  await click('button:text-is("Use starter")');
+  await page.waitForFunction(() => window.activePlayers.size === 0);
+  assert.match(await code.inputValue(), /haze .*wave saw$/);
+  await click(".row:first-child .name");
+  await click(".motionOpen");
+  await page
+    .getByRole("combobox", { name: "Curve", exact: true })
+    .selectOption("ease");
+  await page.getByLabel("Beats", { exact: true }).fill("4");
+  await click(".soundActions .primary");
+  await click("#play");
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await click("#cueFirst");
+  await page.waitForSelector('#feedback:has-text("sweep")');
+  await page.waitForSelector('#guide:text("Complete")');
+  await click("#next");
+  await click("#retry");
+  const exercise = await code.inputValue();
+  await code.fill(exercise + " every 2 reverse");
+  await click("#cueFirst");
+  await page.waitForSelector('#guide:text("Complete")');
+  await click("#next");
+  await click("#retry");
+  await click(".row:first-child .name");
+  await click(".motionOpen");
+  await click('button:text-is("Fifths")');
+  await click(".soundActions .primary");
+  await click("#cueFirst");
+  await page.waitForSelector('#feedback:has-text("First bar saved")');
+  assert(!(await page.locator("#guide").textContent()).includes("Complete"));
+  if (mobile) await click("#cueFirst");
+  else await page.keyboard.press("Control+Shift+Enter");
+  await page.waitForSelector('#guide:has-text("Both bars matched")');
+  await click("#play");
+  await code.fill(saved);
+  await page.reload();
+  await page.waitForSelector('#guide:has-text("Both bars matched")');
+  assert.equal(await code.inputValue(), saved);
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  console.log(
+    "Private target, sweep, transformed pass, seeded bar comparison and lantern persistence passed",
+  );
   await click("#files");
   page.once("dialog", (d) => d.accept());
   await page.getByText("Open Dusk & Bloom · 54 s").click();

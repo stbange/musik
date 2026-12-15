@@ -626,7 +626,7 @@ typedef struct {
   bool high;
   double cursor, stride;
   float p, q, r, step, gain, pan, envelope, decay, rise;
-  int age, hold, owner, release;
+  int age, hold, owner, release, revision, position;
   int fadeFrames;
   float target;
   int wave, attack, fall, tail;
@@ -641,6 +641,14 @@ static float echo[2][DELAY], out[BLOCK * 2];
 static Score next;
 static int version, queued, reset, offset, head, beat, local, sub, events;
 static int attacks, triggers, struck[TRACKS], slots[TRACKS], shifts[TRACKS];
+static int position[TRACKS], sounding;
+int heard_step(int row, int *slot, int *shift) {
+  if (row < 0 || row >= active.count || !(sounding & (1 << row)))
+    return -1;
+  *slot = struck[row];
+  *shift = shifts[row];
+  return position[row];
+}
 int attack_shift(int row) { return attack_slot(row) < 0 ? 0 : shifts[row]; }
 int attack_slot(int row) {
   return row >= 0 && row < TRACKS && (attacks & (1 << row)) ? struck[row] : -1;
@@ -715,7 +723,7 @@ static void reverb(float in, float *l, float *r) {
 
 void stop(void) {
   version = queued = beat = local = sub = head = events = 0;
-  attacks = triggers = 0;
+  attacks = triggers = sounding = 0;
   noise = 123;
   playing = false;
   valid = false;
@@ -781,12 +789,16 @@ int frames_left(void) {
 extern void trace_event(int frame, int note);
 static int trace_frame;
 #endif
-static void onset(Track *t, int slot, int index, int owner, int shift) {
-  Cell *c = &t->cells[slot];
-  Preset *a = &bank[t->preset];
+int gate_steps(const Track *t, int slot) {
   int duration = 1;
   while (slot + duration < t->length && t->cells[slot + duration].count < 0)
     duration++;
+  return duration;
+}
+static void onset(Track *t, int slot, int index, int owner, int shift) {
+  Cell *c = &t->cells[slot];
+  Preset *a = &bank[t->preset];
+  int duration = gate_steps(t, slot);
   int hold = (int)(duration * (60.0 * rate / active.tempo) / t->division * .94);
   Voice *v = voices;
   // Prefer free voices, then the outgoing song, before stealing a new note.
@@ -806,7 +818,9 @@ static void onset(Track *t, int slot, int index, int owner, int shift) {
                .gain = t->gain * .0028f * a->gain / sqrtf(c->count),
                .pan = .5f + .18f * sinf(1.7f * owner + slot * 2.7f),
                .envelope = a->attack == 0 ? 1.f : .0001f,
-               .owner = owner};
+               .owner = owner,
+               .revision = version,
+               .position = position[owner]};
   const Sound *fx = &t->sound;
   if (a->sample) {
     Sample *s = &samples[a->sample - 1];
@@ -884,7 +898,7 @@ static void tick(void) {
                    next.rows[v->owner].preset != active.rows[v->owner].preset))
         v->hold = 0;
     }
-    attacks = triggers = 0;
+    attacks = triggers = sounding = 0;
     active = next;
     version = queued;
     queued = 0;
@@ -912,9 +926,12 @@ static void tick(void) {
     uint32_t h = mix_bits(pos * 0x9e3779b9u + active.seed * 331u + i * 101u);
     if (h % 100 >= (unsigned)t->chance)
       continue;
-    int shift = shifts[i] = shift_at(t, pos, active.seed);
+    int shift = shift_at(t, pos, active.seed);
     if (t->cells[slot].count > 0) {
+      position[i] = pos;
+      shifts[i] = shift;
       struck[i] = slot;
+      sounding &= ~(1 << i);
       attacks |= 1 << i;
       triggers |= 1 << i;
     }
@@ -1083,7 +1100,7 @@ static float sound(Voice *v) {
 float *render(int n) {
   if (!between(n, 1, BLOCK))
     return NULL;
-  attacks = 0;
+  attacks = sounding = 0;
   int span = rate * 60;
   for (int f = 0; f < n; f++) {
     if (!playing && queued)
@@ -1110,6 +1127,10 @@ float *render(int n) {
       if (!v->a)
         continue;
       float x = sound(v);
+      // Ignore tails from earlier cues and earlier notes on this row.
+      if (v->revision == version && v->position == position[v->owner] &&
+          fabsf(x) > .00001f)
+        sounding |= 1 << v->owner;
       bool outgoing = v->release > 0;
       if (outgoing) {
         x *= (float)v->release / (rate / 40);

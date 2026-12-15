@@ -479,6 +479,104 @@ static void automation(void) {
   stop();
 }
 
+static int play_blocks(int goal, int session, int n) {
+  int result = 0;
+  while (n > 0) {
+    int k = n > 128 ? 128 : n;
+    frames(k);
+    result = rehearse(goal, session);
+    n -= k;
+  }
+  return result;
+}
+static int cue_bar(const char *text, int goal, int session, int frames) {
+  static int id = 20;
+  while (frames_left())
+    render(frames_left() > BLOCK ? BLOCK : frames_left());
+  CHECK(!*parse(text));
+  commit(++id, SECTION, 0);
+  return play_blocks(goal, session, frames);
+}
+static void practice_bars(void) {
+  stop();
+  CHECK(!rehearse(SWEEP, 1));
+  CHECK(!setup("", 8000));
+  CHECK(setup(load("docs/assets/voices.txt"), 8000) == 128);
+  for (int n = 1; n <= 15; n++) {
+    const char *target = lesson(n, 7, 0);
+    if (*target)
+      CHECK(!*parse(target));
+    if (n >= SWEEP)
+      CHECK(!*parse(lesson(n, 8, 0)));
+  }
+  // 80 BPM at 8 kHz gives 24,000 frames per bar.
+  CHECK(cue_bar(lesson(SWEEP, 7, 0), SWEEP, 2, 23999) == LISTENING);
+  CHECK(play_blocks(SWEEP, 2, 1) == PASSED);
+  CHECK(!rehearse(12, 2));
+  CHECK(cue_bar("tempo 240\nglass [C5] at 1.2 move pan -50 50 4 triangle",
+                SWEEP, 2, 10000) == PASSED);
+  CHECK(cue_bar("tempo 240\nglass [C5] move room 0 80 4 sine", SWEEP, 2,
+                8000) == PASSED);
+  CHECK(cue_bar("tempo 240\nglass [C5] move level 80 20 8 line", SWEEP, 2,
+                16000) == PASSED);
+  CHECK(cue_bar("tempo 240\nglass [C5] move level 20 20 4 ease", SWEEP, 2,
+                9000) == NEED_RULE);
+  CHECK(cue_bar("tempo 240\nglass [C5] move level 20 80 1 ease", SWEEP, 2,
+                9000) == NEED_RULE);
+  CHECK(cue_bar("tempo 240\nglass [C5] mute move level 20 80 4 ease\nhaze [A3]",
+                SWEEP, 2, 8000) == NEED_RULE);
+  CHECK(cue_bar("tempo 240\nglass [C5] chance 0 move room 30 95 4 line", SWEEP,
+                2, 8000) == NEED_RULE);
+  CHECK(
+      cue_bar("tempo 240\nglass [C5] at 1.1 env 0 1 0 1 move room 10 80 4 line",
+              SWEEP, 2, 8000) == MISSED_SWEEP);
+  CHECK(cue_bar(lesson(TURN, 7, 0), TURN, 3, 12000) == LISTENING);
+  CHECK(play_blocks(TURN, 3, 128) == PASSED);
+  CHECK(cue_bar("tempo 240\nreed [D4 - . E4] every 2 rotate", TURN, 3, 13000) ==
+        PASSED);
+  CHECK(cue_bar("tempo 240\nreed [D4 - . E4] every 2 skip", TURN, 3, 18000) ==
+        NEED_RULE);
+  CHECK(cue_bar("tempo 240\nglass [D4 -] every 2 reverse", TURN, 3, 12000) ==
+        LISTENING);
+  CHECK(cue_bar("tempo 240\nglass [D4 C5] every 1 reverse", TURN, 3, 12000) ==
+        NEED_RULE);
+  CHECK(
+      cue_bar("tempo 240\nglass [D4 C5] move level 0 0 4 sine every 2 reverse",
+              TURN, 3, 16000) == LISTENING);
+  const char *pattern = "tempo 240 seed 29\nglass [D4+A4 E4] pick 0 0 7 12";
+  CHECK(cue_bar(pattern, REPEAT_BAR, 4, 7999) == LISTENING);
+  CHECK(play_blocks(REPEAT_BAR, 4, 1) == SAVED_BAR);
+  CHECK(play_blocks(REPEAT_BAR, 4, 10000) == SAVED_BAR);
+  CHECK(cue_bar("tempo 240 seed 42\nglass [D4+A4 E4] pick 0 0 7 12", REPEAT_BAR,
+                4, 8000) == DIFFERENT_BAR);
+  CHECK(cue_bar("tempo 240 seed 29\nglass [D4+G4 E4] pick 0 0 7 12", REPEAT_BAR,
+                4, 8000) == DIFFERENT_BAR);
+  CHECK(cue_bar("tempo 240 seed 29\nglass [D4+A4 E4] step 1/2 pick 0 0 7 12",
+                REPEAT_BAR, 4, 8000) == DIFFERENT_BAR);
+  CHECK(cue_bar("tempo 240 seed 29\nharp [D4+A4 E4] pick 0 0 7 12", REPEAT_BAR,
+                4, 8000) == DIFFERENT_BAR);
+  CHECK(cue_bar(pattern, REPEAT_BAR, 4, 8000) == PASSED);
+  CHECK(
+      cue_bar("tempo 240 seed 29\nglass [C5 D5] pick 0 0 7 12\nhaze [D3 - . .]",
+              REPEAT_BAR, 40, 8000) == SAVED_BAR);
+  CHECK(
+      cue_bar("tempo 240 seed 29\nglass [C5 D5] pick 0 0 7 12\nhaze [D3 . . .]",
+              REPEAT_BAR, 40, 8000) == DIFFERENT_BAR);
+  CHECK(cue_bar("tempo 240 seed 29\nglass [C5 D5] pick 0 0 7 12\nhaze [D3 - - "
+                "- . . . .] step 1/2",
+                REPEAT_BAR, 40, 8000) == PASSED);
+  CHECK(cue_bar(pattern, REPEAT_BAR, 5, 8000) == SAVED_BAR);
+  CHECK(cue_bar("tempo 240 seed 29\nglass [D4 E4] pick 7 7", REPEAT_BAR, 5,
+                8000) == NEED_VARIATION);
+  CHECK(cue_bar("tempo 240 seed 29\nglass [D4 E4] at 3.1 pick 0 7", REPEAT_BAR,
+                5, 8000) == NEED_VARIATION);
+  commit(200, REVISION, 0);
+  CHECK(play_blocks(REPEAT_BAR, 5, 128) == NEED_RESTART);
+  CHECK(cue_bar(lesson(REPEAT_BAR, 7, 0), REPEAT_BAR, 6, 24000) == SAVED_BAR);
+  CHECK(cue_bar(lesson(REPEAT_BAR, 7, 0), REPEAT_BAR, 6, 24000) == PASSED);
+  stop();
+}
+
 int main(void) {
   CHECK(!*lesson(1, 1, 1));
   CHECK(!lessons(NULL));
@@ -495,13 +593,13 @@ int main(void) {
   CHECK(lessons("function mission() return nil end"));
   CHECK(!*lesson(1, 1, 0));
   CHECK(lessons(load("docs/scripts/mission.lua")));
-  for (int i = 1; i <= 12; i++) {
+  for (int i = 1; i <= 15; i++) {
     CHECK(*lesson(i, 0, 0) && *lesson(i, 1, 0));
     for (int j = 3; j <= 6; j++)
       CHECK(*lesson(i, j, 0));
     CHECK(!*lesson(i, 2, 0) && !strcmp(lesson(i, 2, 1 << (i - 1)), "lit"));
   }
-  CHECK(!*lesson(13, 0, 0));
+  CHECK(!*lesson(16, 0, 0));
   CHECK(!setup("bad", 48000) && !setup("", 0));
   CHECK(!setup("x 0 1 1 1 0 0 1 0\nx 0 1 1 1 0 0 1 0", 48000));
   CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
@@ -509,6 +607,7 @@ int main(void) {
   test_sound();
   test_samples();
   automation();
+  practice_bars();
   CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
   song_changes();
   const char *bad[] = {"",

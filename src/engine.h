@@ -74,7 +74,24 @@ API int state(int key);
 API double phase(void);
 API double pulse(void);
 API char *input(void);
+int gate_steps(const Track *t, int slot);
 int attack_slot(int row);
 int attack_shift(int row);
 API int meeting_ticks(void);
 API int evidence(void);
+
+// Latest note of the active revision producing signal in this block.
+int heard_step(int row, int *slot, int *shift);
+enum { SWEEP = 13, TURN, REPEAT_BAR };
+enum {
+  WAITING,
+  LISTENING,
+  SAVED_BAR,
+  DIFFERENT_BAR,
+  NEED_VARIATION,
+  NEED_RESTART,
+  PASSED,
+  NEED_RULE,
+  MISSED_SWEEP
+};
+API int rehearse(int goal, int session);

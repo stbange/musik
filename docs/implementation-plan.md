@@ -135,6 +135,8 @@ A short mission is a rehearsal inside the working studio. The performer can list
 | 11 · Soundcheck | Prepare a set and recover from a display interruption | The main mix continues and the audience view reconnects safely |
 | 12 · Night watch | Play a short set, save the take and reopen it | A captured transition can be moved and replayed |
 
+The published tutorial keeps the original twelve mission IDs stable for saved lanterns. The glide and seeded replay challenges in this design are available as 13 · Open the sky and 15 · Same stars. Mission 14 · Turn the tide introduces conditional transformations between them. See [Rehearse evolving phrases](../README.md#rehearse-evolving-phrases) for the controls and completion criteria.
+
 All goals use musical state and heard events where possible. Accept equivalent scores. Keep a player's previous version when retrying, persist progress locally and hide prompts on stage. Observe five musicians who can code in each learning trial. Aim for four to launch a deliberate edit within a minute and independently change the alignment within three minutes.
 
 ### Performance mode

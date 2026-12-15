@@ -59,7 +59,50 @@ local missions = {
   "Open Timeline. A short take makes a good rehearsal.",
   "Check the order and number of beats in each section.",
   "Press Replay and let the transport stop by itself.",
-  "The set reached its last beat. The observatory is yours."}
+  "The set reached its last beat. The observatory is yours."},
+ {"Open the sky", "Sweep a control over 4+ beats. Play, then cue bar 1.",
+  "Hear the start and end of the sweep on the same layer.",
+  "Open a layer's Automation. Try Cutoff, Pan, Level or Room.",
+  "Add move cutoff 240 3200 4 ease. Cue bar 1 and wait four beats.",
+  "The sound travelled across the bar. Try a slower return."},
+ {"Turn the tide", "Play a loop, then change its order on every second pass.",
+  "Listen for the first note to arrive in a different place.",
+  "In Automation set Transform to Reverse and Every N passes to 2.",
+  "Add every 2 reverse to a melody. Cue bar 1 and hear pass two.",
+  "You turned the phrase around without rewriting the notes."},
+ {"Same stars", "Cue bar 1 twice with the same seed and pitch choices.",
+  "Let four beats finish each time. Listen for two different shifts.",
+  "Open Automation. Try Fifths with the score seed set to 29.",
+  "Add pick 0 0 7 12. Cue bar 1, wait for the reference, then cue again.",
+  "Both bars matched. Change the seed for a new performance."}
+}
+-- Scores are data. The hosts parse them just like a user's private draft.
+local pad = "tempo 80\nhaze [D3+A3 - - -] vol 55 wave saw"
+local melody = "tempo 80 seed 29\nglass [A4 C5 E5 D5] step 1/2 vol 60"
+local examples = {
+ [1]="tempo 80\nhaze [D3 - - -]\nglass [A4 . E5]",
+ [2]="tempo 80\nhaze [D3 - - -]\nglass [A4 . E5 .]",
+ [5]="tempo 80\nhaze [D3 - - -]\nglass [A4 . D5]",
+ [6]="tempo 80\nglass [A4 . E5] vol 50",
+ [7]="tempo 80 seed 29\nglass [A4 E5] chance 65",
+ [8]="tempo 80\nhaze [D3+A3 - - -]",
+ [9]=melody,
+ [13]=pad .. " move cutoff 240 3200 4 ease",
+ [14]=melody .. " every 2 reverse",
+ [15]=melody .. " pick 0 0 7 12"
+}
+local starters = {[13]=pad, [14]=melody, [15]=melody}
+local feedback = {
+ [2]="First bar saved. Cue bar 1 again with the same seed.",
+ [3]="Different bar. Restore the first phrase and seed, or retry.",
+ [4]="Try another seed. Sound two different shifts in four beats.",
+ [5]="The phrase was already in progress. Cue bar 1 to restart.",
+ [8]="Keep the layer sounding through the sweep. Try a held chord."
+}
+local missing = {
+ [13]="Add a 4+ beat move with different endpoints on a live layer.",
+ [14]="Try every 2 reverse on a melody with at least two notes.",
+ [15]="Add pitch choices to a live layer. Try pick 0 0 7 12."
 }
 function mission(n, event, flags)
  local m = missions[n]
@@ -67,6 +110,10 @@ function mission(n, event, flags)
  if event == 0 then return m[1] end
  if event == 1 then return m[2] end
  if event >= 3 and event <= 6 then return m[event] end
+ if event == 7 then return examples[n] or "" end
+ if event == 8 then return starters[n] or "" end
+ if event == 9 and flags == 7 then return missing[n] or "" end
+ if event == 9 then return feedback[flags] or "" end
  if event == 2 and (flags & (1 << (n-1))) ~= 0 then return "lit" end
  return ""
 end

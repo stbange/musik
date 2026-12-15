@@ -24,7 +24,8 @@ static const char *error;
 static int level = 1, hint, progress;
 static bool retry;
 // Written under the SDL stream lock. Only the UI thread runs Lua.
-static int observed, training_since, edited_queue, raised;
+static int observed, training_since, edited_queue, raised, session_id = 1,
+                                                           drill;
 
 static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
                         int total_bytes) {
@@ -36,6 +37,11 @@ static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
     SDL_PutAudioStreamData(s, render(k), k * 8);
     int id = state(0);
     if (id > training_since) {
+      if (level >= SWEEP) {
+        drill = rehearse(level, session_id);
+        if (drill == PASSED)
+          observed |= 1 << (level - 1);
+      }
       observed |= evidence() & (id == raised ? ~0 : ~1);
       if (id == edited_queue)
         observed |= 4;
@@ -186,16 +192,18 @@ static void captions(int w, int h, int id, int beat, double pos, int triggers) {
   set_panel(panel, scale);
 }
 
-static void launch(void) {
+static void launch(bool restart) {
   if (*error)
     return;
   SDL_LockAudioStream(stream);
   Display *pending = &displays[displays[0].id == state(0)];
   bool starting = !running;
-  commit(++revision, starting, 0);
-  if (!running)
+  commit(++revision, starting || restart, 0);
+  if (!running) {
     training_since = revision;
-  else {
+    session_id++;
+    drill = 0;
+  } else {
     for (int i = 0; i < active.count; i++) {
       Track *r = &active.rows[i];
       if (retry ||
@@ -281,14 +289,24 @@ static int boundary(int i, int dir) {
   return i < 0 ? 0 : i > n ? n : i;
 }
 static void practice(int number, bool restart) {
+  SDL_LockAudioStream(stream);
   level = number;
+  session_id++;
+  drill = 0;
   hint = 0;
   retry = restart;
-  SDL_LockAudioStream(stream);
   observed = 0;
   training_since = revision;
   SDL_UnlockAudioStream(stream);
-  if (restart) {
+  if (restart && level >= SWEEP) {
+    const char *phrase = lesson(level, 8, 0);
+    if (*phrase && strcmp(text, phrase)) {
+      if (!*parse(phrase))
+        replace(0, (int)strlen(text), phrase);
+      else
+        error = parse(text);
+    }
+  } else if (restart) {
     char *first = load_asset("assets/start.musik", false);
     if (first) {
       if (strcmp(text, first))
@@ -305,7 +323,7 @@ static void key(SDL_KeyboardEvent ev) {
     hint = (hint + 1) % 4;
     break;
   case SDLK_F3:
-    practice((level + 1) % 10, false);
+    practice(level == 9 ? SWEEP : level == REPEAT_BAR ? 0 : level + 1, false);
     break;
   case SDLK_F4:
     if (level)
@@ -336,11 +354,11 @@ static void key(SDL_KeyboardEvent ev) {
     if (running)
       halt();
     else
-      launch();
+      launch(false);
     break;
   case SDLK_RETURN:
     if (ctrl)
-      launch();
+      launch((ev.mod & SDL_KMOD_SHIFT) != 0);
     else
       replace(cursor, cursor, "\n");
     break;
@@ -582,8 +600,12 @@ static void drawdesk(int beat, double local, int id, int queued) {
     label(344, 39, 0x77edda,
           black ? "F6 Restore   F7 Motion   F8 Code"
                 : "F6 Blackout  F7 Motion   F8 Code");
-  label(15, 65, 0xa7adc8,
-        "SOURCE   |   Click to position caret   Ctrl+Z undo   Ctrl+S save");
+  label(
+      15, 65, 0xa7adc8,
+      level >= SWEEP
+          ? "Ctrl+Shift+Enter cues bar 1    Ctrl+Z undo    F4 load practice "
+            "score"
+          : "SOURCE   |   Click to position caret   Ctrl+Z undo   Ctrl+S save");
   int x = 15, y = 85, lines = 0;
   for (int i = 0; i < cursor; i++)
     if (text[i] == '\n')
@@ -672,6 +694,7 @@ static void drawdesk(int beat, double local, int id, int queued) {
       hint = 0;
     }
     observed = 0;
+    int feedback = drill;
     SDL_UnlockAudioStream(stream);
     bool done = !retry && *lesson(level, 2, progress);
     SDL_snprintf(buf, sizeof buf,
@@ -683,8 +706,9 @@ static void drawdesk(int beat, double local, int id, int queued) {
                     : lesson(level,
                              hint   ? hint + 2
                              : done ? 6
-                                    : 1,
-                             0));
+                             : feedback >= SAVED_BAR && feedback != PASSED ? 9
+                                                                           : 1,
+                             feedback));
   } else
     label(15, 376, 0xc7b3ff, status[0] ? status : "Free play    F3 Missions");
   SDL_RenderPresent(renderer);
@@ -810,7 +834,7 @@ int main(int argc, char **argv) {
   bool quit = false;
   Uint64 start = SDL_GetTicks();
   if (test) {
-    launch();
+    launch(false);
     visible = true;
   }
   int events = 0;

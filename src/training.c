@@ -63,3 +63,142 @@ int evidence(void) {
   }
   return flags;
 }
+
+// Index by musical tick so different cell grids can express the same bar.
+// Compare musical events directly. No audio buffers or draft text are retained.
+typedef struct {
+  int seed, tempo;
+  struct {
+    unsigned short duration;
+    unsigned char preset, count, notes[4];
+  } events[TRACKS][48];
+} Bar;
+static Bar first, current;
+static int attempt, revision, result, finish, previous[TRACKS],
+    firstShift[TRACKS];
+static bool varied, began[TRACKS], peak[TRACKS][LANES], end[TRACKS][LANES];
+
+static bool sweep_complete(int row, bool heard, double beat) {
+  Track *r = &active.rows[row];
+  double t = beat - (r->at < 0 ? 0 : r->at);
+  if (t < 0)
+    return false;
+  if (heard && t < 1)
+    began[row] = true;
+  if (!began[row])
+    return false;
+  for (int j = 0; j < LANES; j++) {
+    Lane *m = &r->lanes[j];
+    if (m->beats < 4 || m->from == m->to)
+      continue;
+    if (heard && t >= m->beats * .5 - .5 && t < m->beats * .5 + .5)
+      peak[row][j] = true;
+    if (heard && t >= m->beats - 1 && t < m->beats)
+      end[row][j] = true;
+    bool loop = m->shape == SINE || m->shape == TRIANGLE;
+    if (t >= m->beats && end[row][j] && (!loop || peak[row][j]))
+      return true;
+  }
+  return false;
+}
+static void remember(int i, int pos, int slot, int shift) {
+  Track *t = &active.rows[i];
+  int tick = (t->at < 0 ? 0 : t->at) * 12 + pos * 12 / t->division;
+  if (tick >= 48)
+    return;
+  if (t->choices > 1) {
+    if (firstShift[i] == 100)
+      firstShift[i] = shift;
+    else if (firstShift[i] != shift)
+      varied = true;
+  }
+  Cell *c = &t->cells[slot];
+  current.events[i][tick].preset = t->preset;
+  current.events[i][tick].duration = gate_steps(t, slot) * 12 / t->division;
+  current.events[i][tick].count = c->count;
+  for (int j = 0; j < c->count; j++)
+    current.events[i][tick].notes[j] = c->note[j] + t->transpose + shift;
+}
+
+static int begin(int goal) {
+  if (state(3) > 0 && goal != TURN)
+    return NEED_RESTART;
+  finish = 0;
+  for (int i = 0; i < active.count; i++) {
+    Track *t = &active.rows[i];
+    if (t->sound.mute || !t->chance)
+      continue;
+    if (goal == TURN && t->every >= 2 && t->transform != SKIP)
+      return LISTENING;
+    if (goal == REPEAT_BAR && t->choices > 1)
+      return LISTENING;
+    if (goal == SWEEP)
+      for (int j = 0; j < LANES; j++) {
+        Lane *m = &t->lanes[j];
+        int last = (t->at < 0 ? 0 : t->at) + m->beats;
+        if (m->beats >= 4 && m->from != m->to && last > finish)
+          finish = last;
+      }
+  }
+  return finish ? LISTENING : NEED_RULE;
+}
+
+// Called after each rendered block of a deliberate cue. Selecting a mission
+// or retrying changes the session, while a second cue keeps the reference.
+int rehearse(int goal, int session) {
+  if (goal < SWEEP || goal > REPEAT_BAR || !state(0))
+    return WAITING;
+  if (session != attempt || state(0) != revision) {
+    if (session != attempt)
+      first.seed = 0;
+    attempt = session;
+    revision = state(0);
+    result = begin(goal);
+    memset(began, 0, sizeof began);
+    memset(peak, 0, sizeof peak);
+    memset(end, 0, sizeof end);
+    for (int i = 0; i < TRACKS; i++) {
+      previous[i] = -1;
+      firstShift[i] = 100;
+    }
+    memset(&current, 0, sizeof current);
+    current.seed = active.seed;
+    current.tempo = active.tempo;
+    varied = false;
+  }
+  if (result != LISTENING)
+    return result;
+  double beat = state(3) + phase();
+  for (int i = 0; i < active.count; i++) {
+    int slot, shift;
+    int pos = heard_step(i, &slot, &shift);
+    if (goal == SWEEP && sweep_complete(i, pos >= 0, beat))
+      return result = PASSED;
+    if (pos < 0 || previous[i] == pos)
+      continue;
+    previous[i] = pos;
+    Track *t = &active.rows[i];
+    if (goal == TURN && t->every >= 2) {
+      int pass = pos / t->length + 1;
+      if (pass % t->every)
+        began[i] = true;
+      else if (began[i] && slot != pos % t->length)
+        return result = PASSED;
+    }
+    if (goal == REPEAT_BAR)
+      remember(i, pos, slot, shift);
+  }
+  if (goal == SWEEP && beat >= finish)
+    return result = MISSED_SWEEP;
+  if (goal == REPEAT_BAR && beat >= 4) {
+    if (!varied)
+      return result = NEED_VARIATION;
+    if (first.seed)
+      return result = memcmp(&current, &first, sizeof first) == 0
+                          ? PASSED
+                          : DIFFERENT_BAR;
+    first = current;
+    result = SAVED_BAR;
+  }
+  return result;
+}

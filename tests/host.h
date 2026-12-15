@@ -56,7 +56,7 @@ static bool host_checks(void) {
   press(SDLK_F1, false);
   REQUIRE(hint == 1);
   drawdesk(0, 0, 0, 0);
-  for (int i = 0; i < 9; i++)
+  for (int i = 0; i < 12; i++)
     press(SDLK_F3, false);
   REQUIRE(!level && !hint);
   drawdesk(0, 0, 0, 0);
@@ -238,6 +238,37 @@ static bool host_checks(void) {
   drawdesk(0, 0, revision, 0);
   REQUIRE(!*error && strstr(text, "at 2.1 move pan -75 75 8 line"));
   adjust_motion(40, 215, 1);
+  // New missions follow the original nine without remapping saved flags.
+  practice(9, false);
+  press(SDLK_F3, false);
+  REQUIRE(level == SWEEP);
+  press(SDLK_F4, false);
+  REQUIRE(strstr(text, "wave saw") && !*error);
+  press(SDLK_Z, true);
+  REQUIRE(strstr(text, "move pan"));
+  press(SDLK_F3, false);
+  press(SDLK_F3, false);
+  REQUIRE(level == REPEAT_BAR);
+  press(SDLK_F4, false);
+  REQUIRE(strstr(text, "seed 29") && !*error);
+  replace(strlen(text), strlen(text), " pick 0 0 7 12");
+  drawdesk(0, 0, revision, 0);
+  press(SDLK_F5, false);
+  SDL_LockAudioStream(stream);
+  mix(NULL, stream, 128 * 8, 0);
+  for (int round = 0; round < 2; round++) {
+    key((SDL_KeyboardEvent){.key = SDLK_RETURN,
+                            .mod = SDL_KMOD_CTRL | SDL_KMOD_SHIFT});
+    for (int k = 0; k < 90; k++)
+      mix(NULL, stream, BLOCK * 8, 0);
+    REQUIRE(drill == (round ? PASSED : SAVED_BAR));
+    drawdesk(state(2), state(3), revision, 0);
+    REQUIRE(!!(progress & (1 << 14)) == round);
+  }
+  SDL_UnlockAudioStream(stream);
+  press(SDLK_F5, false);
+  press(SDLK_F3, false);
+  REQUIRE(!level);
   replace(0, strlen(text), initial);
   REQUIRE(!*error);
   return true;

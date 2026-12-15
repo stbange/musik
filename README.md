@@ -128,8 +128,25 @@ The counter in the sky tracks the first two repeating phrases. The filled tile f
 | 5 · Countercurrent | Bring back four against three or try four against six. Start both loops with notes. Wait for them to meet every twelve beats. |
 | 6–9 · Closer through Slipstream | Launch a quieter layer, seeded chance, a chord and a double-speed phrase. Listen for each change. |
 | 10–12 · Take two through Night watch | Record two sections, open Stage, then replay a take all the way through. |
+| 13–15 · Open the sky through Same stars | Perform a sweep, transform a later pass and repeat a seeded bar. |
 
-Only the selected mission earns a lantern. **Retry** resets the private draft to the starter in missions 1–9. Undo restores your draft until you leave the page. Missions 10–12 keep your arrangement. **Free play** hides the prompts and pauses scoring. **Missions** reopens any lesson. The browser remembers this choice and earned lanterns locally. Switching missions leaves playback alone.
+Only the selected mission earns a lantern. **Retry** resets the private draft to the starter in missions 1–9 and 13–15. Undo restores your draft until you leave the page. Missions 10–12 keep your arrangement. **Free play** hides the prompts and pauses scoring. **Missions** reopens any lesson. The browser remembers this choice and earned lanterns locally. Switching missions leaves playback alone.
+
+### Rehearse evolving phrases
+
+Open **Missions → 13 · Open the sky**. While stopped, press **Hear example**. It plays through the main output, so check the volume first. The example uses its own audio player and leaves the draft, take, stage and lanterns alone. During playback, **View example** shows the score silently. Missions 1–2, 5–9 and 13–15 include examples.
+
+1. Choose **Use starter** to put the practice phrase in your private draft. Undo restores the previous draft. Press **Play**.
+2. Click the instrument name, open **Automation**, make the change below and press **Apply**. Editing Source works too.
+3. Press **Cue bar 1** or Ctrl/⌘ + Shift + Enter while the mission is active. The draft starts at its first beat on the next beat. **Launch** still keeps your current position. Both are real live changes and will appear in a recording.
+
+| Mission | Try this in the starter | What earns a lantern |
+| --- | --- | --- |
+| 13 · Open the sky | On Haze, choose Cutoff, Ease and 4 beats. | Finish a sweep of at least four beats with different endpoints. Keep the layer sounding near both ends. Sine and triangle loops also need sound near the turning point. Pan, room and level work too. |
+| 14 · Turn the tide | Set Glass to Reverse every 2 passes. | Hear a note on an ordinary pass, then hear a note move to a different step on a later pass. Rotate and Shuffle also work. Skip makes the pass silent. |
+| 15 · Same stars | Choose Fifths with seed 29. Cue bar 1, wait for **First bar saved**, then cue it again while still playing. | Two different pitch shifts must sound on one layer within four beats. The second bar must match the first bar's seed, tempo, layers, instruments, note starts, pitches and holds. |
+
+Try changing the seed between cues in **Same stars**. A mismatch keeps the original reference so you can restore the seed and try again. Stopping, leaving the lesson or choosing **Retry** clears that comparison. Completed lanterns stay saved. The comparison uses musical events, so the same hold written on a finer grid still counts. Mix and effect settings can differ.
 
 ## Place a sound in musical time
 
@@ -269,7 +286,7 @@ Run `node tests/performance.cjs --hour` for one simulated hour using three score
 - `docs/assets/library.json` holds editable phrases and scenes. A phrase entry looks like `["Melody", "Dawn Sundial", "glass [E5 . A4 . D5 .] step 1/2 vol 70"]`. A Scene includes the tempo and all its rows. Keep category and title pairs unique and stable because local favorites use those pairs.
 - `docs/assets/collections.json` supplies pack version 1, shared attribution, collection styles and voice examples. The collection is the title’s first word. For voices, the prefix before the underscore identifies it, with unprefixed voices in Dawn. The reference minor tonic uses pitch class 2 for D. Keep new material in the pack scale for key fitting. Styles are browsing suggestions. Most patterns are generated variations. Individual listening review and separate packs remain open.
 - `node tests/catalog.cjs` checks the inventory, parses the scores in the shipped C audio module and checks for a signal from every item. The editor tests compare the live stereo mix to a separate uninterrupted render during visual preview, then verify capture and Stage at Launch.
-- `docs/scripts/mission.lua` contains the twelve prompts and completion checks. The host supplies achievement flags. The audio engine reports note attacks after placement, gain and chance checks. `src/training.c` checks pitch, chords and phrase alignment on the rendered version. Edit and reload. The two shader files in `docs/assets` control the stage. Project imports contain data only.
+- `docs/scripts/mission.lua` contains the fifteen prompts and completion checks. The host supplies achievement flags. The audio engine reports note attacks after placement, gain and chance checks. `src/training.c` checks pitch, chords and phrase alignment on the rendered version. Edit and reload. The two shader files in `docs/assets` control the stage. Project imports contain data only.
 
 ### Change a mission
 
@@ -285,7 +302,7 @@ function mission(n, event, flags)
 end
 ```
 
-API version 1 passes a mission number from 1 to 12, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Events 3, 4 and 5 request successive hints. Event 6 requests the success message. Bit zero corresponds to mission one. The browser saves progress locally. Desktop tracks it for the current session. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
+API version 1 passes a mission number from 1 to 15, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Events 3, 4 and 5 request successive hints. Event 6 requests the success message. Events 7 and 8 request optional example and starter scores. Event 9 requests practice feedback and uses the third argument for the rehearsal result code from `src/engine.h`. Bit zero corresponds to mission one. The browser saves progress locally. Desktop tracks it for the current session. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
 
 ### Add a sampled voice
 
@@ -312,7 +329,7 @@ The native build currently supports editing plain loop scores, playback, keyboar
 
 On an extended desktop, press **F2** to show or hide the OpenGL audience window. Use **F6** for blackout and restore, **F7** for reduced motion and **F8** to hide or show live code. The stage window accepts only those four keys.
 
-Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions, fades and sound modifiers in Source on desktop. Try opening `assets/harbor.musik` for an example with effects. Open `assets/tides.musik` for automation. Click a layer name to edit curves, pass transforms, pitch presets and the score seed. Click to advance a control, right-click to go back and click **< Grid** to return. Use Source for precise values and custom pitch lists. The draggable curve, pass preview, isolated audition, graphical naming and volume fade controls are available in the browser. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, set list, persistent progress and missions 10–12 are available in the browser.
+Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions, fades and sound modifiers in Source on desktop. Try opening `assets/harbor.musik` for an example with effects. Open `assets/tides.musik` for automation. Click a layer name to edit curves, pass transforms, pitch presets and the score seed. Click to advance a control, right-click to go back and click **< Grid** to return. Use Source for precise values and custom pitch lists. The draggable curve, pass preview, isolated audition, graphical naming and volume fade controls are available in the browser. Use F1 for hints, F3 to cycle through missions 1–9, 13–15 and free play, and F4 to retry with the starter. During playback use Ctrl/⌘ + Shift + Enter to cue your draft from bar one. Ctrl/⌘ + Z restores the last draft. The library, timeline, set list, persistent progress and missions 10–12 are available in the browser.
 
 Download a platform artifact from [Verify Musik](https://github.com/stbange/musik/actions/workflows/verify.yml) when available. Extract the entire folder and run `musik` or `musik.exe`. On Linux and macOS use `chmod +x musik` if extraction lost the executable permission. Desktop builds are unsigned.
 

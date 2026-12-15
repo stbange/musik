@@ -24,8 +24,8 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
   - [Night Harbour](../../../README.md#shape-a-sound) demonstrates the controls. `tests/test.c` measures envelope levels, filter response, isolated delay taps, room decay and song boundaries. `tests/catalog.cjs` reports offline WebAssembly render times and peaks for the example and a 12-layer stress score. Live device profiling remains in the first-loop checklist.
 - [x] 2.4 Add slow parameter ramps and reproducible seeded changes in both editors. Verify ramp endpoints and equal event lists across save, load and replay.
   - [Tidal Lights](../../../README.md#evolve-a-loop-while-you-play) demonstrates automation and pass rules. The browser and SDL editors change the same source. Frame tests check held voices, curve values and seeks. The browser test records a seed change, reopens the project and compares attacks, source cells and stereo output across 4,700 worklet blocks.
-- [ ] 2.5 Author missions 2–7 in Lua. Run each with two solutions, a missed cue, retry and an exit to free play. Verify [performance training](specs/performance-training/spec.md) and document the controls.
-  - The preview covers these cases for its current missions in `tests/editor.cjs`. See [Practice a live change](../../../README.md#practice-a-live-change). The full curriculum still needs target playback, a parameter glide and a seed replay comparison.
+- [x] 2.5 Author missions 2–7 in Lua. Run each with two solutions, a missed cue, retry and an exit to free play. Verify [performance training](specs/performance-training/spec.md) and document the controls.
+  - The original missions 2–7 have alternate solutions, missed cues, retry and free-play tests in `tests/editor.cjs`. [Missions 13–15](../../../README.md#rehearse-evolving-phrases) add the planned glide and seeded bar comparison without reassigning earlier lanterns. The browser has ten playable examples. C tests exercise cue timing, real voice signal and matched bars. Browser and native checks cover the new controls.
 - [ ] 2.6 Complete the ambient pack and measure production effort. Validate the first 16 instruments, 64 rhythms, 32 melodies, eight chord sequences and three songs with automated renders, listening review and credits.
 
 ## 3. D · Song structure and recording
@@ -58,7 +58,7 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 ## 5. F · Release readiness
 
 - [ ] 5.1 Complete the eight-pack library. Verify distinct inventory counts, hashes, pitch ranges, timing, credit entries and listening review against the [library targets](specs/music-library/spec.md).
-- [ ] 5.2 Replay all twelve missions using keyboard and touch, check high contrast and reduced motion and rerun the five-player learning trial. Fix any blocked path and record the results.
+- [ ] 5.2 Replay all fifteen missions using keyboard and touch, check high contrast and reduced motion and rerun the five-player learning trial. Fix any blocked path and record the results.
 - [ ] 5.3 Run strict OpenSpec validation, per-language unit coverage gates, sanitizers, fuzz corpus and cross-platform system tests. Retain reports at the release revision, including a failure check below 95% unit line coverage.
 - [ ] 5.4 Check all desktop bundles and the production web artifact for loose files, MIT and CC BY 4.0 notices, third-party terms and the cold-load budget. Verify clean launch, recovery and a set on each platform.
 - [ ] 5.5 Deploy the tested build to Pages through the existing main-only workflow. Verify the live URL, audience preview, touch Launch and README link. Exercise rollback before announcing readiness.
