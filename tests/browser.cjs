@@ -439,6 +439,63 @@ async function test(browser, mobile) {
   console.log(
     "Offline set, unavailable song, tempo changes, recording and persistence passed",
   );
+  // Interrupt a replacement take with a private, unfinished revision.
+  await click("#takes");
+  const priorOrder = await order.inputValue();
+  await click("#dismiss");
+  const working = "tempo 120\nhaze [D3 - - -]\nglass [A4 . D5]";
+  const revision = working.replace("D5", "E5");
+  const unfinished = revision + "\nbell [";
+  await code.fill(working);
+  await click("#record");
+  await click('button:text("Replace take")');
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await page.waitForFunction(
+    () => JSON.parse(localStorage.getItem("musik-1")).capture?.[0].span >= 4,
+  );
+  await code.fill(revision);
+  await click("#launch");
+  await page.waitForFunction(
+    () => JSON.parse(localStorage.getItem("musik-1")).capture?.length === 2,
+  );
+  await page.evaluate(() => {
+    window.savedSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "musik-1")
+        throw new DOMException("Full", "QuotaExceededError");
+      return window.savedSetItem.call(this, key, value);
+    };
+  });
+  await code.fill(unfinished);
+  await page.waitForSelector("#message.bad");
+  await page.waitForSelector("#storageWarning");
+  await page.waitForFunction(() => window.signalLevel() > 0.001);
+  assert.equal(await page.evaluate(() => window.activePlayers.size), 1);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = window.savedSetItem;
+  });
+  // The next checkpoint succeeds without a tap. Leave the bar in place
+  // until dismissed so a song cue never takes the retry button's place.
+  await page.waitForSelector('#retrySave:text("Dismiss")');
+  assert(await page.locator("#storageWarning.saved").isVisible());
+  await click("#retrySave");
+  await page.waitForSelector("#storageWarning", { state: "hidden" });
+  await page.reload();
+  await page.waitForSelector("#recovery");
+  assert.equal(await code.inputValue(), unfinished);
+  assert.equal(await page.evaluate(() => window.activePlayers.size), 0);
+  await click("#files");
+  await click('button:text("Restore valid draft")');
+  assert.equal(await code.inputValue(), revision);
+  await click("#reviewTake");
+  await click('button:text("Open recovered take")');
+  assert.equal(await page.locator(".clip").count(), 2);
+  await click('button:text("Undo order")');
+  assert.equal(await order.inputValue(), priorOrder);
+  await click("#dismiss");
+  console.log(
+    "Storage retry, silent recovery, draft restore and timeline undo passed",
+  );
   if (!mobile) {
     await page.route("**/scripts/mission.lua", (route) =>
       route.fulfill({ body: "function mission() while true do end end" }),

@@ -642,7 +642,7 @@ async function browseSounds() {
   const publicFrames = [];
   connectStage(t, publicFrames);
   get("record").click();
-  const captured = run("JSON.stringify(take)");
+  const captured = JSON.parse(run("JSON.stringify(take)"));
   await show();
   click("Melody");
   assert(sel(".lib-listen").disabled);
@@ -652,7 +652,10 @@ async function browseSounds() {
   hit(".lib-layer");
   for (let i = 0; i < 700; i++)
     assert.deepEqual(tick(1, true), control.tick(1, true));
-  assert.equal(run("JSON.stringify(take)"), captured);
+  // The same live phrase continues for three beats while browsing.
+  assert.deepEqual(JSON.parse(run("JSON.stringify(take)")), [
+    { ...captured[0], span: 3 },
+  ]);
   assert(
     publicFrames.length > 1 &&
       publicFrames.every((frame) => !frame.text.includes("vol 70")),
@@ -898,7 +901,237 @@ async function setListTests() {
   );
 }
 
+async function recoveryTests() {
+  const turn = () => new Promise((resolve) => setImmediate(resolve));
+  const key = "musik-1";
+  const boot = async (raw) => {
+    const t = testContext();
+    if (raw != null) t.localStorage.setItem(key, raw);
+    await ready(t);
+    return t;
+  };
+  const old = JSON.parse(file("assets/dusk.musik.json"));
+  const baseline = JSON.stringify(old);
+  const t = await boot(baseline);
+  const { run, window, tick, get, click, localStorage } = t;
+  const raw = () => localStorage.getItem(key);
+  const saved = () => JSON.parse(raw());
+  const draft = "tempo 80\r\nglass [A4 . D5]\r\n# café · 東京\r\n";
+  const invalid = draft + "bell [";
+  const edit = (text) => run("edit(" + JSON.stringify(text) + ")");
+  const frames = [];
+  connectStage(t, frames);
+  assert.equal(raw(), baseline);
+  get("hide").click();
+  edit(draft);
+  get("record").click();
+  click("Replace take");
+  await turn();
+  tick(855);
+  assert.deepEqual(saved().take, old.take);
+  assert.deepEqual(saved().capture, [
+    { text: draft, beat: 0, offset: 0, span: 4 },
+  ]);
+  const revised = draft.replace("D5", "E5");
+  edit(revised);
+  get("launch").click();
+  edit(invalid);
+  assert.equal(saved().capture.length, 1);
+  tick(300);
+  assert.equal(saved().capture.length, 2);
+  assert.equal(saved().capture[1].offset, 4);
+  assert.equal(saved().score, invalid);
+  assert.equal(saved().lastValid, revised);
+  tick(300);
+  assert.equal(saved().capture[1].span, 1);
+  window.dispatchEvent(new window.Event("pagehide"));
+  assert.equal(saved().capture[1].span, 2);
+  tick(300);
+  t.document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.equal(saved().capture[1].span, 3);
+  const checkpoint = raw();
+  const storage = Object.getPrototypeOf(localStorage);
+  const put = storage.setItem;
+  storage.setItem = () => {
+    throw Error("quota");
+  };
+  const player = run("node");
+  tick(1240);
+  assert.equal(raw(), checkpoint);
+  assert(!get("storageWarning").hidden);
+  assert.match(get("info").textContent, /Recording/);
+  assert(run("recording && running && meter.beat>=10"));
+  assert.equal(run("node"), player);
+  assert(frames.at(-1).text.includes("E5"));
+  assert(!JSON.stringify(frames).includes("Autosave"));
+  const download = async (ctx) => {
+    let capture;
+    const create = ctx.document.createElement.bind(ctx.document);
+    ctx.document.createElement = (tag) => {
+      const element = create(tag);
+      if (tag === "a")
+        element.click = () => {
+          capture = fetch(element.href).then((r) => r.text());
+        };
+      return element;
+    };
+    return () => capture;
+  };
+  const exported = await download(t);
+  get("rescue").click();
+  const copy = JSON.parse(await exported());
+  assert.equal(copy.score, invalid);
+  assert.equal(copy.take[1].span, run("meter.beat-3"));
+  assert(!("progress" in copy));
+  get("files").click();
+  click("Export previous timeline");
+  assert.deepEqual(JSON.parse(await exported()).take, old.take);
+  get("dismiss").click();
+  get("retrySave").click();
+  assert(!get("storageWarning").hidden);
+  storage.setItem = put;
+  get("retrySave").click();
+  assert(get("storageWarning").hidden);
+  assert.deepEqual(saved().capture, copy.take);
+  assert.deepEqual(saved().take, old.take);
+  storage.setItem = () => {
+    throw Error("full again");
+  };
+  edit(invalid + "a");
+  assert.equal(get("retrySave").textContent, "Retry save");
+  storage.setItem = put;
+  edit(invalid);
+  assert(!get("storageWarning").hidden);
+  assert.equal(get("retrySave").textContent, "Dismiss");
+  get("retrySave").click();
+  assert(get("storageWarning").hidden);
+  get("record").click();
+  assert.deepEqual(saved().take, copy.take);
+  assert(!saved().capture);
+  run("stop()");
+
+  const reopened = await boot(checkpoint);
+  const recovered = JSON.parse(checkpoint).capture;
+  const fileText = await download(reopened);
+  assert(reopened.run("!running && !recording && !node"));
+  assert.equal(reopened.run("score"), invalid);
+  assert(!reopened.get("recovery").hidden);
+  assert.match(reopened.get("recoveryText").textContent, /7 beats/);
+  reopened.get("files").click();
+  reopened.click("Restore valid draft");
+  assert.equal(reopened.run("score"), revised);
+  reopened.get("undo").click();
+  assert.equal(reopened.run("score"), invalid);
+  reopened.get("record").click();
+  assert(!reopened.run("recording"));
+  reopened.click("Export current project");
+  assert.deepEqual(JSON.parse(await fileText()).take, old.take);
+  reopened.click("Export recovered take");
+  assert.deepEqual(JSON.parse(await fileText()).take, recovered);
+  reopened.click("Open recovered take");
+  assert(reopened.get("recovery").hidden);
+  assert.equal(
+    reopened.run("Order.code(take)"),
+    "song p1 for 4 beats, p2 from 5 for 3 beats",
+  );
+  reopened.click("Undo order");
+  assert.deepEqual(JSON.parse(reopened.run("JSON.stringify(take)")), old.take);
+  assert(!JSON.parse(reopened.localStorage.getItem(key)).capture);
+  const discard = await boot(checkpoint);
+  discard.get("reviewTake").click();
+  discard.run("confirm=()=>false");
+  discard.click("Discard interrupted take");
+  assert(discard.run("!!recovered"));
+  discard.run("confirm=()=>true");
+  discard.click("Discard interrupted take");
+  assert(!discard.run("recovered"));
+  assert.deepEqual(
+    JSON.parse(discard.localStorage.getItem(key)).take,
+    old.take,
+  );
+
+  const failed = await boot(baseline);
+  failed.run("AudioContext.prototype.resume=async()=>{throw Error('failed')}");
+  failed.get("record").click();
+  failed.click("Replace take");
+  await turn();
+  assert(!failed.run("recording || running"));
+  assert.deepEqual(JSON.parse(failed.localStorage.getItem(key)).take, old.take);
+  const fault = await boot(baseline);
+  fault.get("record").click();
+  fault.click("Replace take");
+  await turn();
+  fault.tick(300);
+  fault.run("node.onprocessorerror()");
+  assert(fault.run("!recording && !running && recovered.length === 1"));
+  assert(!fault.get("recovery").hidden);
+  const snapshot = JSON.parse(fault.localStorage.getItem(key));
+  assert.deepEqual(snapshot.take, old.take);
+  assert.equal(snapshot.capture[0].text, old.score);
+  const pasted = await boot(baseline);
+  const oversized = "[A4]".repeat(4097);
+  pasted.run("edit(" + JSON.stringify(oversized) + ")");
+  assert.equal(pasted.get("paint").childElementCount, 0);
+  const resume = await boot(pasted.localStorage.getItem(key));
+  assert.equal(resume.run("score"), oversized);
+  assert.equal(resume.run("lastValid"), old.score);
+  assert.throws(() =>
+    resume.run("loadProject({format:1,score,sections:[],take:[]})"),
+  );
+  resume.run('edit("glass [D4] # text\\u2028more")');
+  assert(resume.get("paint").textContent.includes("more"));
+  // Newer or incomplete stores must survive unchanged and be downloadable.
+  const future = JSON.stringify(
+    { ...old, format: 9, unknown: "keep" },
+    null,
+    4,
+  );
+  const locked = await boot(future);
+  assert(locked.run("saveBlocked"));
+  assert.equal(locked.localStorage.getItem(key), future);
+  const original = await download(locked);
+  locked.get("files").click();
+  locked.click("Download original save");
+  assert.equal(await original(), future);
+  const broken = await boot(JSON.stringify({ ...old, capture: [{ span: 0 }] }));
+  assert(broken.run("saveBlocked"));
+  const competing = await boot(baseline);
+  competing.localStorage.setItem(key, future);
+  competing.run("edit(starter)");
+  assert(competing.run("saveBlocked"));
+  assert.equal(competing.localStorage.getItem(key), future);
+  const denied = testContext();
+  denied.run("localStorage={getItem(){throw Error('blocked')}}");
+  await ready(denied);
+  assert(!denied.get("storageWarning").hidden);
+  assert(denied.get("retrySave").hidden);
+  // A pending replacement must not append an extra beat at the clip limit.
+  const full = await boot();
+  await full.run("start()");
+  full.tick();
+  full.get("record").click();
+  full.run(
+    "take=Array.from({length:2048},(_,i)=>({...take[0],beat:i}));meter.beat=2048;recordBlock()",
+  );
+  assert(
+    full.run(
+      "running && !recording && take.length===2048 && take.at(-1).span===1",
+    ),
+  );
+  assert.match(full.get("info").textContent, /Maximum take/);
+  assert(full.tick().some((x) => x !== 0));
+  full.run(
+    "recording=true;previousTake=[];take.at(-1).span=100000;recordBeat()",
+  );
+  assert(full.run("running && !recording"));
+  assert.match(full.get("info").textContent, /Maximum clip/);
+  console.log(
+    "Interrupted take, draft recovery, failed starts, quota, export, conflicting saves and capture limits passed",
+  );
+}
+
 async function tests() {
+  await recoveryTests();
   await setListTests();
   await checkDisplay();
   await browseSounds();

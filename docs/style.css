@@ -1502,3 +1502,31 @@ dialog:has(.library) {
     width: 100%;
   }
 }
+
+.recoveryBar {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid #375655;
+  border-radius: 12px;
+  background: #16212b;
+  color: var(--mint);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#storageWarning:not(.saved) {
+  color: #ffcf90;
+  border-color: #765446;
+  background: #261e24;
+}
+.recoveryBar span {
+  flex: 1 1 230px;
+}
+.recoveryBar button {
+  border-color: currentColor;
+  font-size: 14px;
+}
+#retrySave {
+  min-width: 108px;
+}

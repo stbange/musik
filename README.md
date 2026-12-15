@@ -114,6 +114,17 @@ Bar 9 brings in a high bell. Listen for it again at bar 15. To make a variation,
 
 Use a name already on the timeline and write `from 8 for 5 beats` to hear five beats starting at the eighth beat of that phrase. Choose **Apply order** to update the blocks. Closing discards uncommitted order text. Changing the timeline leaves the current sound alone. **Replay** starts the order from the beginning. Save up to 256 passes per block and 2,048 expanded clips per take, subject to browser storage. The library, sections, timeline, take source and display all run in your browser.
 
+## Recover a browser session
+
+While recording, Musik keeps your previous timeline and a separate copy of the new take in this browser. It updates the copy when a section starts, every four beats of the current section and when the tab goes into the background. Only beats reported by the audio engine count. A sudden interruption can lose changes since the last successful save.
+
+- **After a reload**, playback stays stopped. Choose **Review take**. You can export both versions, discard the interrupted take or open it in Timeline. **Undo order** brings back the previous timeline in the same session.
+- **Before ending a replacement take**, use **Project → Export previous timeline** to keep both versions. Ending the take or stopping playback commits the new timeline.
+- **If your draft has a syntax error**, Musik keeps the unfinished text. **Project → Restore valid draft** returns to the last version that parsed successfully, when available. Undo brings back the unfinished text.
+- **If autosave fails**, keep the tab open and choose **Export project**. During recording this includes the new take through the latest reported beat. Free up storage and choose **Retry save**. If a checkpoint succeeds first, choose **Dismiss** to close the confirmation. If another tab changed the project, export your edits before reloading. If the saved format is unreadable, use **Project → Download original save** to keep a copy.
+
+Use the same browser, address and port to resume. Export important work before clearing site data or leaving a private window.
+
 ## Try it locally
 
 The tested web build and loose assets are in this repository. [Download main](https://github.com/stbange/musik/archive/refs/heads/main.zip), extract it, then run this from its root and open [localhost](http://localhost:3000/).

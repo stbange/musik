@@ -60,6 +60,12 @@ Record SHALL track acknowledged launches, musical positions, versioned content, 
 - **THEN** the next session offers the recovered take through that checkpoint without overwriting an earlier save
 - **AND** a failure to persist any subsequent event was visible to the performer
 
+#### Scenario: Review an interrupted replacement
+- **GIVEN** the performer has a finished timeline and records a replacement with a long looping phrase
+- **WHEN** the browser closes after several beats without a new launch
+- **THEN** the studio reopens silently with the finished timeline intact and offers a separate recording through the latest successful checkpoint
+- **AND** the performer can export either version and undo opening the recovered take
+
 ### Requirement: Move a timeline block
 The timeline SHALL support moving, shortening, repeating and splitting sections while maintaining a lossless source representation. Timeline edits during playback SHALL remain private until launched.
 

@@ -56,3 +56,8 @@ A saved project SHALL retain exact source, take history, timing, instrument vers
 - **WHEN** an autosave or take checkpoint exceeds storage quota
 - **THEN** the last successful save survives, the performer sees a warning and can export the current work
 - **AND** playback and the audience output continue
+
+#### Scenario: A checkpoint succeeds while the performer reaches for Retry
+- **GIVEN** a recording continues with a storage warning above the song cues
+- **WHEN** space becomes available and a checkpoint succeeds before the performer taps Retry
+- **THEN** a confirmation stays in place until dismissed and the tap does not launch a song

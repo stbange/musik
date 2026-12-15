@@ -6,6 +6,7 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 
 - [ ] 1.1 Define versioned project and pack documents and document the migration path. Round-trip the original standalone scores and preserve unknown newer versions without overwriting them.
 - [ ] 1.2 Implement atomic desktop saves, IndexedDB transactions and portable file transfer. Inject quota errors, permission denial and interruption. Verify the last good revision and current draft can be recovered.
+  - The browser keeps the unfinished draft and last valid source together in local storage. Tests cover quota errors, permission denial, a competing tab, an unknown version, export and retry. IndexedDB and desktop recovery remain open.
 - [ ] 1.3 Add dependency checks, path and expansion limits and a missing-pack report. Exercise [project recovery](specs/music-library/spec.md) across desktop and web, including a hostile archive.
 - [ ] 1.4 Build a metadata-only catalog with filters, favorites and relative asset fetches. Find a three-beat ambient counterline and verify startup requests exclude other packs.
   - The browser fetches collection metadata and the score catalogue on first open. Automated desktop and touch checks cover lazy loading, three-beat results, key fitting and favorites after reload. Separate on-demand score packs remain open.
@@ -32,6 +33,7 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 - [ ] 3.4 Journal acknowledged starts, revisions, seed state, tempo, offsets and end positions. Replay the [20-beat take](specs/arrangement-capture/spec.md) and compare event positions, pitches and parameters.
 - [ ] 3.5 Add timeline move, trim, repeat and split gestures plus keyboard and touch equivalents. Compare resulting source, timeline and replay after reopening on another target.
 - [ ] 3.6 Force storage exhaustion, receipt saturation and termination during capture. Verify recovery through the last complete checkpoint and uninterrupted playback after a persistence fault.
+  - Browser checkpoints preserve both the previous timeline and acknowledged beats of the new take. Automated checks cover interruption, failed audio startup, clip limits and continuous audio during quota errors. Receipt queue saturation and native recovery still need testing.
 - [ ] 3.7 Author missions 8–10, record an example take and document how to edit it. Run automated alternate solutions and a two-pack beta with license and audition checks.
 
 ## 4. E · Full sets and audience output

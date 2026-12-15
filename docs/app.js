@@ -116,26 +116,139 @@ function cue(i) {
   if (running) launch(score, true);
   else start();
 }
-let saveBlocked = false;
+// Commit the last finished timeline and any in-progress recording in the
+// same storage write. A failed setItem leaves both previous values intact.
+let saveBlocked = false,
+  savedRaw = null,
+  previousTake,
+  recovered,
+  lastValid;
+function project(clips = take) {
+  return { format: 1, score, sections, take: clips, setlist };
+}
+function saveWarning(message, blocked = false) {
+  saveBlocked = blocked;
+  $("storageWarning").hidden = false;
+  $("storageWarning").classList.remove("saved");
+  if ($("storageText").textContent !== message)
+    $("storageText").textContent = message;
+  $("retrySave").hidden = blocked;
+  $("retrySave").textContent = "Retry save";
+}
 function save() {
-  if (saveBlocked) return;
+  if (!parse || saveBlocked) return false;
   try {
-    localStorage.setItem(
-      "musik-1",
-      JSON.stringify({
-        score,
-        take,
-        sections,
-        setlist,
-        progress,
-        level,
-        freePlay,
-      }),
-    );
+    if (localStorage.getItem("musik-1") !== savedRaw) {
+      saveWarning(
+        "Another tab changed the project. Export this copy before reloading.",
+        true,
+      );
+      return false;
+    }
+    const capture = recording ? take : recovered;
+    const raw = JSON.stringify({
+      ...project(recording ? previousTake : take),
+      ...(capture?.length ? { capture } : {}),
+      ...(error && lastValid ? { lastValid } : {}),
+      progress,
+      level,
+      freePlay,
+    });
+    if (raw !== savedRaw) {
+      localStorage.setItem("musik-1", raw);
+      savedRaw = raw;
+    }
+    // Don't move a live song cue under a finger reaching for Retry.
+    const bar = $("storageWarning");
+    if (!bar.hidden && !bar.classList.contains("saved")) {
+      bar.classList.add("saved");
+      $("storageText").textContent =
+        "Autosave resumed. The latest changes are saved in this browser.";
+      $("retrySave").textContent = "Dismiss";
+    }
+    return true;
   } catch {
-    $("info").textContent = "Storage full · export project";
+    saveWarning(
+      "Autosave failed. Export your work or free up browser storage and retry.",
+    );
+    return false;
   }
 }
+function exportFile(raw, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportProject() {
+  exportFile(
+    JSON.stringify(
+      project(recording && !take.length ? previousTake : take),
+      null,
+      2,
+    ),
+    "night.musik.json",
+  );
+}
+$("retrySave").onclick = () => {
+  if (save()) $("storageWarning").hidden = true;
+};
+$("rescue").onclick = exportProject;
+
+function recoveryNotice() {
+  $("recovery").hidden = !recovered;
+  if (recovered) {
+    const beats = recovered.reduce((sum, t) => sum + t.span, 0);
+    $("recoveryText").textContent =
+      "Interrupted recording · " +
+      beats +
+      (beats === 1 ? " beat" : " beats") +
+      " recovered";
+  }
+}
+function reviewTake() {
+  modal("Interrupted recording");
+  append(
+    body,
+    "p",
+    $("recoveryText").textContent +
+      ". Your previous timeline is still available. You can export both before choosing.",
+  );
+  append(body, "pre", Order.code(Order.materialize(recovered)));
+  button(body, "Open recovered take", () => {
+    const clips = recovered;
+    recovered = null;
+    recoveryNotice();
+    orderEdit(clips);
+  });
+  button(body, "Export recovered take", () =>
+    exportFile(
+      JSON.stringify(project(recovered), null, 2),
+      "recovered.musik.json",
+    ),
+  );
+  button(body, "Export current project", exportProject);
+  button(body, "Discard interrupted take", () => {
+    if (
+      !confirm(
+        "Discard the interrupted recording and keep the current timeline?",
+      )
+    )
+      return;
+    recovered = null;
+    recoveryNotice();
+    save();
+    dialog.close();
+  });
+  append(
+    body,
+    "p",
+    "Opening the recovered take replaces the timeline. Undo order restores the previous one in this session.",
+  );
+}
+$("reviewTake").onclick = reviewTake;
+
 function read(raw, showPitches = false) {
   if (raw.includes("\0") || bytes(raw).length > 16385)
     return { error: "Use up to 16 KiB of plain text" };
@@ -181,10 +294,18 @@ function read(raw, showPitches = false) {
 function paint() {
   const dest = $("paint");
   dest.replaceChildren();
+  // A large paste can exceed the score limit. Keep it editable without
+  // creating a span for every token in an unplayable draft.
+  if (source.value.length > 16384) {
+    dest.textContent = source.value;
+    $("numbers").textContent = "";
+    source.onscroll();
+    return;
+  }
   let r = 0;
   const lines = source.value.split("\n");
   lines.forEach((s, i) => {
-    const parts = s.match(/^(\s*)([a-z0-9_]+)?(.*)$/);
+    const parts = s.match(/^(\s*)([a-z0-9_]+)?(.*)$/s);
     const key = parts[2] || "";
     append(dest, "span", parts[1]);
     const color = colors[r % colors.length];
@@ -225,7 +346,7 @@ source.onscroll = () => {
   $("paint").scrollLeft = source.scrollLeft;
 };
 let current;
-function edit(raw, remember = true) {
+function edit(raw, remember = true, persist = true) {
   if (remember && raw !== score) {
     history.push(score);
     if (history.length > 100) history.shift();
@@ -236,7 +357,10 @@ function edit(raw, remember = true) {
   current = read(raw);
   error = current.error || "";
   rows = current.rows || [];
-  if (!error) $("tempo").value = current.tempo;
+  if (!error) {
+    lastValid = score;
+    $("tempo").value = current.tempo;
+  }
   $("message").textContent =
     error || "✓  Ready   ·   " + rows.length + " layers";
   $("message").classList.toggle("bad", !!error);
@@ -246,7 +370,7 @@ function edit(raw, remember = true) {
   build();
   hintTargets();
   status();
-  save();
+  if (persist) save();
 }
 function patch(start, end, s) {
   const v = score.slice(0, start) + s + score.slice(end);
@@ -885,7 +1009,7 @@ async function start(sequence, session) {
     versions.clear();
     node = await audioNode();
     node.onprocessorerror = () => {
-      stop();
+      stop(true);
       $("message").textContent = "Audio stopped. Press Play to retry.";
     };
     node.port.onmessage = receive;
@@ -903,8 +1027,8 @@ async function start(sequence, session) {
   loading = false;
   status();
 }
-function stop() {
-  if (recording) endTake();
+function stop(interrupted = false) {
+  if (recording) endTake(interrupted);
   running = false;
   replay = false;
   queued = live = meter = lastSong = null;
@@ -951,15 +1075,43 @@ function recordBlock() {
   });
   save();
 }
-function endTake() {
-  recording = false;
+// Track only beats acknowledged by the worklet. Long loops need a checkpoint
+// too, even if no other section is launched before the tab closes.
+function recordBeat() {
   const last = take.at(-1);
-  if (last && meter) last.span = meter.beat - last.beat + 1;
-  if (take.length > 1) earn(512);
-  notify("Take saved · " + take.length + " sections");
+  if (!last) return;
+  if (last.span === 100000) {
+    endTake();
+    notify("Maximum clip length · export your project");
+    return;
+  }
+  last.span = meter.beat - last.beat + 1;
+  if (last.span % 4 === 0) save();
+}
+function endTake(interrupted = false) {
+  recording = false;
+  if (interrupted && take.length) {
+    recovered = take;
+    take = previousTake;
+    recoveryNotice();
+    notify("Recording interrupted · review the take");
+  } else if (!take.length) {
+    take = previousTake;
+    notify("No beats captured · timeline unchanged");
+  } else {
+    pastOrders = futureOrders = [];
+    if (take.length > 1) earn(512);
+    notify(
+      "Take complete · " +
+        take.length +
+        (take.length === 1 ? " section" : " sections"),
+    );
+  }
+  previousTake = null;
   save();
   status();
 }
+
 function receive({ data: d }) {
   if (!running || !versions.has(d.id)) return;
   if (d.target != null) {
@@ -983,6 +1135,7 @@ function receive({ data: d }) {
     stop();
     return;
   }
+  const newBeat = meter?.beat !== d.beat;
   const change = d.id !== live?.id;
   meter = d;
   if (change) {
@@ -1014,6 +1167,7 @@ function receive({ data: d }) {
       edit(live.text);
     } else status();
   }
+  if (recording && !change && newBeat) recordBeat();
   if (live.performed && live.id > trainingSince)
     earn(live.raised ? d.evidence : d.evidence & ~1);
   if (recording) notify("Recording · beat " + (d.beat + 1));
@@ -1029,6 +1183,8 @@ $("cancel").onclick = () => {
   }
 };
 $("record").onclick = () => {
+  if (recovered) return reviewTake();
+  if (loading) return;
   if (recording) {
     endTake();
     timeline();
@@ -1040,7 +1196,7 @@ $("record").onclick = () => {
   }
   const begin = () => {
     dialog.close();
-    pastOrders = futureOrders = [];
+    previousTake = take;
     take = [];
     recording = true;
     if (!running) start();
@@ -1052,7 +1208,7 @@ $("record").onclick = () => {
     append(
       body,
       "p",
-      "This replaces your current take. Save a project first to keep it.",
+      "Your previous timeline stays available during recording. Use Project → Export previous timeline before finishing the new take to keep both.",
     );
     button(body, "Replace take", begin);
   } else if (running || !error) begin();
@@ -1775,16 +1931,11 @@ function showSets() {
 }
 $("sets").onclick = showSets;
 
-function validProject(obj) {
+function validTake(clips) {
   if (
-    !obj ||
-    typeof obj.score !== "string" ||
-    obj.score.length > 16384 ||
-    (obj.setlist !== undefined && !SetList.valid(obj.setlist)) ||
-    !Array.isArray(obj.sections) ||
-    !Array.isArray(obj.take) ||
-    obj.sections.some((s) => typeof s !== "string" || read(s).error) ||
-    obj.take.some(
+    !Array.isArray(clips) ||
+    clips.length > 2048 ||
+    clips.some(
       (t) =>
         !t ||
         !Number.isInteger(t.span) ||
@@ -1799,14 +1950,32 @@ function validProject(obj) {
   )
     return false;
   try {
-    Order.expand(Order.materialize(obj.take));
+    Order.expand(Order.materialize(clips));
+    return true;
   } catch {
     return false;
   }
-  return true;
+}
+function validProject(obj) {
+  return (
+    !!obj &&
+    (obj.format === undefined || obj.format === 1) &&
+    typeof obj.score === "string" &&
+    (obj.setlist === undefined || SetList.valid(obj.setlist)) &&
+    Array.isArray(obj.sections) &&
+    obj.sections.every((s) => typeof s === "string" && !read(s).error) &&
+    validTake(obj.take)
+  );
 }
 function loadProject(obj) {
-  if (recording || obj.format !== 1 || !validProject(obj)) throw Error();
+  if (
+    recording ||
+    recovered ||
+    obj.format !== 1 ||
+    !validProject(obj) ||
+    obj.score.length > 16384
+  )
+    throw Error();
   if (!confirm("Replace the current draft, saved sections, set list and take?"))
     return;
   setlist = obj.setlist ?? [];
@@ -1815,6 +1984,7 @@ function loadProject(obj) {
   cues();
   pastOrders = futureOrders = [];
   take = obj.take;
+  lastValid = null;
   edit(obj.score);
   return true;
 }
@@ -1825,24 +1995,30 @@ $("files").onclick = () => {
     "p",
     "Saved in this browser when storage is available. Export before switching devices.",
   );
-  button(body, "Export project", () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob(
-        [
-          JSON.stringify(
-            { format: 1, score, sections, take, setlist },
-            null,
-            2,
-          ),
-        ],
-        { type: "application/json" },
+  button(body, "Export project", exportProject);
+  if (recording && previousTake.length)
+    button(body, "Export previous timeline", () =>
+      exportFile(
+        JSON.stringify(project(previousTake), null, 2),
+        "previous.musik.json",
       ),
     );
-    a.download = "night.musik.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  });
+  if (recovered) button(body, "Review interrupted take", reviewTake);
+  if (error && lastValid)
+    button(body, "Restore valid draft", () => {
+      edit(lastValid);
+      dialog.close();
+    });
+  if (
+    !$("storageWarning").hidden &&
+    !$("storageWarning").classList.contains("saved")
+  ) {
+    append(body, "p", $("storageText").textContent, "bad");
+    if (saveBlocked && savedRaw !== null)
+      button(body, "Download original save", () =>
+        exportFile(savedRaw, "original-save.json"),
+      );
+  }
   button(body, "Import project", () => {
     const f = document.createElement("input");
     f.type = "file";
@@ -1853,6 +2029,15 @@ $("files").onclick = () => {
         const obj = raw.trim().startsWith("{")
           ? JSON.parse(raw)
           : { score: raw, sections: [], take: [], format: 1 };
+        if (obj?.format !== 1) {
+          append(
+            body,
+            "p",
+            "Unsupported project version. Your existing work is unchanged.",
+            "bad",
+          );
+          return;
+        }
         if (loadProject(obj)) dialog.close();
       } catch {
         append(
@@ -1863,7 +2048,7 @@ $("files").onclick = () => {
       }
     };
     f.click();
-  });
+  }).disabled = recording || !!recovered;
   button(body, "Open Dusk & Bloom · 54 s", async () => {
     try {
       const data = await asset("assets/dusk.musik.json");
@@ -1871,7 +2056,7 @@ $("files").onclick = () => {
     } catch {
       append(body, "p", "Could not load the demo. Try reloading the studio.");
     }
-  }).disabled = recording;
+  }).disabled = recording || !!recovered;
   button(body, "Restore first loop", () => {
     edit(starter);
     dialog.close();
@@ -2154,10 +2339,15 @@ window.onmessage = (e) => {
     sendStage();
   }
 };
-if (!publicView)
-  window.addEventListener("pagehide", () =>
-    stagePort?.postMessage({ black: true }),
-  );
+if (!publicView) {
+  window.addEventListener("pagehide", () => {
+    if (recording) save();
+    stagePort?.postMessage({ black: true });
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (recording && document.hidden) save();
+  });
+}
 
 $("motion").onclick = () => {
   reduced = !reduced;
@@ -2306,16 +2496,30 @@ async function boot() {
   };
   let stored;
   try {
-    stored = JSON.parse(localStorage.getItem("musik-1"));
-    if (stored != null && !validProject(stored)) throw Error();
+    savedRaw = localStorage.getItem("musik-1");
+    if (savedRaw !== null) {
+      stored = JSON.parse(savedRaw);
+      if (
+        !validProject(stored) ||
+        (stored.capture !== undefined && !validTake(stored.capture))
+      )
+        throw Error();
+    }
   } catch {
     // Preserve the original storage value even if a preset is unavailable.
-    saveBlocked = true;
-    notify("Autosave unavailable · export to keep edits");
+    saveWarning(
+      savedRaw === null
+        ? "Browser storage unavailable. Export to keep your edits."
+        : "Saved project could not be read. The original is protected in Project. Export new edits.",
+      true,
+    );
     stored = null;
   }
   if (stored) {
-    take = stored.take || [];
+    take = stored.take;
+    if (stored.capture?.length) recovered = stored.capture;
+    if (typeof stored.lastValid === "string" && !read(stored.lastValid).error)
+      lastValid = stored.lastValid;
     sections = stored.sections || [];
     setlist = stored.setlist ?? [];
     level =
@@ -2328,7 +2532,8 @@ async function boot() {
   showLesson();
   cues();
   songDeck();
-  edit(stored?.score ?? starter, false);
+  recoveryNotice();
+  edit(stored?.score ?? starter, false, !stored);
   requestAnimationFrame(frame);
 }
 boot().catch((e) => {
