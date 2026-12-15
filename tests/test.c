@@ -150,6 +150,203 @@ static void patterns_and_fades(void) {
   stop();
 }
 
+static void play_sound(const char *options) {
+  stop();
+  snprintf(file, sizeof file, "tempo 240\ntone [A4] at 1.1 %s", options);
+  CHECK(!*parse(file));
+  commit(1, SECTION, 0);
+}
+
+static float linear(float value) { return value / (1 - fabsf(value)); }
+
+static float energy(const char *options) {
+  play_sound(options);
+  float *samples = render(1600);
+  float total = 0;
+  for (int i = 400; i < 3200; i++)
+    total += samples[i] * samples[i];
+  return total;
+}
+
+static void test_sound(void) {
+  CHECK(setup("tone 0 1 0 1 0 0 1 0", 8000) == 1);
+  const char *invalid[] = {"wave brass",       "wave sineenv 20 30 55 60",
+                           "env 5 0 20",       "env 0 0 101 12",
+                           "env 5001 0 10 5",  "env 1 5001 10 5",
+                           "env 1 0 10 10001", "low 19 50",
+                           "high 20001 0",     "low 50 101",
+                           "pan -101",         "pan +",
+                           "delay 0 12 0",     "delay 1001 20 0",
+                           "delay 1 86 0",     "delay 30 20 101",
+                           "room 101",         "mute solo",
+                           "room 30 pan 0",    "env 1 2 3 0"};
+  for (int i = 0; i < (int)(sizeof invalid / sizeof *invalid); i++) {
+    snprintf(file, sizeof file, "tempo 80\ntone [A3] %s", invalid[i]);
+    CHECK(strstr(parse(file), "Line 2"));
+  }
+  CHECK(*parse("tempo 80\npattern p = tone [A4] solo\np"));
+  const char *linked = "tempo 80\npattern p = tone [A4]\np wave sine high 400 "
+                       "12 pan -100 solo  # private\np pan 100";
+  CHECK(!*parse(linked));
+  CHECK(!strncmp(linked + field(0, -1, 14), "wave", 4) &&
+        !strcmp(linked + field(0, -1, 15), "  # private\np pan 100"));
+  commit(1, SECTION, 0);
+  float *block = render(100);
+  CHECK(state(6) == 1 && state(4) == 1 && block[0] != 0 && block[1] == 0);
+  CHECK(*parse("tempo 80\ntone [A4] delay 90 101 0"));
+  commit(2, SECTION, 0);
+  CHECK(state(0) == 1 && !state(1));
+  CHECK(!*parse("tempo 80\ntone [D4] mute\ntone [D4] pan +100"));
+  commit(3, REVISION, 0);
+  frames(frames_left());
+  block = render(500);
+  CHECK(state(0) == 3 && state(6) == 2 && block[800] == 0 && block[801] != 0);
+
+  // Compare the envelope to an otherwise identical steady oscillator.
+  float ref[BLOCK * 2];
+  stop();
+  CHECK(!*parse("tempo 240\ntone [A4 -] wave sine"));
+  commit(1, SECTION, 0);
+  memcpy(ref, render(2048), sizeof ref);
+  play_sound("wave sine env 50 50 25 10");
+  block = render(2048);
+  for (int i = 0; i < 2048; i++) {
+    int n = i + 1;
+    float level = n <= 400    ? n / 400.f
+                  : n <= 800  ? 1 - .75f * (n - 400) / 400.f
+                  : n <= 1880 ? .25f
+                  : n <= 1960 ? .25f * (1960 - n) / 80
+                              : 0;
+    CHECK(fabsf(linear(block[2 * i]) - level * linear(ref[2 * i])) < .00001f);
+  }
+  CHECK(energy("wave triangle") > 0);
+  CHECK(energy("wave square") > energy("wave saw"));
+  CHECK(energy("wave sine low 80 0") < .01f * energy("wave sine low 1800 0"));
+  CHECK(energy("wave sine high 2000 0") < .01f * energy("wave sine high 80 0"));
+  CHECK(energy("low 440 90") > energy("low 440 0"));
+  // A 1 ms burst gives two exact, isolated taps at 100 and 200 ms.
+  play_sound("wave sine env 0 1 0 1 delay 100 50 100");
+  memcpy(ref, render(2000), 4000 * sizeof(float));
+  for (int i = 0; i < 400; i++) {
+    CHECK(fabsf(linear(ref[1600 + i]) - linear(ref[i])) < .000001f);
+    CHECK(fabsf(linear(ref[3200 + i]) - .5f * linear(ref[i])) < .000001f);
+  }
+  CHECK(ref[0] != 0 && ref[1598] == 0 && ref[1600] != 0);
+  play_sound("wave saw env 0 1 0 1 room 80");
+  block = render(2000);
+  CHECK(block[472] == 0 && block[474] != 0);
+  float early = 0;
+  for (int i = 474; i < 4000; i++)
+    early += fabsf(block[i]);
+  CHECK(early > .1f);
+  frames(8000);
+  block = render(2000);
+  float late = 0;
+  for (int i = 0; i < 4000; i++)
+    late += fabsf(block[i]);
+  CHECK(late > 0 && late < early);
+
+  // Saturate all 64 voices, then switch to an empty song. Even a new
+  // room and delay reading the same slots must never revive the last mix.
+  strcpy(file, "tempo 240");
+  for (int i = 0; i < TRACKS; i++)
+    strcat(file, "\ntone [C3+G3+C4+E4] step 1/4 wave square env 0 0 100 10000 "
+                 "low 20000 100 delay 1000 85 100 room 100");
+  stop();
+  CHECK(!*parse(file));
+  commit(1, SONG, 0);
+  frames(12000);
+  CHECK(state(4) == 24 * TRACKS * 4);
+  CHECK(!*parse("tempo 120\ntone [.] delay 1000 85 100 room 100"));
+  commit(2, SONG, 0);
+  frames(200);
+  for (int i = 0; i < 10; i++) {
+    block = render(BLOCK);
+    for (int j = 0; j < 2 * BLOCK; j++)
+      CHECK(block[j] == 0);
+  }
+  stop();
+  CHECK(!*parse("tempo 80\ntone [.] delay 1000 85 100 room 100"));
+  commit(1, SECTION, 0);
+  frames(8000);
+  block = render(BLOCK);
+  for (int j = 0; j < 2 * BLOCK; j++)
+    CHECK(block[j] == 0);
+  stop();
+  CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
+  CHECK(!*parse(load("docs/assets/harbor.musik")));
+  commit(1, SECTION, 0);
+  frames(240000);
+  CHECK(state(4) > 8);
+  stop();
+}
+
+static void test_samples(void) {
+  CHECK(setup(load("docs/assets/voices.txt"), 44100) == 128);
+  unsigned char *wav = (unsigned char *)load("docs/assets/silk.wav");
+  const int size = 44144;
+  const char *entry = "silk 57 0 22050";
+  CHECK(!sample_add(entry, wav, 3) && !sample_add(entry, wav, size - 2));
+  for (int i = 0; i < 44; i++) {
+    wav[i] ^= 1;
+    CHECK(!sample_add(entry, wav, size));
+    wav[i] ^= 1;
+  }
+  CHECK(!sample_add("../silk 57 0 22050", wav, size));
+  CHECK(!sample_add("silk 57 0 22051", wav, size));
+  CHECK(!sample_add("silk 57 5 5", wav, size));
+  CHECK(!sample_add("silk 57 1 0", wav, size));
+  CHECK(!sample_add("silk 0 0 0", wav, size));
+  CHECK(!sample_add("silk 57 0 0 extra", wav, size));
+  CHECK(!sample_add("glass 57 0 0", wav, size));
+  CHECK(sample_add(entry, wav, size) && total == 129);
+  CHECK(!sample_add(entry, wav, size));
+  // Root note at twice the source sample rate interpolates halfway.
+  // An octave higher must play two complete, identical loops per second.
+  float ref[BLOCK * 2];
+  CHECK(
+      !*parse("tempo 80\nsilk [A4 - - -] at 1.1 env 0 0 100 1 delay 100 0 0"));
+  commit(1, SECTION, 0);
+  memcpy(ref, render(BLOCK), sizeof ref);
+  CHECK(ref[2] != 0 && !sample_add("new 69 0 0", wav, size));
+  frames(22050 - BLOCK);
+  CHECK(!memcmp(ref, render(BLOCK), sizeof ref));
+  stop();
+  CHECK(
+      !*parse("tempo 80\nsilk [A3 - - -] at 1.1 env 0 0 100 1 delay 100 0 0"));
+  commit(1, SECTION, 0);
+  float *block = render(BLOCK);
+  for (int i = 0; i < BLOCK / 2; i++) {
+    CHECK(block[4 * i] == ref[2 * i]);
+    CHECK(fabsf(linear(block[4 * i + 2]) -
+                .5f * (linear(ref[2 * i]) + linear(ref[2 * i + 2]))) <
+          .000001f);
+  }
+  stop();
+  wav = (unsigned char *)load("docs/assets/opal.wav");
+  CHECK(sample_add("opal 69 0 0", wav, 61784));
+  CHECK(!*parse("tempo 60\nopal [A4 -] at 1.1 delay 1 0 0"));
+  commit(1, SECTION, 0);
+  block = render(128);
+  CHECK(block[40] != 0);
+  frames(61740 - 128);
+  block = render(BLOCK);
+  for (int i = 0; i < 2 * BLOCK; i++)
+    CHECK(block[i] == 0);
+  stop();
+  for (int i = 2; i < 8; i++) {
+    char text[32];
+    snprintf(text, sizeof text, "opal%d 69 0 0", i);
+    CHECK(sample_add(text, wav, 61784));
+  }
+  CHECK(!sample_add("ninth 69 0 0", wav, 61784));
+  CHECK(!*parse("tempo 240\nsilk [G7+A7+B7+C7] step 1/4 transpose 12 room "
+                "80\nopal [A4+F4] step 1/4"));
+  commit(1, SECTION, 0);
+  frames(96000);
+  stop();
+}
+
 int main(void) {
   CHECK(!*lesson(1, 1, 1));
   CHECK(!lessons(NULL));
@@ -177,6 +374,8 @@ int main(void) {
   CHECK(!setup("x 0 1 1 1 0 0 1 0\nx 0 1 1 1 0 0 1 0", 48000));
   CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
   patterns_and_fades();
+  test_sound();
+  test_samples();
   CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
   song_changes();
   const char *bad[] = {"",

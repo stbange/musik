@@ -59,3 +59,15 @@ An edit during playback SHALL stay private until the player invokes Launch by ke
 - **WHEN** the next audible beat is already rendered when a launch reaches the engine
 - **THEN** it targets the first available later beat and displays that beat to the player
 - **AND** the audio neither restarts nor launches partway through a beat
+
+### Requirement: Play a loose sample as a pitched instrument
+The browser and native player SHALL load bounded mono PCM16 WAV files from a relative sample manifest before playback. The same voice names, MIDI roots and loop boundaries SHALL apply on all platforms. Sample playback SHALL interpolate between frames at the output rate, without reading files in the audio callback.
+
+#### Scenario: Sustain a pad and let a glass strike finish
+- **GIVEN** Silk at MIDI 57 with a 22,050-frame loop and Opal at MIDI 69 as a one-shot, both sampled at 22,050 Hz
+- **WHEN** the player holds Silk at A4 and triggers Opal at A4 on a 44,100 Hz output
+- **THEN** Silk repeats twice per second and Opal ends after 61,740 output frames with echo disabled
+
+#### Scenario: Recover from an unavailable sample
+- **WHEN** Silk is missing and Opal has an invalid WAV header
+- **THEN** the remaining instruments load, a score using a missing voice fails validation and the opening synth loop still plays

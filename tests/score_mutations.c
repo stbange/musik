@@ -16,7 +16,9 @@ int main(void) {
       "tempo 137 seed 71\r\npattern drift = glass [A4 . E5] step 1/3 vol 0 to "
       "80 over 4\r\ndrift\r\ndrift transpose 7\r\nhaze [D3+F#3 - - -] vol 99 "
       "\t # "
-      "tail\r\nglass [A4 . E5] step 1/3 chance 75 transpose -7 at 6.1\r\n";
+      "tail\r\nglass [A4 . E5] step 1/3 chance 75 transpose -7 at 6.1 "
+      "wave sine env 12 20 40 400 high 400 80 pan +50 delay 375 45 60 room 40 "
+      "solo\r\n";
   const int len = strlen(score);
   unsigned seed = 1223, accepted = 0;
   for (int i = 0; i < 100000; i++) {

@@ -91,3 +91,22 @@ The timeline SHALL support moving, shortening, repeating and splitting sections 
 #### Scenario: Bring the ending forward
 - **WHEN** the player moves the last dusk block to the beginning and shortens it to four beats by touch or keyboard
 - **THEN** the text and timeline reflect the same order and exact length and the prior version remains audible until Launch
+
+### Requirement: Shape a layer before Launch
+The engine SHALL support per-layer oscillator, amplitude envelope, resonant low-pass or high-pass filter, pan, feedback delay, room reverb and mute or solo. Existing scores SHALL retain their preset sound. Source and browser controls SHALL edit the same playing layer, including a named use, without changing its other uses or comments.
+
+#### Scenario: Shape one response
+- **GIVEN** two uses of a melody and a playing score
+- **WHEN** the performer sets the second use to `wave saw env 10 200 60 800 low 900 25 pan -40 delay 375 35 25 room 30`
+- **THEN** the saved draft and controls agree, the audience hears the previous mix until Launch reaches the beat and Undo restores the original bytes
+- **AND** when stopped the performer can listen to the layer without changing the draft or recording a take
+
+#### Scenario: Reject unstable feedback
+- **WHEN** a draft contains `delay 400 101 50`
+- **THEN** the error identifies the line and Launch is unavailable while the acknowledged score continues
+- **AND** correcting feedback to 50 allows Launch again
+
+#### Scenario: Preserve the mix during replay
+- **WHEN** a performer launches a solo, a mute or a change to an effect
+- **THEN** muted and excluded layers generate no new attacks, outgoing notes fade and repeating the take from the same starting state reproduces both channels
+- **AND** a song change fades the previous song without recirculating its delay or reverb into the new song

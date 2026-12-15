@@ -1,0 +1,7 @@
+# Night Harbour · try changing the low-pass cutoff on haze
+tempo 80 seed 12
+pattern lights = glass [A4 . E5 . B4 . D5 .]
+haze [D3+A3+E4 - - - C3+G3+D4 - - -] vol 55 wave saw env 450 650 60 1600 low 780 24 pan -20 delay 375 0 0 room 42
+lights vol 60 pan 30 delay 562 42 46 room 28
+lights step 1/2 vol 0 to 35 over 16 chance 65 transpose 12 wave triangle env 8 260 15 480 high 520 18 pan -45 delay 375 30 36 room 46
+sub [D2 - . A2 C2 - - .] vol 58 wave sine env 50 200 65 400 pan 0 delay 375 0 0

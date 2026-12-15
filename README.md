@@ -20,6 +20,25 @@ glass  [A4 . D5]
 
 Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library selections open a preview. Choose **Layer** to add a phrase or **Keep as draft** to replace the current score.
 
+## Shape a sound
+
+1. Open **Project → Try Night Harbour · sound design**. This changes the draft and keeps your timeline. Undo restores the previous draft.
+2. While stopped, click **Haze → Sound & effects**. Choose **Listen** to hear the pad alone. Try changing **Cutoff** from 780 to 2400 Hz. Press **Listen** again to hear the brighter version.
+3. Choose **Apply sound**, then **Play**. The first Glass layer plays a dotted echo. A second version gradually fades in an octave higher.
+4. While playing, open the second Glass layer's **Sound & effects**, change **Channel** to **Solo**, then apply. The audience still hears all four layers. Press **Launch** or Ctrl/⌘ + Enter to isolate the melody on the next beat. Undo and launch again to bring the other layers back.
+
+**Listen** plays a short isolated phrase from its start, ignoring placement, mute and solo. It is unavailable during playback and recording. **Reset** prepares the original instrument sound. Apply to write the change to your draft. Closing the panel discards unapplied changes.
+
+### Play the two sampled voices
+
+Search **Library** for **Silk** (looped pad) or **Opal** (struck glass), or paste this into Source.
+
+```text
+tempo 80
+silk [A3+E4 - - - G3+D4 - - -] vol 55 room 40
+opal [A4 . E5 . B4 .] pan 30 delay 375 35 25 room 30
+```
+
 ## Play two versions of one melody
 
 Open **Project → Try Afterglow · linked patterns**. This changes only the draft. Press **Play** from stopped to hear the full fade. A faster layer rises over 16 beats, and the bell lands at bar five. If you're already playing, **Launch** keeps the current beat, so the fade may already be over. Undo restores the previous draft.
@@ -61,7 +80,7 @@ The editor follows each section until you change the draft. A private edit survi
 - **+ Draft** keeps a snapshot of the editor. **+ Timeline** keeps a copy of the whole order, including repeats, offsets and song starts. **+ File** adds a local plain-text score or version 1 project. If a project has a take, the take supplies the arrangement.
 - Change the name directly, move a song with the arrows or choose **Edit** to open a copy in Timeline. Use **Undo order** to return to the previous timeline. Add your edited copy with **+ Timeline**. Removing a song from the list leaves the playing version alone.
 - Each row shows the opening tempo, number of clips, duration of one pass, synth collections and estimated score payload. The last clip continues looping until another cue or Stop. A missing instrument disables just that song. Replace it with a valid draft or fix the source and add the file again.
-- Export the project to keep the set. Opening another project replaces the set list too. The list holds up to 24 songs and 512 KiB of serialized data. Each song can have up to 128 expanded clips and 128 KiB of expanded score text. These limits cover score data. The engine, synth bank, graphics and runtime allocations are shared.
+- Export the project to keep the set. Opening another project replaces the set list too. The list holds up to 24 songs and 512 KiB of serialized data. Each song can have up to 128 expanded clips and 128 KiB of expanded score text. These limits cover score data. The engine, instrument bank, graphics and runtime allocations are shared.
 
 To play offline in the current tab, open Set list while connected and wait for the audio check. Open any library or projector you intend to use before disconnecting. Keep the studio in the foreground. A reload or a new projector window needs the site to be reachable. Rehearse on the intended device before a show.
 
@@ -85,7 +104,7 @@ Keep the studio in the foreground. WebGL 2 is needed for the landscape. If the b
 4. Choose **Layer** to append the selection at your current tempo or **Keep as draft** to replace the private draft. A scene has its own tempo when kept. Undo reverses either edit. For just an instrument swap, click an existing layer name and choose **Change voice**.
 5. Press **Play** to start from stopped. While playing or recording, the library offers visual previews only. Edit the private draft and press **Launch** to send a change to the next beat. The audience display and recorded take follow the live version.
 
-The browser library contains **128 voices, 264 melodies, 512 rhythms, 64 chord sequences and 24 scenes**. Search combines words across names, instruments, styles and written notes. Length uses beats, so a six-cell pattern at double speed matches three beats. Scenes can have several loop lengths. The browser fetches the catalogue on first use and keeps it in memory until reload. Open it once before taking a session offline.
+The browser library contains **128 synth voices, two sampled voices, 264 melodies, 512 rhythms, 64 chord sequences and 24 scenes**. Search combines words across names, instruments, styles and written notes. Length uses beats, so a six-cell pattern at double speed matches three beats. Scenes can have several loop lengths. The browser fetches the catalogue on first use and keeps it in memory until reload. Open it once before taking a session offline.
 
 ## Practice a live change
 
@@ -126,6 +145,22 @@ Write optional modifiers in this order after the closing bracket.
 | `chance 80` | Chance of playing a cell, in percent. Set a repeatable seed after the tempo. |
 | `transpose -5` | Shift every pitch in the layer by up to 12 semitones either way. Written notes stay intact. |
 | `at 6.1` | Play a single pass from the specified position. Bars run from 1 to 25,000 and beats from 1 to 4. |
+
+### Sound modifiers
+
+Add these **after** the timing modifiers on a playing layer, in the order shown. Each is optional. Two uses of a named melody can have completely different sounds. Click the instrument name and choose **Sound & effects** to edit the same values in the browser.
+
+| Example | What you hear |
+| --- | --- |
+| `wave saw` | Replace the preset oscillator or sample with `sine`, `triangle`, `saw` or `square`. The instrument still supplies its gain and default envelope. |
+| `env 10 200 60 800` | Attack and decay in milliseconds (0–5000 each), sustain level (0–100%), release (1–10000 ms). Holds extend the note. Release begins at the current level even during a slow attack. One-shot samples end when their audio runs out. |
+| `low 900 25` | Low-pass filter. Use `high` for high-pass. Cutoff is 20–20000 Hz, capped at 45% of the output sample rate. Resonance runs from 0 to 100. |
+| `pan -40` | Position the dry voice from −100 (left) to 100 (right). Zero centers the voice. Omit for the preset's moving stereo position. |
+| `delay 375 35 25` | Replace the preset echo with a centered delay. Set time (1–1000 ms), feedback (0–85%) and send (0–100%). A zero send turns echo off. At 80 BPM, 375 ms is half a beat. |
+| `room 30` | Send 0–100% to a shared stereo reverb. |
+| `mute` or `solo` | Mute this layer or isolate the soloed layers. Launch to change the live mix. |
+
+The engine shares 64 voices across the layers. New notes use the launched oscillator, envelope, filter, pan and send levels. Held notes keep their original settings. Mute and solo fade excluded voices over 25 ms. Shared reverb and preset echo tails may still be audible. Each custom delay belongs to a row. Changing its time, removing it or muting the row clears the repeats. A new song clears the previous song’s effects.
 
 In **Timeline**, a saved section starts with a one-bar block or enough whole bars to fit its one-time parts, up to 100,000 beats. Open **Pattern fit** under any clip. Solid segments are full cycles or placed phrases. Stripes mark partial cycles. **Start beat** chooses the first beat of the source to play and **Passes** changes its repeat count. Trimming a clip can put an entrance outside playback. The timeline flags the silent part and keeps its source for later edits.
 
@@ -222,6 +257,15 @@ end
 
 API version 1 passes a mission number from 1 to 12, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Events 3, 4 and 5 request successive hints. Event 6 requests the success message. Bit zero corresponds to mission one. The browser saves progress locally. Desktop tracks it for the current session. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
 
+### Add a sampled voice
+
+Put a file such as `chime.wav` in `assets/` beside the installed executable, or `docs/assets/` for the web build. Add `chime 69 0 0` to `samples.txt` in that folder, then restart or reload and play `chime [A4 . E5]`. The name must be unique and use 1–23 lowercase ASCII letters, digits or underscores. No paths or extensions go in the manifest.
+
+- Use a canonical 44-byte WAV header followed by mono little-endian 16-bit PCM, 8–96 kHz and 2–32,000 frames. Extra metadata chunks and compressed formats are unsupported.
+- The four fields are the name, MIDI root note (24–107), loop start and exclusive loop end in frames. Use `0 0` for a one-shot or try `silk 57 0 22050` for a one-second loop at 22,050 Hz. Choose matching loop boundaries to avoid clicks.
+- The first eight nonempty lines are loaded at startup, with a combined limit of 160 synth and sample voices. Missing or invalid samples are skipped. A score referencing an unavailable voice needs repair before playback. Projects contain names, so keep the WAV and manifest with the project when moving between devices.
+- The original Silk and Opal WAVs are synthesized recordings released under CC BY 4.0. Include credits and the applicable licenses for any sounds you distribute.
+
 ## Scope
 
 This is a performance preview. The editor supports looping rows and named patterns within a score. Section sequencing and take editing live in Timeline and project JSON. Musical sources and the order line use separate editors. The planned combined language for pattern and section definitions, sub-beat placement starts, verified cue monitoring, calibrated display sync, device recovery and full-set endurance testing remain open. Local storage can be cleared or unavailable. Export important work. Test with your intended hardware before performing.
@@ -238,7 +282,7 @@ The native build currently supports editing plain loop scores, playback, keyboar
 
 On an extended desktop, press **F2** to show or hide the OpenGL audience window. Use **F6** for blackout and restore, **F7** for reduced motion and **F8** to hide or show live code. The stage window accepts only those four keys.
 
-Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions and fades in Source on desktop. The graphical naming, transformation and fade controls are available in the browser. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, set list, persistent progress and missions 10–12 are available in the browser.
+Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions, fades and sound modifiers in Source on desktop. Try opening `assets/harbor.musik` for an example with effects. The graphical naming, transformation and fade controls are available in the browser. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, set list, persistent progress and missions 10–12 are available in the browser.
 
 Download a platform artifact from [Verify Musik](https://github.com/stbange/musik/actions/workflows/verify.yml) when available. Extract the entire folder and run `musik` or `musik.exe`. On Linux and macOS use `chmod +x musik` if extraction lost the executable permission. Desktop builds are unsigned.
 

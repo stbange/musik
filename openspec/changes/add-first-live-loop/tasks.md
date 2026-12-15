@@ -2,7 +2,7 @@
 
 Each item includes its completion check. The [full release plan](../../../docs/implementation-plan.md) continues beyond this first playable build.
 
-The performance preview uses external synth presets in place of WAVs. It includes a working browser instrument and a smaller desktop editor. See the [README](../../../README.md) for reproduction steps. Unchecked items include partial implementations with outstanding device or release checks.
+The performance preview uses external synth presets and two original PCM WAVs. It includes a working browser instrument and a smaller desktop editor. See the [README](../../../README.md) for reproduction steps. Unchecked items include partial implementations with outstanding device or release checks.
 
 ## 1. Establish the four targets
 
@@ -13,8 +13,9 @@ The performance preview uses external synth presets in place of WAVs. It include
 
 ## 2. Hear a loop on real hardware
 
-- [ ] 2.1 Stage original pad and glass WAVs with root pitch and pad loop points, a starter manifest and CC BY 4.0 credits beside the executable and web output. Verify the same files resolve from a different working directory and from `/musik/`.
-- [ ] 2.2 Implement checked decoding and bounded float mixing. Exercise invalid headers, sample-rate conversion, pitch, held notes, simultaneous onsets, voice exhaustion, fade-out and finite output in unit tests.
+- [x] 2.1 Stage original pad and glass WAVs with root pitch and pad loop points, a starter manifest and CC BY 4.0 credits beside the executable and web output. Verify the same files resolve from a different working directory and from `/musik/`.
+- [x] 2.2 Implement checked decoding and bounded float mixing. Exercise invalid headers, sample-rate conversion, pitch, held notes, simultaneous onsets, voice exhaustion, fade-out and finite output in unit tests.
+  - `tests/test.c` checks Silk and Opal at 44.1 kHz, corrupt headers, octave shifts, interpolation, looping, release and voice limits. `tests/host.h` checks both installed voices and the browser suite plays them before exercising missing and invalid files.
 - [x] 2.3 Implement the frame clock and event renderer. Assert the exact onsets and 30-minute fractional-tempo cases in [live playback](specs/live-playback/spec.md) across multiple buffer sizes.
 - [ ] 2.4 Connect SDL3 audio, explicit Play, Stop and device recovery. Check initial silence, first downbeat, suspend and resume on native and mobile browsers.
 - [ ] 2.5 Profile a ten-minute loop while typing and rendering on a desktop, an iPhone and an Android phone. Log callback times and gaps. If needed, implement the separate AudioWorklet path in the design and repeat until no dropout is observed. Document the chosen backend.

@@ -1,5 +1,5 @@
 class Player extends AudioWorkletProcessor {
-  constructor({ processorOptions: { module, bank } }) {
+  constructor({ processorOptions: { module, bank, samples = [] } }) {
     super();
     const e = (this.e = new WebAssembly.Instance(module).exports);
     e._initialize();
@@ -7,6 +7,12 @@ class Player extends AudioWorkletProcessor {
     this.samples = new Float32Array(e.memory.buffer, e.render(1), 4096);
     this.memory.set(bank);
     if (!e.setup(e.input(), sampleRate)) throw Error("Invalid instrument pack");
+    for (const { entry, wav } of samples) {
+      this.memory.set(entry);
+      this.memory.set(wav, entry.length);
+      if (!e.sample_add(e.input(), e.input() + entry.length, wav.length))
+        throw Error("Invalid sample");
+    }
     this.port.onmessage = ({ data }) => {
       if (data.stop) {
         this.stopped = true;

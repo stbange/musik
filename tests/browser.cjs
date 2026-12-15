@@ -165,6 +165,48 @@ async function test(browser, mobile) {
     "Linked notes, fade, detached edit, undo and Afterglow playback passed",
   );
 
+  await click("#files");
+  await click('button:has-text("Night Harbour")');
+  await click(".row:first-child .name:has-text('saw')");
+  await click(".soundOpen");
+  await page.getByLabel("Cutoff · Hz").fill("1600");
+  await page.getByLabel("Feedback · %").fill("86");
+  assert(await page.locator(".soundActions .primary").isDisabled());
+  await page.getByLabel("Feedback · %").fill("35");
+  await page.getByLabel("Send · %").fill("25");
+  await click('button:text-is("Listen")');
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  assert((await code.inputValue()).includes("low 780"));
+  await click('button:text-is("Stop preview")');
+  await page.waitForFunction(() => window.activePlayers.size === 0);
+  await click('button:text-is("Apply sound")');
+  assert.match(
+    await code.inputValue(),
+    /low 1600 24 pan -20 delay 375 35 25 room 42/,
+  );
+  await click("#play");
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await click(second + " .name");
+  await click(".soundOpen");
+  assert(await page.locator(".soundActions button").first().isDisabled());
+  await page
+    .getByRole("combobox", { name: "Channel", exact: true })
+    .selectOption("solo");
+  await click('button:text-is("Apply sound")');
+  await page.waitForSelector('#status:has-text("Private draft")');
+  await click("#launch");
+  await page.waitForSelector('#status:has-text("Playing")');
+  await click("#play");
+  await code.fill(initial);
+  await code.fill(
+    "tempo 80\nsilk [A3+E4 - - -] room 40\nopal [A4 . E5] delay 375 35 25",
+  );
+  await click("#play");
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await click("#play");
+  await code.fill(initial);
+  console.log("Night Harbour, isolated sound preview, delay and solo passed");
+
   await click(".row:nth-child(2) .name");
   await page
     .getByRole("combobox", { name: "Transpose", exact: true })
@@ -576,6 +618,12 @@ async function test(browser, mobile) {
     );
     await page.route("**/assets/library.json", (route) =>
       route.fulfill({ status: 404, body: "missing" }),
+    );
+    await page.route("**/assets/silk.wav", (route) =>
+      route.fulfill({ status: 404 }),
+    );
+    await page.route("**/assets/opal.wav", (route) =>
+      route.fulfill({ body: "not a wave" }),
     );
     await page.reload();
     await page.waitForSelector('#play:enabled:has-text("Play")');

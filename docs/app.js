@@ -17,6 +17,7 @@ let mod,
   voices,
   library,
   bank,
+  samples,
   wasm,
   sky = false,
   starter;
@@ -285,10 +286,17 @@ function read(raw, showPitches = false) {
       notes.push(note);
     }
     const start = at(0);
+    const soundEnd = at(15),
+      soundStart = at(14);
+    const sound =
+      raw.slice(start, soundStart).match(/[ \t]*$/)[0] +
+      raw.slice(soundStart, soundEnd);
     rows.push({
       start,
       use: start + raw.slice(start).match(/^[ \t]*/)[0].length,
       pattern: patterns[f(11) - 1],
+      sound: soundStart === soundEnd ? "" : sound,
+      soundEnd: soundStart === soundEnd ? soundEnd - sound.length : soundEnd,
       fade: f(12),
       target: f(13),
       end: at(1),
@@ -536,6 +544,8 @@ function modifiers(values, original, raw = "") {
         result += " to " + values.target + " over " + values.fade;
     }
   }
+  if (!original && values.sound)
+    result += " " + values.sound.trim().replace(/[ \t]+/g, " ");
   return result + raw.slice(end);
 }
 function linkedRows(pattern) {
@@ -658,10 +668,233 @@ $("links").onclick = () => {
   }
 };
 
+// The C parser has already validated this slice and excluded the comment.
+// Retain the original bytes for each untouched group, including signed pan.
+function soundControls(r) {
+  modal("Sound · " + r.voice);
+  dialog.scrollTop = 0;
+  const panel = append(body, "div", "", "soundPanel");
+  const parts = {};
+  for (const match of r.sound.matchAll(
+    /([ \t]*)(wave[ \t]+[a-z]+|[a-z]+(?:[ \t]+[+-]?[ \t]*\d+)*)/g,
+  )) {
+    const [key, ...values] = match[2]
+      .replace(/([+-])[ \t]+/g, "$1")
+      .split(/[ \t]+/);
+    parts[key] = { raw: match[0], gap: match[1], values };
+  }
+  const group = (name) => {
+    const el = append(panel, "fieldset", "");
+    append(el, "legend", name);
+    return append(el, "div", "", "settings");
+  };
+  function choose(parent, label, options, value) {
+    const el = append(append(parent, "label", label), "select", "");
+    for (const [k, v] of Object.entries(options))
+      append(el, "option", v).value = k;
+    el.value = value;
+    return el;
+  }
+  function num(parent, label, init, min, max) {
+    const el = append(append(parent, "label", label), "input", "");
+    el.type = "number";
+    el.required = true;
+    el.min = min;
+    el.max = max;
+    el.value = Number(init);
+    return el;
+  }
+  const sourceBox = group("Voice & mix");
+  const wave = choose(
+    sourceBox,
+    "Waveform",
+    {
+      "": "Preset",
+      sine: "Sine",
+      triangle: "Triangle",
+      saw: "Saw",
+      square: "Square",
+    },
+    parts.wave?.values[0] ?? "",
+  );
+  const play = choose(
+    sourceBox,
+    "Channel",
+    { "": "Normal", mute: "Mute", solo: "Solo" },
+    parts.mute ? "mute" : parts.solo ? "solo" : "",
+  );
+  const stereo = choose(
+    sourceBox,
+    "Stereo",
+    { "": "Preset", pan: "Fixed pan" },
+    parts.pan ? "pan" : "",
+  );
+  const pan = num(
+    sourceBox,
+    "Pan · L / R",
+    parts.pan?.values[0] ?? 0,
+    -100,
+    100,
+  );
+  const amplitude = group("Envelope");
+  const env = choose(
+    amplitude,
+    "Shape",
+    { "": "Preset", env: "ADSR" },
+    parts.env ? "env" : "",
+  );
+  const curve = append(amplitude, "div", "", "curve");
+  curve.setAttribute("aria-hidden", "true");
+  const envRow = append(amplitude.parentElement, "div", "", "settings");
+  const ev = parts.env?.values ?? [15, 240, 65, 800];
+  const attack = num(envRow, "Attack · ms", ev[0], 0, 5000);
+  const decay = num(envRow, "Decay · ms", ev[1], 0, 5000);
+  const sustain = num(envRow, "Sustain · %", ev[2], 0, 100);
+  const release = num(envRow, "Release · ms", ev[3], 1, 10000);
+  const tone = group("Tone & space");
+  const filter = choose(
+    tone,
+    "Filter",
+    { "": "Off", low: "Low-pass", high: "High-pass" },
+    parts.low ? "low" : parts.high ? "high" : "",
+  );
+  const fv = (parts.low ?? parts.high)?.values ?? [1200, 20];
+  const cutoff = num(tone, "Cutoff · Hz", fv[0], 20, 20000);
+  const resonance = num(tone, "Resonance · %", fv[1], 0, 100);
+  const room = num(tone, "Room · %", parts.room?.values[0] ?? 0, 0, 100);
+  const echo = group("Delay");
+  const delay = choose(
+    echo,
+    "Echo",
+    { "": "Preset", delay: "Custom" },
+    parts.delay ? "delay" : "",
+  );
+  const dv = parts.delay?.values ?? [Math.round(30000 / current.tempo), 35, 25];
+  const time = num(echo, "Time · ms", dv[0], 1, 1000);
+  const feedback = num(echo, "Feedback · %", dv[1], 0, 85);
+  const mix = num(echo, "Send · %", dv[2], 0, 100);
+  const code = append(panel, "pre", "", "soundCode");
+  const hint = append(panel, "small", "", "soundHint");
+  hint.setAttribute("role", "status");
+  const actions = append(panel, "div", "", "soundActions");
+  const hear = button(actions, "Listen", () => {
+    if (audition) return silence();
+    hear.textContent = "Stop preview";
+    const text =
+      "tempo " +
+      current.tempo +
+      "\n" +
+      r.voice +
+      " [" +
+      r.notes.map((n) => n.text).join(" ") +
+      "]" +
+      modifiers({ ...r, sound: "", at: -1 }) +
+      tail.replace(/(mute|solo)$/, "");
+    listen(
+      { text, rows: [r], offset: 0 },
+      () => {},
+      (err) => {
+        hear.textContent = "Listen";
+        if (err) hint.textContent = err;
+      },
+    );
+  });
+  button(actions, "Reset", () => {
+    for (const el of panel.querySelectorAll("select")) el.value = "";
+    room.value = 0;
+    update();
+  });
+  const apply = button(
+    actions,
+    "Apply sound",
+    () => {
+      silence();
+      patch(r.soundEnd - r.sound.length, r.soundEnd, tail);
+    },
+    "primary",
+  );
+  let tail;
+  function update() {
+    silence();
+    pan.disabled = !stereo.value;
+    for (const n of [attack, decay, sustain, release]) n.disabled = !env.value;
+    cutoff.disabled = resonance.disabled = !filter.value;
+    time.disabled = feedback.disabled = mix.disabled = !delay.value;
+    const invalid = Array.from(panel.querySelectorAll("input")).find(
+      (el) => !el.checkValidity(),
+    );
+    const total = +attack.value + +decay.value + +release.value + 600;
+    const peak = (100 * attack.value) / total;
+    const drop = peak + (100 * decay.value) / total;
+    const level = 100 - sustain.value;
+    curve.textContent = env.value ? "" : "Instrument envelope";
+    if (env.value) {
+      const area = append(curve, "div", "");
+      area.style.clipPath =
+        "polygon(0 100%, " +
+        peak +
+        "% 0, " +
+        drop +
+        "% " +
+        level +
+        "%, " +
+        (100 - (100 * release.value) / total) +
+        "% " +
+        level +
+        "%, 100% 100%)";
+    }
+    function emit(key, ...values) {
+      if (!key) return "";
+      const prev = parts[key];
+      const v = values.map((el) => (el === wave ? el.value : +el.value));
+      if (
+        prev &&
+        v.every(
+          (x, i) => x === (key === "wave" ? prev.values[i] : +prev.values[i]),
+        )
+      )
+        return prev.raw;
+      return (prev?.gap || " ") + [key, ...v].join(" ");
+    }
+    tail =
+      emit(wave.value ? "wave" : "", wave) +
+      emit(env.value, attack, decay, sustain, release) +
+      emit(filter.value, cutoff, resonance) +
+      emit(stereo.value, pan) +
+      emit(delay.value, time, feedback, mix) +
+      emit(+room.value || parts.room?.values[0] == 0 ? "room" : "", room) +
+      emit(play.value);
+    const changed =
+      score.slice(0, r.soundEnd - r.sound.length) +
+      tail +
+      score.slice(r.soundEnd);
+    const problem = invalid
+      ? invalid.parentElement.firstChild.textContent +
+        " must be an integer from " +
+        invalid.min +
+        " to " +
+        invalid.max +
+        "."
+      : read(changed).error;
+    code.textContent = tail.trim() || "Preset sound";
+    apply.disabled = !!problem;
+    hear.disabled = !!problem || !canListen();
+    hint.textContent =
+      problem ||
+      (canListen()
+        ? "Listen isolates this layer. Apply edits the draft."
+        : "Private draft · Launch to hear changes on the beat.");
+    hint.classList.toggle("bad", !!problem);
+  }
+  panel.oninput = update;
+  update();
+}
+
 function controls(i) {
   const r = rows[i];
   modal("Layer · " + r.voice);
   sharedNote(body, r);
+  button(body, "Sound & effects", () => soundControls(r), "soundOpen");
   button(body, "Change voice", () => catalogue(i));
   if (!r.pattern || linkedRows(r.pattern).length > 1)
     button(body, r.pattern ? "Make unique" : "Name pattern", () =>
@@ -981,6 +1214,17 @@ function build() {
         "patternTag",
       );
     }
+    if (r.sound)
+      append(
+        name,
+        "small",
+        /mute$/.test(r.sound)
+          ? "Muted"
+          : /solo$/.test(r.sound)
+            ? "Solo"
+            : (r.sound.match(/wave\s+(\w+)/)?.[1] ?? "Sound") + " · FX",
+        "patternTag",
+      );
     if (r.fade)
       append(
         name,
@@ -1173,7 +1417,7 @@ async function audioNode() {
   return new AudioWorkletNode(ctx, "musik", {
     numberOfInputs: 0,
     outputChannelCount: [2],
-    processorOptions: { module: wasm, bank: bytes(bank) },
+    processorOptions: { module: wasm, bank: bytes(bank), samples },
   });
 }
 function disconnect(player) {
@@ -2391,25 +2635,29 @@ $("files").onclick = () => {
       append(body, "p", "Could not load the demo. Try reloading the studio.");
     }
   }).disabled = recording || !!recovered;
-  button(body, "Try Afterglow · linked patterns", async (event) => {
-    const button = event.currentTarget;
-    const before = score;
-    try {
-      const example = await asset("assets/drift.musik");
-      if (!button.isConnected || !dialog.open || before !== score) return;
-      if (read(example).error) throw Error();
-      edit(example);
-      dialog.close();
-    } catch {
-      if (button.isConnected)
-        append(
-          body,
-          "p",
-          "Could not load Afterglow. Your draft is unchanged.",
-          "bad",
-        );
-    }
-  });
+  for (const [title, file] of [
+    ["Try Afterglow · linked patterns", "drift"],
+    ["Try Night Harbour · sound design", "harbor"],
+  ])
+    button(body, title, async (event) => {
+      const button = event.currentTarget;
+      const before = score;
+      try {
+        const example = await asset("assets/" + file + ".musik");
+        if (!button.isConnected || !dialog.open || before !== score) return;
+        if (read(example).error) throw Error();
+        edit(example);
+        dialog.close();
+      } catch {
+        if (button.isConnected)
+          append(
+            body,
+            "p",
+            "Could not load the example. Your draft is unchanged.",
+            "bad",
+          );
+      }
+    });
   button(body, "Restore first loop", () => {
     edit(starter);
     dialog.close();
@@ -2420,7 +2668,7 @@ $("help").onclick = () => {
   append(
     body,
     "pre",
-    "tempo 80 seed 12\nhaze [D3+A3 - - -] vol 65\nglass [A4 . E5] step 1/2 chance 85\n\nRows loop independently unless placed once.\n.  rest    -  hold    x  trigger\nUse C1 to B7, sharps or flats.\nOrder: step 1/2, 1/3 or 1/4, vol 0–100, chance 0–100, transpose -12 to +12 semitones, at bar.beat.\n\nbell [A4] transpose 12 at 6.1\nSounds A5 once on bar 6, beat 1 of the section. A section cue restarts the count. Launching a revision keeps it.\nUp to 12 layers, 64 cells each.\n\npattern drift = glass [A4 . E5]\ndrift\ndrift vol 20 to 80 over 8 transpose 7 at 3.1\n\nDefine patterns below tempo and before layers. Use a name to play it. Linked notes change together. Layers can override the speed, volume, chance or transpose. A volume fade runs once over 1–4096 beats.\n\nPlay starts the draft. Ctrl/⌘ + Enter launches on the next beat. Edits stay private until then. Open Timeline to record your changes.",
+    "tempo 80 seed 12\nhaze [D3+A3 - - -] vol 65\nglass [A4 . E5] step 1/2 chance 85\n\nRows loop independently unless placed once.\n.  rest    -  hold    x  trigger\nUse C1 to B7, sharps or flats.\nOrder: step 1/2, 1/3 or 1/4, vol 0–100, chance 0–100, transpose -12 to +12 semitones, at bar.beat.\n\nbell [A4] transpose 12 at 6.1\nSounds A5 once on bar 6, beat 1 of the section. A section cue restarts the count. Launching a revision keeps it.\nUp to 12 layers, 64 cells each.\n\npattern drift = glass [A4 . E5]\ndrift\ndrift vol 20 to 80 over 8 transpose 7 at 3.1\n\nDefine patterns below tempo and before layers. Use a name to play it. Linked notes change together. Layers can override the speed, volume, chance or transpose. A volume fade runs once over 1–4096 beats.\n\nSound & effects · add after timing, on playing layers only. All groups are optional, in this order.\n\nwave saw env 10 200 60 800 low 900 25 pan -40 delay 375 35 25 room 30 solo\n\nWave · sine, triangle, saw or square\nEnv · attack and decay in ms, sustain %, release in ms\nLow or high · cutoff Hz, resonance %\nPan · -100 left to 100 right\nDelay · time ms, feedback % (0–85), send % (0 for dry)\nRoom · reverb send %\nMute or solo · silence or isolate on Launch\n\nPlay starts the draft. Ctrl/⌘ + Enter launches on the next beat. Edits stay private until then. Open Timeline to record your changes.",
   );
 };
 $("about").onclick = () => {
@@ -2798,6 +3046,44 @@ async function asset(url) {
   if (!r.ok) throw Error("Missing " + url);
   return r.text();
 }
+async function loadSamples(m) {
+  const manifest = await asset("assets/samples.txt").catch(() => "");
+  const entries = manifest
+    .split(/[\r\n]+/)
+    .filter(Boolean)
+    .slice(0, 8);
+  const loaded = await Promise.all(
+    entries.map(async (line) => {
+      const name = line.match(/^([a-z0-9_]{1,23}) /)?.[1];
+      if (!name || line.length > 128 || line.includes("\0")) return;
+      try {
+        const response = await fetch("assets/" + name + ".wav");
+        if (
+          !response.ok ||
+          Number(response.headers.get("content-length")) > 64044
+        )
+          return;
+        const wav = new Uint8Array(await response.arrayBuffer());
+        if (wav.length > 64044) return;
+        return { entry: bytes(line), wav, name };
+      } catch {
+        return;
+      }
+    }),
+  );
+  samples = [];
+  for (const sample of loaded) {
+    if (!sample) continue;
+    const ptr = m._input(),
+      offset = ptr + sample.entry.length;
+    m.HEAPU8.set(sample.entry, ptr);
+    m.HEAPU8.set(sample.wav, offset);
+    if (m._sample_add(ptr, offset, sample.wav.length)) {
+      samples.push(sample);
+      voices.push(sample.name);
+    }
+  }
+}
 async function boot() {
   document.body.classList.toggle("still", reduced);
   $("motion").textContent = reduced ? "Move sky" : "Pause sky";
@@ -2840,6 +3126,7 @@ async function boot() {
   m.HEAPU8.set(bytes(bank), m._input());
   if (!m.ccall("setup", "number", ["number", "number"], [m._input(), 48000]))
     throw Error("Check assets/voices.txt");
+  await loadSamples(m);
   const script = bytes(lessons);
   const allowed = script.length <= 65536 && !lessons.includes("\0");
   if (allowed) m.HEAPU8.set(script, m._input());

@@ -18,8 +18,65 @@ static const char *spaces(const char *p) {
   return p;
 }
 
+static bool playing;
+static int number(const char **at);
+// Canonical mono PCM16 WAV. Decode before playback, retaining only bounded
+// sample data. The same loader runs in the editor, worklet and SDL host.
+enum { SAMPLE_LIMIT = 8, SAMPLE_FRAMES = 32000 };
+typedef struct {
+  int length, loop, root, hz;
+  int16_t pcm[SAMPLE_FRAMES];
+} Sample;
+static Sample samples[SAMPLE_LIMIT];
+static int loaded;
+static uint32_t le(const unsigned char *p) {
+  return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24;
+}
+int sample_add(const char *entry, const unsigned char *wav, int size) {
+  if (!entry || !wav || playing || total <= 0 || total >= PRESETS ||
+      loaded == SAMPLE_LIMIT || size < 48 || size > 44 + 2 * SAMPLE_FRAMES ||
+      size % 2 || memcmp(wav, "RIFF", 4) || le(wav + 4) != (unsigned)size - 8 ||
+      memcmp(wav + 8, "WAVEfmt ", 8) || le(wav + 16) != 16 ||
+      le(wav + 20) != 65537 || !between((int)le(wav + 24), 8000, 96000) ||
+      le(wav + 28) != 2 * le(wav + 24) || le(wav + 32) != 0x100002 ||
+      memcmp(wav + 36, "data", 4) || le(wav + 40) != (unsigned)size - 44)
+    return 0;
+  Preset a = {.gain = .8f, .decay = 1.5f, .attack = .04f, .send = .25f};
+  const char *p = entry;
+  size_t n = strspn(p, "abcdefghijklmnopqrstuvwxyz0123456789_");
+  if (!n || n >= sizeof a.name || p[n] != ' ')
+    return 0;
+  memcpy(a.name, p, n);
+  for (int i = 0; i < total; i++)
+    if (!strcmp(a.name, bank[i].name))
+      return 0;
+  p += n;
+  int root = number(&p), start = number(&p), end = number(&p);
+  int frames = (size - 44) / 2;
+  if (!between(root, 24, 107) || start < 0 || end < 0 || *spaces(p) ||
+      (end ? end > frames || end - start < 2 : start != 0))
+    return 0;
+  Sample *s = &samples[loaded];
+  s->root = root;
+  s->loop = end ? start : -1;
+  s->length = end ? end : frames;
+  s->hz = le(wav + 24);
+  for (int i = 0; i < s->length; i++) {
+    int x = wav[44 + 2 * i] + 256 * wav[45 + 2 * i];
+    s->pcm[i] = (int16_t)(x > 32767 ? x - 65536 : x);
+  }
+  if (!end) {
+    a.attack = 0;
+    a.decay = 12;
+    a.kind = 1;
+  }
+  a.sample = ++loaded;
+  bank[total++] = a;
+  return 1;
+}
+
 int setup(const char *text, int hz) {
-  total = 0;
+  loaded = total = 0;
   rate = hz;
   stop();
   if (!between(hz, 8000, 192000))
@@ -277,6 +334,86 @@ const char *parse(const char *s) {
             FAIL("Use beat 1–4, e.g. at 6.1");
           t->at = (bar - 1) * 4 + beatInBar - 1;
         }
+        // Sound belongs to a playing layer, so linked uses can differ.
+        p = spaces(p);
+        t->soundStart = p - s;
+        Sound *fx = &t->sound;
+        if (!strncmp(p, "wave ", 5)) {
+          p = spaces(p + 5);
+          const char *names[] = {"sine", "triangle", "saw", "square"};
+          for (int i = 0; i < 4; i++) {
+            size_t n = strlen(names[i]);
+            if (!strncmp(p, names[i], n)) {
+              fx->wave = i + 1;
+              p += n;
+              break;
+            }
+          }
+          if (!fx->wave || (*p && !strchr(" \t\n\r#", *p)))
+            FAIL("Choose wave sine, triangle, saw or square");
+        }
+        p = spaces(p);
+        if (!strncmp(p, "env ", 4)) {
+          p += 4;
+          fx->attack = number(&p);
+          fx->decay = number(&p);
+          fx->sustain = number(&p);
+          fx->release = number(&p);
+          if (!between(fx->attack, 0, 5000) || !between(fx->decay, 0, 5000) ||
+              !between(fx->sustain, 0, 100) || !between(fx->release, 1, 10000))
+            FAIL("env: attack and decay 0–5000 ms, sustain 0–100%, release "
+                 "1–10000 ms");
+        }
+        p = spaces(p);
+        if (!strncmp(p, "low ", 4) || !strncmp(p, "high ", 5)) {
+          fx->high = *p == 'h';
+          p += fx->high ? 5 : 4;
+          fx->cutoff = number(&p);
+          fx->resonance = number(&p);
+          if (!between(fx->cutoff, 20, 20000) ||
+              !between(fx->resonance, 0, 100))
+            FAIL("Filter needs 20–20000 Hz and resonance 0–100");
+        }
+        p = spaces(p);
+        if (!strncmp(p, "pan ", 4)) {
+          p = spaces(p + 4);
+          int sign = *p == '-' ? -1 : 1;
+          if (*p == '-' || *p == '+')
+            p++;
+          int amount = number(&p);
+          if (!between(amount, 0, 100))
+            FAIL("Pan from -100 (left) to 100 (right)");
+          fx->pan = 100 + sign * amount;
+          fx->fixedPan = true;
+        }
+        p = spaces(p);
+        if (!strncmp(p, "delay ", 6)) {
+          p += 6;
+          fx->time = number(&p);
+          fx->feedback = number(&p);
+          fx->mix = number(&p);
+          if (!between(fx->time, 1, 1000) || !between(fx->feedback, 0, 85) ||
+              !between(fx->mix, 0, 100))
+            FAIL("Delay needs 1–1000 ms, feedback 0–85% and send 0–100%");
+        }
+        p = spaces(p);
+        if (!strncmp(p, "room ", 5)) {
+          p += 5;
+          fx->room = number(&p);
+          if (!between(fx->room, 0, 100))
+            FAIL("Room send must be 0–100%");
+        }
+        p = spaces(p);
+        if (!strncmp(p, "mute", 4) || !strncmp(p, "solo", 4)) {
+          fx->mute = *p == 'm';
+          fx->solo = !fx->mute;
+          p += 4;
+        }
+        t->soundEnd = p - s;
+        while (t->soundEnd > t->soundStart && strchr(" \t", s[t->soundEnd - 1]))
+          t->soundEnd--;
+        if (define && t->soundEnd > t->soundStart)
+          FAIL("Put sound controls on the playing layer");
         t->end = p - s + strcspn(p, "\r\n");
       }
     }
@@ -307,8 +444,8 @@ int field(int row, int cell, int key) {
   if (cell < 0)
     return ((int[]){t->start, t->end, t->name, t->preset, t->length, t->close,
                     t->division, t->gain, t->chance, t->transpose, t->at,
-                    t->link, t->fade,
-                    t->target})[between(key, 0, 13) ? key : 0];
+                    t->link, t->fade, t->target, t->soundStart,
+                    t->soundEnd})[between(key, 0, 15) ? key : 0];
   if (cell >= t->length)
     return -1;
   Cell *c = &t->cells[cell];
@@ -321,10 +458,16 @@ int field(int row, int cell, int key) {
 
 enum { VOICES = 64, DELAY = 192000, TICKS = 12 };
 typedef struct {
+  double cursor, stride;
   float p, q, r, step, gain, pan, envelope, decay, rise;
   int age, hold, owner, release;
   int fadeFrames;
   float target;
+  int wave, attack, fall, tail;
+  bool adsr;
+  float sustain, send, tap, room;
+  // Transposed direct form II biquad.
+  float b0, b1, a1, a2, z1, z2;
   Preset *a;
 } Voice;
 static Voice voices[VOICES];
@@ -338,7 +481,71 @@ int attack_slot(int row) {
 static int64_t clockUnits;
 static int echoAge;
 static uint32_t noise;
-static bool playing;
+
+static float lastWetL, lastWetR, fadeL, fadeR;
+static int wetFade;
+// Fixed storage. A tap becomes readable only after a full pass of new writes.
+// This avoids clearing megabytes of delay memory in the audio callback.
+typedef struct {
+  float data[DELAY], feedback;
+  int length, age;
+} Tap;
+static Tap taps[TRACKS];
+static int sends[TRACKS], sendCount;
+enum { ROOM_SIZE = 12000 };
+static float room[4][ROOM_SIZE], damp[4];
+static int paths[4], roomAge;
+static bool roomActive;
+static void reset_room(void) {
+  roomAge = 0;
+  memset(damp, 0, sizeof damp);
+}
+static void route(const Score *s, bool transition) {
+  sendCount = 0;
+  bool useRoom = false;
+  for (int i = 0; i < TRACKS; i++) {
+    Tap *tap = &taps[i];
+    const Sound *fx = &s->rows[i].sound;
+    bool enabled = i < s->count && !fx->mute;
+    int length = enabled && fx->mix ? rate * fx->time / 1000 : 0;
+    if (transition || tap->length != length)
+      tap->age = 0;
+    tap->length = length;
+    tap->feedback = fx->feedback * .01f;
+    if (length)
+      sends[sendCount++] = i;
+    useRoom |= enabled && fx->room;
+  }
+  if (transition || !roomActive)
+    reset_room();
+  roomActive = useRoom || (roomActive && !transition);
+  for (int i = 0; i < 4; i++)
+    paths[i] = rate * (int[]){297, 371, 419, 533}[i] / 10000;
+}
+// A damped, orthogonal four-line feedback network. The Hadamard rows
+// have length 2, so the .41 multiplier gives a loop gain of .82.
+static void reverb(float in, float *l, float *r) {
+  for (int i = 0; i < 4; i++) {
+    float x = roomAge < paths[i]
+                  ? 0
+                  : room[i][(head + ROOM_SIZE - paths[i]) % ROOM_SIZE];
+    damp[i] += .55f * (x - damp[i]);
+    if (fabsf(damp[i]) < 1e-12f)
+      damp[i] = 0;
+  }
+  float a = damp[0] + damp[1], b = damp[0] - damp[1];
+  float c = damp[2] + damp[3], d = damp[2] - damp[3];
+  int k = head % ROOM_SIZE;
+  room[0][k] = in + .41f * (a + c);
+  room[1][k] = in + .41f * (b + d);
+  room[2][k] = in + .41f * (a - c);
+  room[3][k] = in + .41f * (b - d);
+  *l += .22f * (a - d);
+  *r += .22f * (b + c);
+  if (roomAge < ROOM_SIZE)
+    roomAge++;
+}
+
 void stop(void) {
   version = queued = beat = local = sub = head = events = 0;
   attacks = triggers = 0;
@@ -347,6 +554,11 @@ void stop(void) {
   valid = false;
   clockUnits = 0;
   echoAge = -1;
+  lastWetL = lastWetR = 0;
+  wetFade = sendCount = 0;
+  roomActive = false;
+  for (int i = 0; i < TRACKS; i++)
+    taps[i].age = 0;
   memset(voices, 0, sizeof voices);
   memset(echo, 0, sizeof echo);
 }
@@ -355,6 +567,12 @@ void commit(int id, int restart, int origin) {
   if (!valid || id <= 0 || !between(origin, 0, 10000000))
     return;
   next = draft;
+  bool solo = false;
+  for (int i = 0; i < next.count; i++)
+    solo |= next.rows[i].sound.solo;
+  if (solo)
+    for (int i = 0; i < next.count; i++)
+      next.rows[i].sound.mute = !next.rows[i].sound.solo;
   queued = id;
   reset = restart;
   offset = origin;
@@ -420,6 +638,35 @@ static void onset(Track *t, int slot, int index, int owner) {
                .pan = .5f + .18f * sinf(1.7f * owner + slot * 2.7f),
                .envelope = a->attack == 0 ? 1.f : .0001f,
                .owner = owner};
+  const Sound *fx = &t->sound;
+  if (a->sample) {
+    Sample *s = &samples[a->sample - 1];
+    v->stride = (double)s->hz / rate * exp2((pitchNumber - s->root) / 12.);
+  }
+  v->wave = fx->wave;
+  v->send = fx->time ? 0 : a->send;
+  v->tap = fx->mix * .01f;
+  v->room = fx->room * .01f;
+  if (fx->fixedPan)
+    v->pan = fx->pan * .005f;
+  if (fx->release) {
+    v->adsr = true;
+    v->hold = hold;
+    v->attack = fx->attack * rate / 1000;
+    v->fall = fx->decay * rate / 1000;
+    v->sustain = fx->sustain * .01f;
+    v->tail = fx->release * rate / 1000;
+  }
+  if (fx->cutoff) {
+    // Limit the cutoff below Nyquist even on an 8 kHz output.
+    float w = 6.283185307f * fminf(.45f, (float)fx->cutoff / rate);
+    float c = cosf(w), alpha = sinf(w) / (1.414214f + .065f * fx->resonance);
+    float inv = 1.f / (1 + alpha);
+    v->b0 = .5f * (fx->high ? 1 + c : 1 - c) * inv;
+    v->b1 = (fx->high ? -2 : 2) * v->b0;
+    v->a1 = -2 * c * inv;
+    v->a2 = (1 - alpha) * inv;
+  }
   if (t->fade) {
     // A seek or late launch joins the fade at its musical position. Each
     // voice keeps its own trajectory through holds and section releases.
@@ -439,9 +686,23 @@ static void tick(void) {
     bool transition = version && reset == SONG;
     if (transition)
       echoAge = 0;
+    // Smooth discontinuities when changing delay times or clearing a song.
+    bool clear = transition;
+    for (int i = 0; i < active.count; i++) {
+      Sound *fx = &next.rows[i].sound;
+      if (taps[i].length &&
+          (fx->mute || !fx->mix || taps[i].length != rate * fx->time / 1000))
+        clear = true;
+    }
+    if (clear) {
+      fadeL = lastWetL;
+      fadeR = lastWetR;
+      wetFade = rate / 250;
+    }
+    route(&next, transition);
     for (int i = 0; i < VOICES; i++) {
       Voice *v = &voices[i];
-      if (transition && v->a)
+      if (v->a && (transition || next.rows[v->owner].sound.mute))
         v->release = rate / 40;
       if (v->a && (reset || v->owner >= next.count ||
                    next.rows[v->owner].preset != active.rows[v->owner].preset))
@@ -459,7 +720,7 @@ static void tick(void) {
     if (sub % (TICKS / t->division))
       continue;
     triggers &= ~(1 << i);
-    if (local < t->at)
+    if (t->sound.mute || local < t->at)
       continue;
     int elapsed = local - (t->at < 0 ? 0 : t->at);
     if (t->fade && elapsed >= t->fade ? !t->target : !t->gain && !t->target)
@@ -489,19 +750,66 @@ static float wave(float p) {
   float x = 4 * p * (1 - fabsf(p));
   return -x * (.775f + .225f * fabsf(x));
 }
-static float sound(Voice *v) {
+// Smooth the discontinuities of saw and square waves over one sample.
+static float edge(float x, float step) {
+  if (x < step) {
+    float z = 1 - x / step;
+    return -z * z;
+  }
+  if (x > 1 - step) {
+    float z = 1 + (x - 1) / step;
+    return z * z;
+  }
+  return 0;
+}
+static float oscillator(Voice *v) {
+  float step = fminf(.49f, v->step);
+  v->p += step;
+  if (v->p >= 1)
+    v->p -= 1;
+  float x = v->p;
+  if (v->wave == 1)
+    return wave(x);
+  if (v->wave == 2)
+    return 1 - 4 * fabsf(x - .5f);
+  if (v->wave == 3)
+    return 2 * x - 1 - edge(x, step);
+  return (x < .5f ? 1.f : -1.f) + edge(x, step) -
+         edge(x < .5f ? x + .5f : x - .5f, step);
+}
+static float envelope(Voice *v) {
+  if (v->age > v->hold) {
+    if (!v->tail) {
+      v->a = NULL;
+      return 0;
+    }
+    v->envelope *= (float)(v->tail - 1) / v->tail;
+    v->tail--;
+    return v->envelope;
+  }
+  if (v->age <= v->attack)
+    return (float)v->age / v->attack;
+  if (v->age <= v->attack + v->fall)
+    return 1 + (v->sustain - 1) * ((float)(v->age - v->attack) / v->fall);
+  return v->sustain;
+}
+static float preset(Voice *v) {
   Preset *a = v->a;
-  v->age++;
-  if (v->age * v->rise < 1)
-    v->envelope = v->age * v->rise;
-  else if (v->age <= v->hold)
-    v->envelope = 1;
-  else
-    v->envelope *= v->decay;
-  if (v->envelope < .00005f && v->age > v->hold && v->age * v->rise >= 1) {
-    v->a = NULL;
-    v->envelope = 0;
-    return 0;
+  if (a->sample) {
+    Sample *s = &samples[a->sample - 1];
+    if (v->cursor >= s->length) {
+      if (s->loop < 0) {
+        v->a = NULL;
+        return 0;
+      }
+      v->cursor = s->loop + fmod(v->cursor - s->length, s->length - s->loop);
+    }
+    int i = (int)v->cursor;
+    float fraction = (float)(v->cursor - i);
+    int j = i + 1 < s->length ? i + 1 : s->loop;
+    float next = j < 0 ? 0 : s->pcm[j];
+    v->cursor += v->stride;
+    return (s->pcm[i] + fraction * (next - s->pcm[i])) / 32768.f;
   }
   v->p += v->step;
   v->q += v->step * (1 + a->spread);
@@ -516,6 +824,34 @@ static float sound(Voice *v) {
     result = wave(v->p * .17f + .5f * wave(.3f * v->envelope));
   if (a->kind == 4)
     result = .6f * wave(v->p) + .4f * wave(v->r);
+  return result;
+}
+static float sound(Voice *v) {
+  v->age++;
+  if (v->adsr) {
+    v->envelope = envelope(v);
+    if (!v->a)
+      return 0;
+  } else {
+    if (v->age * v->rise < 1)
+      v->envelope = v->age * v->rise;
+    else if (v->age <= v->hold)
+      v->envelope = 1;
+    else
+      v->envelope *= v->decay;
+    if (v->envelope < .00005f && v->age > v->hold && v->age * v->rise >= 1) {
+      v->a = NULL;
+      v->envelope = 0;
+      return 0;
+    }
+  }
+  float result = v->wave ? oscillator(v) : preset(v);
+  if (v->b0) {
+    float x = result;
+    result = v->b0 * x + v->z1;
+    v->z1 = v->b1 * x - v->a1 * result + v->z2;
+    v->z2 = v->b0 * x - v->a2 * result;
+  }
   float gain = v->gain;
   if (v->fadeFrames) {
     if (v->age > v->fadeFrames) {
@@ -551,6 +887,7 @@ float *render(int n) {
     if (clockUnits * TICKS >= sub * span)
       tick();
     float l = 0, r = 0, a = 0, b = 0;
+    float input[TRACKS] = {0}, space = 0;
     for (int i = 0; i < VOICES; i++) {
       Voice *v = &voices[i];
       if (!v->a)
@@ -566,10 +903,38 @@ float *render(int n) {
       l += left;
       r += right;
       if (v->a && !outgoing) {
-        a += left * v->a->send;
-        b += right * v->a->send;
+        a += left * v->send;
+        b += right * v->send;
+        input[v->owner] += x * v->tap;
+        space += x * v->room;
       }
     }
+    float wetL = 0, wetR = 0;
+    for (int i = 0; i < sendCount; i++) {
+      int id = sends[i];
+      Tap *tap = &taps[id];
+      float x = tap->age < tap->length
+                    ? 0
+                    : tap->data[(head + DELAY - tap->length) % DELAY];
+      if (tap->age < tap->length)
+        tap->age++;
+      if (fabsf(x) < 1e-12f)
+        x = 0;
+      tap->data[head] = input[id] + tap->feedback * x;
+      wetL += .5f * x;
+      wetR += .5f * x;
+    }
+    if (roomActive)
+      reverb(space, &wetL, &wetR);
+    if (wetFade) {
+      float t = (float)wetFade-- / (rate / 250);
+      wetL += (fadeL - wetL) * t;
+      wetR += (fadeR - wetR) * t;
+    }
+    lastWetL = wetL;
+    lastWetR = wetR;
+    l += wetL;
+    r += wetR;
     float u = echo[0][(head + DELAY - rate * 37 / 100) % DELAY],
           v = echo[1][(head + DELAY - rate * 49 / 100) % DELAY];
     // Fade each old delay tap for 25 ms. Never feed it back into the

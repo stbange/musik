@@ -1600,3 +1600,88 @@ dialog:has(.library) {
     width: 124px;
   }
 }
+.soundOpen {
+  color: var(--mint);
+  border-color: #427368;
+  background: #203336;
+}
+.soundPanel fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: 3px 14px 12px;
+  margin: 0 0 10px;
+  border-radius: 12px;
+}
+.soundPanel legend {
+  color: var(--mint);
+  font-size: 13px;
+  padding: 0 6px;
+}
+.soundPanel .settings {
+  padding: 0;
+}
+.soundPanel .curve {
+  grid-column: span 3;
+  height: 44px;
+  align-self: end;
+  font: 12px/44px var(--mono);
+  color: var(--sub);
+  text-align: center;
+  background:
+    repeating-linear-gradient(90deg, #303346 0 1px, transparent 1px 10%),
+    var(--bg);
+  overflow: hidden;
+  border-radius: 6px;
+}
+.curve div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--mint), #a197f4);
+}
+.soundCode {
+  color: var(--pink);
+  background: var(--bg);
+  padding: 10px;
+  border-radius: 8px;
+  margin: 12px 0 4px;
+  font-family: var(--mono);
+}
+.soundHint {
+  color: var(--sub);
+}
+.soundActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0;
+  background: var(--panel);
+}
+.soundActions .primary {
+  margin-left: auto;
+  color: var(--bg);
+  background: var(--mint);
+}
+@media (max-width: 530px) {
+  .soundPanel .curve {
+    grid-column: span 1;
+    font-size: 10px;
+    line-height: 1.6;
+    display: grid;
+    align-items: center;
+  }
+  .soundPanel .curve div {
+    min-height: 44px;
+  }
+  .soundPanel button {
+    padding: 8px;
+    font-size: 14px;
+    min-height: 44px;
+  }
+  #body:has(.soundPanel) {
+    padding: 8px;
+  }
+  .soundPanel fieldset {
+    padding-inline: 9px;
+  }
+}

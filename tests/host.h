@@ -15,6 +15,7 @@ static void press(SDL_Keycode code, bool ctrl) {
   event(ev, &quit);
 }
 static bool host_checks(void) {
+  REQUIRE(total == 130 && bank[128].sample == 1 && bank[129].sample == 2);
   bool quit = false;
   SDL_Event e = {0};
   e.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
@@ -183,14 +184,15 @@ static bool host_checks(void) {
   REQUIRE(red == 255 && green == 181 && blue == 139 && alpha == 255);
   replace(0, strlen(text),
           "tempo 80\npattern drift = glass [D5] vol 100 to 10 over "
-          "4\ndrift\ndrift transpose 7");
+          "4\ndrift\ndrift transpose 7 low 900 20 room 60 # private");
   REQUIRE(!*error);
   drawdesk(0, 0, revision, 0);
   click((SDL_MouseButtonEvent){.x = 138, .y = 259});
   REQUIRE(strstr(text, "glass [E5]") && !*error);
   prepare_display(&displays[0]);
-  REQUIRE(!strcmp(displays[0].rows[1].line,
-                  "glass  [E5] vol 100 to 10 over 4 transpose 7"));
+  REQUIRE(!strcmp(
+      displays[0].rows[1].line,
+      "glass  [E5] vol 100 to 10 over 4 transpose 7 low 900 20 room 60"));
   replace(0, strlen(text), initial);
   REQUIRE(!*error);
   return true;

@@ -47,7 +47,7 @@ static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
 typedef struct {
   int length, division, at;
   int start[STEPS], width[STEPS];
-  char line[STEPS * 16 + 128]; // four pitches per cell, voice and modifiers
+  char line[STEPS * 16 + 256]; // four pitches per cell, voice and modifiers
 } Caption;
 typedef struct {
   int id, count, tempo;
@@ -103,8 +103,11 @@ static void prepare_display(Display *d) {
       n += SDL_snprintf(c->line + n, sizeof c->line - n, " transpose %d",
                         r->transpose);
     if (r->at >= 0)
-      SDL_snprintf(c->line + n, sizeof c->line - n, " at %d.%d", r->at / 4 + 1,
-                   r->at % 4 + 1);
+      n += SDL_snprintf(c->line + n, sizeof c->line - n, " at %d.%d",
+                        r->at / 4 + 1, r->at % 4 + 1);
+    if (r->soundEnd > r->soundStart)
+      SDL_snprintf(c->line + n, sizeof c->line - n, " %.*s",
+                   r->soundEnd - r->soundStart, text + r->soundStart);
   }
 }
 
@@ -216,6 +219,31 @@ static char *load_asset(const char *file, bool required) {
     exit(1);
   }
   return s;
+}
+static void load_samples(void) {
+  char *manifest = load_asset("assets/samples.txt", false);
+  if (!manifest)
+    return;
+  char *save = NULL;
+  int count = 0;
+  for (char *entry = SDL_strtok_r(manifest, "\r\n", &save); entry && count < 8;
+       entry = SDL_strtok_r(NULL, "\r\n", &save), count++) {
+    size_t n = strspn(entry, "abcdefghijklmnopqrstuvwxyz0123456789_");
+    if (!n || n > 23 || entry[n] != ' ')
+      continue;
+    char path[4096];
+    SDL_snprintf(path, sizeof path, "%sassets/%.*s.wav", SDL_GetBasePath(),
+                 (int)n, entry);
+    SDL_IOStream *file = SDL_IOFromFile(path, "rb");
+    Sint64 length = file ? SDL_GetIOSize(file) : 0;
+    if (length < 48 || length > 64044 ||
+        SDL_ReadIO(file, input(), (size_t)length) != (size_t)length ||
+        !sample_add(entry, (unsigned char *)input(), (int)length))
+      SDL_Log("Skipped unavailable or invalid sample %s", path);
+    if (file)
+      SDL_CloseIO(file);
+  }
+  SDL_free(manifest);
 }
 static char *asset(const char *file) { return load_asset(file, true); }
 static void replace(int from, int to, const char *s) {
@@ -567,6 +595,7 @@ int main(int argc, char **argv) {
                               : asset("assets/start.musik");
   if (!s || strlen(s) > MAX_TEXT || !setup(b, 48000))
     return 1;
+  load_samples();
   if (!lessons(l))
     SDL_Log("Missions unavailable. Free play is enabled.");
   strcpy(text, s);

@@ -13,6 +13,8 @@
     "Cinder": "Electronic"
   },
   "examples": {
+    "silk": "[A3+E4 - - - G3+D4 - - -] room 40",
+    "opal": "[A4 . E5 . B4 .] delay 375 35 25 room 30",
     "default": "[D4 . A4 . F4 . . .]",
     "haze": "[D3+A3 - - -]",
     "choir": "[F3+A3 - - - D3+A3 - - -]",

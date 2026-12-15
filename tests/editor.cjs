@@ -23,6 +23,7 @@ function testContext(publicView = false) {
     HEAPU8: heap,
     _input: e.input,
     _field: e.field,
+    _sample_add: e.sample_add,
     _draw() {},
     ccall(name, ret, types, args) {
       if (name !== "setup") return 1;
@@ -516,7 +517,7 @@ async function browseSounds() {
   assert.throws(() => index(pack, [], [sample, sample], read));
   assert(!run("library"));
   await show();
-  assert.equal(run("library.items.length"), 992);
+  assert.equal(run("library.items.length"), 994);
   click("Melody");
   change('[aria-label="All styles"]', "Ambient");
   change('[aria-label="All lengths"]', "3");
@@ -684,10 +685,10 @@ async function browseSounds() {
   await pending;
   assert(!get("body").textContent.includes("Library unavailable"));
   await show();
-  assert.equal(document.querySelectorAll(".lib-item").length, 128);
+  assert.equal(document.querySelectorAll(".lib-item").length, 130);
   run("fetch=realFetch");
   await show();
-  assert.equal(run("library.items.length"), 992);
+  assert.equal(run("library.items.length"), 994);
   localStorage.setItem("musik-favorites-1", "broken");
   await show();
   const storage = Object.getPrototypeOf(localStorage),
@@ -1494,7 +1495,12 @@ async function patternTests() {
   // second, freshly booted worklet replaying the persisted arrangement.
   const recorded = testContext();
   await ready(recorded);
-  const example = file("assets/drift.musik").toString();
+  const example = file("assets/drift.musik")
+    .toString()
+    .replace(
+      "vol 60",
+      "vol 60 wave square env 20 300 65 800 low 900 25 pan -30 delay 375 35 30 room 40",
+    );
   recorded.run("edit(" + JSON.stringify(example) + ")");
   await recorded.run("start()");
   recorded.get("record").click();
@@ -1505,7 +1511,7 @@ async function patternTests() {
   for (let i = 0; i < 4700; i++) {
     if (i === 210)
       recorded.run(
-        'edit(score.replace("over 16","over 8").replace("E5 .","G5 ."))',
+        'edit(score.replace("over 16","over 8").replace("E5 .","G5 .").replace("low 900","high 1200").replace("35 30","45 50"))',
       );
     if (i === 310) recorded.get("launch").click();
     audio.push(recorded.tick(1, true));
@@ -1534,7 +1540,106 @@ async function patternTests() {
   );
 }
 
+async function soundTests() {
+  const t = testContext();
+  await ready(t);
+  const { get, run, tick, click, document, window } = t;
+  const one = (selector) => document.querySelector(selector);
+  const open = (row = 2) => {
+    one(".row:nth-child(" + row + ") .name").click();
+    click("Sound & effects");
+  };
+  const set = (name, value) => {
+    const el = Array.from(document.querySelectorAll(".soundPanel label")).find(
+      (l) => l.firstChild.textContent === name,
+    ).lastElementChild;
+    assert(!el.disabled, name);
+    el.value = value;
+    el.dispatchEvent(new window.Event("input", { bubbles: true }));
+  };
+  const prefix =
+    "# Łódź\r\ntempo 80 seed 12\r\npattern p = glass [A4 . D5]\r\np\r\np vol 055";
+  const comment = "  # low 50 50 · secret\r\n";
+  const fx =
+    "  wave  saw env 10  300 50 900\tlow 0880 40 pan + 030 delay 375 35 025 room 20 solo";
+  const raw = prefix + fx + comment;
+  run("edit(" + JSON.stringify(raw) + ")");
+  open();
+  click("Apply sound");
+  assert.equal(run("score"), raw);
+  open();
+  set("Feedback · %", 86);
+  assert(one(".soundActions .primary").disabled);
+  assert(one(".soundHint").textContent.includes("85"));
+  set("Feedback · %", 40);
+  click("Listen");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert(tick(2).some((x) => x !== 0));
+  assert(run("audition && !running && !take.length"));
+  click("Stop preview");
+  assert(!run("audition"));
+  assert.equal(run("score"), raw);
+  click("Apply sound");
+  const revised = raw.replace("375 35 025", "375 40 25");
+  assert.equal(run("score"), revised);
+  assert.equal(run("rows[0].sound"), "");
+  assert(!run("modifiers(rows[1])").includes("secret"));
+  assert(run("modifiers(rows[1])").endsWith("delay 375 40 25 room 20 solo"));
+  one(".row:nth-child(2) .name").click();
+  one(".settings select").value = 2;
+  click("Apply");
+  assert.equal(run("score"), revised.replace("vol", "step 1/2 vol"));
+  get("undo").click();
+  get("undo").click();
+  assert.equal(run("score"), raw);
+  open();
+  click("Reset");
+  click("Apply sound");
+  assert.equal(run("score"), prefix + comment);
+  open();
+  set("Waveform", "square");
+  set("Shape", "env");
+  set("Attack · ms", 25);
+  set("Filter", "high");
+  set("Cutoff · Hz", 470);
+  set("Stereo", "pan");
+  set("Pan · L / R", -70);
+  set("Echo", "delay");
+  set("Room · %", 45);
+  set("Channel", "mute");
+  click("Apply sound");
+  assert.equal(
+    run("score"),
+    prefix +
+      " wave square env 25 240 65 800 high 470 20 pan -70 delay 375 35 25 room 45 mute" +
+      comment,
+  );
+  open();
+  set("Channel", "solo");
+  click("Apply sound");
+  assert(run("score").endsWith("45 solo" + comment));
+  get("files").click();
+  click("Try Night Harbour · sound design");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(run("score"), file("assets/harbor.musik").toString());
+  await run("start()");
+  tick();
+  open(1);
+  assert(one(".soundActions button").disabled);
+  set("Cutoff · Hz", 2000);
+  click("Apply sound");
+  assert(run("live.text.includes('low 780') && score.includes('low 2000')"));
+  get("launch").click();
+  tick(300);
+  assert(run("live.text.includes('low 2000')"));
+  get("play").click();
+  console.log(
+    "Sound controls, audition, invalid feedback, private mix, undo and Launch passed",
+  );
+}
+
 async function tests() {
+  await soundTests();
   await patternTests();
   await recoveryTests();
   await setListTests();
