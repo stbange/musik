@@ -1,81 +1,107 @@
-const {chromium}=require('playwright')
-const assert=require('node:assert/strict')
-const url=process.env.MUSIK_URL || 'http://localhost:3000/'
-async function test(browser,mobile) {
- const page=await browser.newPage({viewport:mobile?{width:360,height:720}:{width:1400,height:940},isMobile:mobile,hasTouch:mobile})
- const errors=[]
- page.on('pageerror',e=>errors.push(e.message))
- // Measure the actual output of the worklet in an independent analyser.
- await page.addInitScript(()=>{
- const original=AudioWorkletNode.prototype.connect
- AudioWorkletNode.prototype.connect=function(destination){
- const meter=this.context.createAnalyser()
- original.call(this,meter)
- window.signalLevel=()=>{
- const data=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(data)
- return Math.max(...data.map(Math.abs))
- }
- return original.call(this,destination)
- }
- })
- page.setDefaultTimeout(12000)
- await page.goto(url)
- const click=async selector=>mobile?page.tap(selector):page.click(selector)
- await page.waitForSelector('#play:enabled')
- await page.waitForSelector('.row')
- assert.equal(await page.locator('.row').count(),2)
- const code=page.locator('#source')
- const initial=await code.inputValue()
- await click('#play')
- await page.waitForFunction(()=>window.signalLevel?.()>.001)
- await click('.row:nth-child(2) .cells button:nth-child(3)')
- await page.getByRole('button',{name:'E5',exact:true}).click()
- assert.equal(await code.inputValue(),initial.replace('D5','E5'))
- await page.waitForSelector('#status:text("Private draft")')
- if(mobile)await click('#launch')
- else await page.keyboard.press('Control+Enter')
- await page.waitForSelector('#status:text("Playing")')
- await page.waitForSelector('#guide:text("Complete")')
- await click('#undo')
- assert.equal(await code.inputValue(),initial)
- await code.fill('tempo 80\nhaze [')
- await page.waitForSelector('#message.bad')
- assert(await page.isDisabled('#launch'))
- await page.waitForFunction(()=>window.signalLevel()>.001)
- await click('#undo')
- await click('#record')
- await page.waitForTimeout(1000)
- await click('#launch')
- await page.waitForSelector('#status:text("Playing")')
- await click('#record')
- assert(await page.getByText('Captured arrangement').isVisible())
- await page.getByText('▶ Replay').click()
- await page.waitForSelector('#status:text("Stopped")')
- await click('#play')
- const [stage]=await Promise.all([page.waitForEvent('popup'),click('#stage')])
- await stage.waitForSelector('#skytext:text("glass")')
- assert(!(await stage.locator('#skytext').innerText()).includes('#'))
- await code.fill(initial.replace('D5','F5'))
- await page.waitForTimeout(900)
- assert(!(await stage.locator('#skytext').innerText()).includes('F5'))
- await click('#launch')
- await stage.waitForSelector('#skytext:text("F5")')
- await stage.close()
- await click('#play')
- await click('#library')
- await page.getByText('Scene',{exact:true}).click()
- await page.getByText('Dawn Rise',{exact:true}).click()
- await page.waitForSelector('#message:text("Ready")')
- const saved=await code.inputValue()
- await page.reload()
- await page.waitForSelector('#play:enabled')
- assert.equal(await code.inputValue(),saved)
- assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
- assert.deepEqual(errors,[])
- console.log(mobile?'Touch':'Desktop','passed')
- await page.close()
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const url = process.env.MUSIK_URL || "http://localhost:3000/";
+async function test(browser, mobile) {
+  const page = await browser.newPage({
+    viewport: mobile
+      ? { width: 360, height: 720 }
+      : { width: 1400, height: 940 },
+    isMobile: mobile,
+    hasTouch: mobile,
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  // Measure the actual output of the worklet in an independent analyser.
+  await page.addInitScript(() => {
+    const original = AudioWorkletNode.prototype.connect;
+    AudioWorkletNode.prototype.connect = function (destination) {
+      const meter = this.context.createAnalyser();
+      original.call(this, meter);
+      window.signalLevel = () => {
+        const data = new Float32Array(meter.fftSize);
+        meter.getFloatTimeDomainData(data);
+        return Math.max(...data.map(Math.abs));
+      };
+      return original.call(this, destination);
+    };
+  });
+  page.setDefaultTimeout(12000);
+  await page.goto(url);
+  const click = async (selector) =>
+    mobile ? page.tap(selector) : page.click(selector);
+  await page.waitForSelector("#play:enabled");
+  await page.waitForSelector(".row");
+  assert.equal(await page.locator(".row").count(), 2);
+  const code = page.locator("#source");
+  const initial = await code.inputValue();
+  await click("#play");
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await click(".row:nth-child(2) .cells button:nth-child(3)");
+  await page.getByRole("button", { name: "E5", exact: true }).click();
+  assert.equal(await code.inputValue(), initial.replace("D5", "E5"));
+  await page.waitForSelector('#status:text("Private draft")');
+  if (mobile) await click("#launch");
+  else await page.keyboard.press("Control+Enter");
+  await page.waitForSelector('#status:text("Playing")');
+  await page.waitForSelector('#guide:text("Complete")');
+  await click("#undo");
+  assert.equal(await code.inputValue(), initial);
+  await code.fill("tempo 80\nhaze [");
+  await page.waitForSelector("#message.bad");
+  assert(await page.isDisabled("#launch"));
+  await page.waitForFunction(() => window.signalLevel() > 0.001);
+  await click("#undo");
+  await click("#record");
+  await page.waitForTimeout(1000);
+  await click("#launch");
+  await page.waitForSelector('#status:text("Playing")');
+  await click("#record");
+  assert(await page.getByText("Captured arrangement").isVisible());
+  await page.getByText("▶ Replay").click();
+  await page.waitForSelector('#status:text("Stopped")');
+  await click("#play");
+  const [stage] = await Promise.all([
+    page.waitForEvent("popup"),
+    click("#stage"),
+  ]);
+  await stage.waitForSelector('#skytext:text("glass")');
+  assert(!(await stage.locator("#skytext").innerText()).includes("#"));
+  await code.fill(initial.replace("D5", "F5"));
+  await page.waitForTimeout(900);
+  assert(!(await stage.locator("#skytext").innerText()).includes("F5"));
+  await click("#launch");
+  await stage.waitForSelector('#skytext:text("F5")');
+  await stage.close();
+  await click("#play");
+  await click("#library");
+  await page.getByText("Scene", { exact: true }).click();
+  await page.getByText("Dawn Rise", { exact: true }).click();
+  await page.waitForSelector('#message:text("Ready")');
+  const saved = await code.inputValue();
+  await page.reload();
+  await page.waitForSelector("#play:enabled");
+  assert.equal(await code.inputValue(), saved);
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  assert.deepEqual(errors, []);
+  console.log(mobile ? "Touch" : "Desktop", "passed");
+  await page.close();
 }
-;(async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROMIUM || undefined,args:['--enable-unsafe-swiftshader']})
- try{await test(b,false);await test(b,true)}finally{await b.close()}
-})().catch(e=>{console.error(e);process.exitCode=1})
+(async () => {
+  const b = await chromium.launch({
+    executablePath: process.env.CHROMIUM || undefined,
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  try {
+    await test(b, false);
+    await test(b, true);
+  } finally {
+    await b.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

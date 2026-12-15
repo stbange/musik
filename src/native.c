@@ -1,0 +1,371 @@
+#include "engine.h"
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+extern int stage(const char *, const char *);
+extern SDL_Window *stage_window(void);
+extern void draw(int, int, double, double, int, int);
+extern int lessons(const char *);
+extern const char *lesson(int, int, int);
+
+static SDL_AudioStream *stream;
+static SDL_Window *desk;
+static SDL_Renderer *renderer;
+static char text[MAX_TEXT + 1], previous[MAX_TEXT + 1], status[128];
+static int cursor, last_cursor, revision;
+static bool running, visible;
+static const char *error;
+
+static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
+                        int total_bytes) {
+  (void)data;
+  (void)total_bytes;
+  int frames = (needed + 7) / 8;
+  while (frames > 0) {
+    int k = frames > BLOCK ? BLOCK : frames;
+    SDL_PutAudioStreamData(s, render(k), k * 8);
+    frames -= k;
+  }
+}
+static void launch(void) {
+  if (*error)
+    return;
+  SDL_LockAudioStream(stream);
+  commit(++revision, !running, 0);
+  running = true;
+  SDL_UnlockAudioStream(stream);
+  SDL_ResumeAudioStreamDevice(stream);
+}
+static void halt(void) {
+  SDL_PauseAudioStreamDevice(stream);
+  SDL_LockAudioStream(stream);
+  stop();
+  running = false;
+  SDL_ClearAudioStream(stream);
+  SDL_UnlockAudioStream(stream);
+  error = parse(text);
+}
+static char *asset(const char *file) {
+  char path[4096];
+  SDL_snprintf(path, sizeof path, "%s%s", SDL_GetBasePath(), file);
+  char *s = SDL_LoadFile(path, NULL);
+  if (!s) {
+    SDL_Log("Missing %s", path);
+    exit(1);
+  }
+  return s;
+}
+static void replace(int from, int to, const char *s) {
+  int n = (int)strlen(s);
+  if (strlen(text) + n - (to - from) > MAX_TEXT)
+    return;
+  strcpy(previous, text);
+  last_cursor = cursor;
+  memmove(text + from + n, text + to, strlen(text + to) + 1);
+  memcpy(text + from, s, n);
+  cursor = from + n;
+  error = parse(text);
+}
+static int boundary(int i, int dir) {
+  int n = (int)strlen(text);
+  do {
+    i += dir;
+  } while (i > 0 && i < n && (text[i] & 0xc0) == 0x80);
+  return i < 0 ? 0 : i > n ? n : i;
+}
+static void key(SDL_KeyboardEvent ev) {
+  bool ctrl = ev.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI);
+  switch (ev.key) {
+  case SDLK_F2:
+    visible = !visible;
+    if (visible)
+      SDL_ShowWindow(stage_window());
+    else
+      SDL_HideWindow(stage_window());
+    break;
+  case SDLK_F5:
+    if (running)
+      halt();
+    else
+      launch();
+    break;
+  case SDLK_RETURN:
+    if (ctrl)
+      launch();
+    else
+      replace(cursor, cursor, "\n");
+    break;
+  case SDLK_ESCAPE:
+    SDL_LockAudioStream(stream);
+    cancel();
+    SDL_UnlockAudioStream(stream);
+    break;
+  case SDLK_LEFT:
+    cursor = boundary(cursor, -1);
+    break;
+  case SDLK_RIGHT:
+    cursor = boundary(cursor, 1);
+    break;
+  case SDLK_HOME:
+    while (cursor && text[cursor - 1] != '\n')
+      cursor--;
+    break;
+  case SDLK_END:
+    while (text[cursor] && text[cursor] != '\n')
+      cursor++;
+    break;
+  case SDLK_DELETE:
+    replace(cursor, boundary(cursor, 1), "");
+    break;
+  case SDLK_BACKSPACE:
+    replace(boundary(cursor, -1), cursor, "");
+    break;
+  case SDLK_Z:
+    if (ctrl) {
+      char tmp[MAX_TEXT + 1];
+      strcpy(tmp, text);
+      int pos = cursor;
+      strcpy(text, previous);
+      cursor = last_cursor;
+      strcpy(previous, tmp);
+      last_cursor = pos;
+      error = parse(text);
+    }
+    break;
+  case SDLK_C:
+    if (ctrl)
+      SDL_SetClipboardText(text);
+    break;
+  case SDLK_V:
+    if (ctrl) {
+      char *s = SDL_GetClipboardText();
+      if (s) {
+        replace(cursor, cursor, s);
+        SDL_free(s);
+      }
+    }
+    break;
+  case SDLK_S:
+    if (ctrl) {
+      char *dir = SDL_GetPrefPath("Musik", "Orbit");
+      char path[4096];
+      SDL_snprintf(path, sizeof path, "%sloop.musik", dir ? dir : "");
+      char temp[4096];
+      SDL_snprintf(temp, sizeof temp, "%s.tmp", path);
+      bool ok = dir && SDL_SaveFile(temp, text, strlen(text)) &&
+                SDL_RenamePath(temp, path);
+      SDL_free(dir);
+      SDL_snprintf(status, sizeof status, "%s", ok ? path : "Failed to save");
+    }
+    break;
+  default:
+    break;
+  }
+}
+static void color(int c) {
+  SDL_SetRenderDrawColor(renderer, c >> 16, (c >> 8) & 255, c & 255, 255);
+}
+static void label(int x, int y, int c, const char *s) {
+  color(c);
+  SDL_RenderDebugText(renderer, x, y, s);
+}
+static void drawdesk(int beat, double local, int id, int queued) {
+  color(0x111320);
+  SDL_RenderClear(renderer);
+  label(15, 14, 0x77edda, "MUSIK  /  ORBIT");
+  label(170, 14, 0xfefbff, running ? "F5 Stop" : "F5 Play");
+  label(270, 14, 0xc8adff, "Ctrl+Enter Launch    Esc Cancel    F2 Stage");
+  char buf[192];
+  SDL_snprintf(buf, sizeof buf, "Beat %d    Active %d    Queued %d    Draft %d",
+               beat + 1, id, queued, revision + 1);
+  label(15, 39, 0xf3c286, buf);
+  label(15, 65, 0xa7adc8,
+        "SOURCE   |   Click to position caret   Ctrl+Z undo   Ctrl+S save");
+  int x = 15, y = 85, lines = 0;
+  for (int i = 0; i < cursor; i++)
+    if (text[i] == '\n')
+      lines++;
+  int first = lines > 7 ? lines - 7 : 0;
+  for (int i = 0;; i++) {
+    if (first) {
+      if (text[i] == '\n')
+        first--;
+      continue;
+    }
+    if (y > 202)
+      break;
+    if (cursor == i) {
+      SDL_FRect r = {(float)x, (float)y, 1, 10};
+      color(0xffbf93);
+      SDL_RenderFillRect(renderer, &r);
+    }
+    if (!text[i])
+      break;
+    if (text[i] == '\n') {
+      x = 15;
+      y += 15;
+    } else if ((text[i] & 0xc0) != 0x80) {
+      char ch[2] = {text[i], 0};
+      if (x < 614)
+        label(x, y, 0xe9ebff, ch);
+      x += 8;
+    }
+  }
+  label(15, 215, *error ? 0xff826e : 0x78edce,
+        *error ? error
+               : "PATTERNS    |   Click a cell to cycle notes   Right click "
+                 "for rest");
+  if (!*error)
+    for (int i = 0; i < draft.count && i < 6; i++) {
+      Track *t = &draft.rows[i];
+      y = 236 + 22 * i;
+      label(15, y, 0xacc7fa, bank[t->preset].name);
+      for (int j = 0; j < t->length && j < 13; j++) {
+        x = 133 + j * 37;
+        SDL_FRect r = {(float)x, (float)y - 5, 34, 18};
+        color(running && ((int)(local * t->division) % t->length == j)
+                  ? 0x516886
+                  : 0x25283e);
+        SDL_RenderFillRect(renderer, &r);
+        Cell *c = &t->cells[j];
+        SDL_snprintf(buf, sizeof buf, "%.*s", SDL_min(4, c->to - c->from),
+                     text + c->from);
+        label(x + 3, y, i % 2 ? 0xffbd96 : 0x78edce, buf);
+      }
+    }
+  label(15, 376, 0xc7b3ff, status[0] ? status : lesson(1, 1, 0));
+  SDL_RenderPresent(renderer);
+}
+static void click(SDL_MouseButtonEvent e) {
+  int x = e.x, y = e.y;
+  if (y >= 80 && y < 205) {
+    int line = 0;
+    for (int i = 0; i < cursor; i++)
+      if (text[i] == '\n')
+        line++;
+    int goal = SDL_max(0, line - 7) + (y - 80) / 15;
+    cursor = 0;
+    while (goal && text[cursor])
+      if (text[cursor++] == '\n')
+        goal--;
+    for (int i = 0; i < (x - 12) / 8 && text[cursor] && text[cursor] != '\n';
+         i++)
+      cursor = boundary(cursor, 1);
+  }
+  if (*error || x < 133 || y < 231)
+    return;
+  int i = (y - 231) / 22, j = (x - 133) / 37;
+  if (i >= draft.count || i >= 6 || j >= draft.rows[i].length || j >= 13)
+    return;
+  Cell c = draft.rows[i].cells[j];
+  const char *notes[] = {".",  "D3", "F3", "A3", "C4", "E4",
+                         "G4", "A4", "D5", "E5", "G5"};
+  int at = 0;
+  for (int k = 0; k < 11; k++)
+    if (strlen(notes[k]) == (size_t)(c.to - c.from) &&
+        !strncmp(text + c.from, notes[k], c.to - c.from))
+      at = k;
+  replace(c.from, c.to,
+          e.button == SDL_BUTTON_RIGHT ? "." : notes[(at + 1) % 11]);
+}
+static void event(SDL_Event ev, bool *quit) {
+
+  if (ev.type == SDL_EVENT_QUIT)
+    *quit = true;
+  if (ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+    if (ev.window.windowID == SDL_GetWindowID(desk))
+      *quit = true;
+    else {
+      SDL_HideWindow(stage_window());
+      visible = false;
+    }
+  }
+  if (ev.type == SDL_EVENT_KEY_DOWN)
+    key(ev.key);
+  if (ev.type == SDL_EVENT_TEXT_INPUT)
+    replace(cursor, cursor, ev.text.text);
+  if (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
+      ev.button.windowID == SDL_GetWindowID(desk)) {
+    SDL_ConvertEventToRenderCoordinates(renderer, &ev);
+    click(ev.button);
+  }
+}
+#ifdef UNIT_HOST
+#include "../tests/host.h"
+#endif
+int main(int argc, char **argv) {
+  bool test = argc > 1 && !strcmp(argv[1], "--smoke");
+  char *v = asset("assets/sky.vert"), *f = asset("assets/sky.frag");
+  if (!stage(v, f)) {
+    SDL_Log("%s", SDL_GetError());
+    return 1;
+  }
+  SDL_free(v);
+  SDL_free(f);
+  SDL_HideWindow(stage_window());
+  char *b = asset("assets/voices.txt"), *l = asset("scripts/mission.lua");
+  char *s = argc > 1 && !test ? SDL_LoadFile(argv[1], NULL)
+                              : asset("assets/start.musik");
+  if (!s || strlen(s) > MAX_TEXT || !setup(b, 48000) || !lessons(l))
+    return 1;
+  strcpy(text, s);
+  strcpy(previous, text);
+  SDL_free(b);
+  SDL_free(s);
+  SDL_free(l);
+  error = parse(text);
+  cursor = (int)strlen(text);
+  if (!SDL_InitSubSystem(SDL_INIT_AUDIO) ||
+      !SDL_CreateWindowAndRenderer("Musik Studio", 1240, 800,
+                                   SDL_WINDOW_RESIZABLE, &desk, &renderer))
+    return 1;
+  SDL_SetRenderLogicalPresentation(renderer, 620, 400,
+                                   SDL_LOGICAL_PRESENTATION_LETTERBOX);
+  SDL_StartTextInput(desk);
+  SDL_AudioSpec format = {SDL_AUDIO_F32, 2, 48000};
+  stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &format,
+                                     mix, NULL);
+  if (!stream) {
+    SDL_Log("%s", SDL_GetError());
+    return 1;
+  }
+#ifdef UNIT_HOST
+  if (!host_checks())
+    return 2;
+#endif
+  bool quit = false;
+  Uint64 start = SDL_GetTicks();
+  if (test) {
+    launch();
+    visible = true;
+  }
+  int events = 0;
+  while (!quit) {
+    SDL_Event ev;
+    while (SDL_PollEvent(&ev)) {
+      event(ev, &quit);
+    }
+    SDL_LockAudioStream(stream);
+    int beat = state(2), id = state(0), queue = state(1);
+    events = state(4);
+    double pos = state(3) + phase();
+    int a = id ? active.rows[0].length : 4,
+        bn = id && active.count > 1 ? active.rows[1].length : 3;
+    SDL_UnlockAudioStream(stream);
+    if (visible) {
+      int w, h;
+      SDL_GetWindowSizeInPixels(stage_window(), &w, &h);
+      draw(w, h, SDL_GetTicks() * .001, pos, a, bn);
+    }
+    drawdesk(beat, pos, id, queue);
+    if (test && SDL_GetTicks() - start > 1200)
+      quit = true;
+    SDL_Delay(16);
+  }
+  SDL_DestroyAudioStream(stream);
+  SDL_Quit();
+  return test && events < 2;
+}

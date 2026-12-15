@@ -1,481 +1,1038 @@
-const $=id=>document.getElementById(id)
-const source=$('source'),grid=$('grid'),dialog=$('dialog'),body=$('body'),canvas=$('canvas')
-const publicView=location.hash==='#stage'
-document.body.classList.toggle('public',publicView)
-const enc=new TextEncoder(), dec=new TextDecoder()
-const bytes=s=>enc.encode(s+'\0')
-const colors=['#78ebd5','#ffb278','#c8aeff','#80baff','#f98fbb']
-let mod,parse,field,mission,voices,library,bank,wasm,sky=false,starter
-let score='',rows=[],error='',history=[],future=[],selected,drag
-let ctx,node,running=false,loading=false,id=0,live,queued,versions=new Map(),meter
-let take=[],recording=false,sections=[],replay=false,progress=0,level=1,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-let projector,black=false,stagePos=0,lengths=[4,3],lastFrame=0
-const append=(parent,tag,text,cls='')=>{
- const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n
+const $ = (id) => document.getElementById(id);
+const source = $("source"),
+  grid = $("grid"),
+  dialog = $("dialog"),
+  body = $("body"),
+  canvas = $("canvas");
+const publicView = location.hash === "#stage";
+document.body.classList.toggle("public", publicView);
+const enc = new TextEncoder(),
+  dec = new TextDecoder();
+const bytes = (s) => enc.encode(s + "\0");
+const colors = ["#78ebd5", "#ffb278", "#c8aeff", "#80baff", "#f98fbb"];
+let mod,
+  parse,
+  field,
+  mission,
+  voices,
+  library,
+  bank,
+  wasm,
+  sky = false,
+  starter;
+let score = "",
+  rows = [],
+  error = "",
+  history = [],
+  future = [],
+  selected,
+  drag;
+let ctx,
+  node,
+  running = false,
+  loading = false,
+  id = 0,
+  live,
+  queued,
+  versions = new Map(),
+  meter;
+let take = [],
+  recording = false,
+  sections = [],
+  replay = false,
+  progress = 0,
+  level = 1,
+  reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let projector,
+  black = false,
+  stagePos = 0,
+  lengths = [4, 3],
+  lastFrame = 0;
+const append = (parent, tag, text, cls = "") => {
+  const n = document.createElement(tag);
+  n.textContent = text;
+  n.className = cls;
+  parent.append(n);
+  return n;
+};
+function button(parent, text, click, cls = "choice") {
+  const b = append(parent, "button", text, cls);
+  b.onclick = click;
+  return b;
 }
-function button(parent,text,click,cls='choice'){
- const b=append(parent,'button',text,cls);b.onclick=click;return b
+function modal(title) {
+  $("heading").textContent = title;
+  body.replaceChildren();
+  if (!dialog.open) dialog.showModal();
 }
-function modal(title){
- $('heading').textContent=title;body.replaceChildren()
- if(!dialog.open)dialog.showModal()
+function save() {
+  try {
+    localStorage.setItem(
+      "musik-1",
+      JSON.stringify({ score, take, sections, progress, level }),
+    );
+  } catch {
+    $("info").textContent = "Storage full · export project";
+  }
 }
-function save(){
- try{localStorage.setItem('musik-1',JSON.stringify({score,take,sections,progress,level}))}
- catch{$('info').textContent='Storage full · export project'}
+function read(raw) {
+  if (raw.includes("\0") || bytes(raw).length > 16385)
+    return { error: "Use up to 16 KiB of plain text" };
+  const error = parse(raw);
+  if (error) return { error };
+  const data = enc.encode(raw);
+  const offset = (p) => dec.decode(data.subarray(0, p)).length;
+  const rows = [];
+  for (let i = 0; i < field(-1, -1, 0); i++) {
+    const f = (k) => field(i, -1, k),
+      at = (k) => offset(f(k));
+    const notes = [];
+    for (let j = 0; j < f(4); j++) {
+      const start = offset(field(i, j, 0)),
+        end = offset(field(i, j, 1));
+      notes.push({ start, end, text: raw.slice(start, end) });
+    }
+    rows.push({
+      start: at(0),
+      end: at(1),
+      name: at(2),
+      voice: voices[f(3)],
+      close: at(5),
+      notes,
+      division: f(6),
+      volume: f(7),
+      chance: f(8),
+    });
+  }
+  return { rows, tempo: field(-1, 0, 1), pos: offset(field(-1, 0, 2)) };
 }
-function read(raw){
- if(raw.includes('\0')||bytes(raw).length>16385)return {error:'Use up to 16 KiB of plain text'}
- const error=parse(raw)
- if(error)return {error}
- const data=enc.encode(raw)
- const offset=p=>dec.decode(data.subarray(0,p)).length
- const rows=[]
- for(let i=0;i<field(-1,-1,0);i++){
- const f=k=>field(i,-1,k), at=k=>offset(f(k))
- const notes=[]
- for(let j=0;j<f(4);j++){
- const start=offset(field(i,j,0)),end=offset(field(i,j,1))
- notes.push({start,end,text:raw.slice(start,end)})
- }
- rows.push({start:at(0),end:at(1),name:at(2),voice:voices[f(3)],close:at(5),notes,division:f(6),volume:f(7),chance:f(8)})
- }
- return {rows,tempo:field(-1,0,1),pos:offset(field(-1,0,2))}
+function paint() {
+  const dest = $("paint");
+  dest.replaceChildren();
+  let r = 0;
+  const lines = source.value.split("\n");
+  lines.forEach((s, i) => {
+    const parts = s.match(/^(\s*)([a-z0-9_]+)?(.*)$/);
+    const key = parts[2] || "";
+    append(dest, "span", parts[1]);
+    const color = colors[r % colors.length];
+    const isRow = voices.includes(key);
+    const first = append(dest, "b", key);
+    if (isRow) {
+      first.style.color = color;
+      r++;
+    }
+    const rest = parts[3],
+      pos = rest.search(/(^|\s)#/);
+    const text = pos < 0 ? rest : rest.slice(0, pos);
+    for (const token of text.split(/(\[|\]|[A-G][#b]?[1-7])/g)) {
+      const n = append(dest, "span", token);
+      if (isRow && /^[A-G]/.test(token)) n.style.color = color;
+    }
+    if (pos >= 0) append(dest, "em", rest.slice(pos));
+    dest.append("\n");
+  });
+  $("numbers").textContent = lines.map((_, i) => i + 1).join("\n");
+  source.onscroll();
 }
-function paint(){
- const dest=$('paint');dest.replaceChildren()
- let r=0
- const lines=source.value.split('\n')
- lines.forEach((s,i)=>{
- const parts=s.match(/^(\s*)([a-z0-9_]+)?(.*)$/)
- const key=parts[2]||''
- append(dest,'span',parts[1])
- const color=colors[r%colors.length]
- const isRow=voices.includes(key)
- const first=append(dest,'b',key)
- if(isRow){first.style.color=color;r++}
- const rest=parts[3],pos=rest.search(/(^|\s)#/)
- const text=pos<0?rest:rest.slice(0,pos)
- for(const token of text.split(/(\[|\]|[A-G][#b]?[1-7])/g)){
- const n=append(dest,'span',token)
- if(isRow&&/^[A-G]/.test(token))n.style.color=color
- }
- if(pos>=0)append(dest,'em',rest.slice(pos))
- dest.append('\n')
- })
- $('numbers').textContent=lines.map((_,i)=>i+1).join('\n')
- source.onscroll()
+source.onscroll = () => {
+  $("paint").scrollTop = $("numbers").scrollTop = source.scrollTop;
+  $("paint").scrollLeft = source.scrollLeft;
+};
+let current;
+function edit(raw, remember = true) {
+  if (remember && raw !== score) {
+    history.push(score);
+    if (history.length > 100) history.shift();
+    future = [];
+  }
+  score = raw;
+  if (source.value !== raw.replace(/\r\n?/g, "\n")) source.value = raw;
+  current = read(raw);
+  error = current.error || "";
+  rows = current.rows || [];
+  if (!error) $("tempo").value = current.tempo;
+  $("message").textContent =
+    error || "✓  Ready   ·   " + rows.length + " layers";
+  $("message").classList.toggle("bad", !!error);
+  $("undo").disabled = !history.length;
+  $("redo").disabled = !future.length;
+  paint();
+  build();
+  status();
+  save();
 }
-source.onscroll=()=>{$('paint').scrollTop=$('numbers').scrollTop=source.scrollTop;$('paint').scrollLeft=source.scrollLeft}
-let current
-function edit(raw,remember=true){
- if(remember&&raw!==score){history.push(score);if(history.length>100)history.shift();future=[]}
- score=raw
- if(source.value!==raw.replace(/\r\n?/g,'\n'))source.value=raw
- current=read(raw)
- error=current.error||''
- rows=current.rows||[]
- if(!error)$('tempo').value=current.tempo
- $('message').textContent=error||'✓  Ready   ·   '+rows.length+' layers'
- $('message').classList.toggle('bad',!!error)
- $('undo').disabled=!history.length;$('redo').disabled=!future.length
- paint();build();status();save()
+function patch(start, end, s) {
+  const v = score.slice(0, start) + s + score.slice(end);
+  edit(v);
+  if (dialog.open) dialog.close();
+  const a = v.slice(0, start).replace(/\r\n?/g, "\n").length;
+  source.setSelectionRange(a, a + s.length);
+  highlight();
 }
-function patch(start,end,s){
- const v=score.slice(0,start)+s+score.slice(end)
- edit(v)
- if(dialog.open)dialog.close()
- const a=v.slice(0,start).replace(/\r\n?/g,'\n').length
- source.setSelectionRange(a,a+s.length)
- highlight()
+function undo(redo = false) {
+  const from = redo ? future : history,
+    to = redo ? history : future;
+  if (from.length) {
+    to.push(score);
+    edit(from.pop(), false);
+  }
 }
-function undo(redo=false){
- const from=redo?future:history,to=redo?history:future
- if(from.length){to.push(score);edit(from.pop(),false)}
+$("undo").onclick = () => undo();
+$("redo").onclick = () => undo(true);
+source.oninput = () => {
+  const old = score.replace(/\r\n?/g, "\n"),
+    s = source.value;
+  let i = 0,
+    j = 0;
+  while (i < s.length && s[i] === old[i]) i++;
+  while (
+    j < Math.min(s.length, old.length) - i &&
+    s[s.length - 1 - j] === old[old.length - 1 - j]
+  )
+    j++;
+  const start = rawIndex(i),
+    end = rawIndex(old.length - j);
+  edit(
+    score.slice(0, start) +
+      s
+        .slice(i, s.length - j)
+        .replace(/\n/g, score.includes("\r\n") ? "\r\n" : "\n") +
+      score.slice(end),
+  );
+  highlight();
+};
+function rawIndex(i) {
+  let j = 0;
+  while (i-- > 0 && j < score.length) {
+    if (score[j] === "\r" && score[j + 1] === "\n") j++;
+    j++;
+  }
+  return j;
 }
-$('undo').onclick=()=>undo()
-$('redo').onclick=()=>undo(true)
-source.oninput=()=>{
- const old=score.replace(/\r\n?/g,'\n'),s=source.value
- let i=0,j=0
- while(i<s.length&&s[i]===old[i])i++
- while(j<Math.min(s.length,old.length)-i&&s[s.length-1-j]===old[old.length-1-j])j++
- const start=rawIndex(i),end=rawIndex(old.length-j)
- edit(score.slice(0,start)+s.slice(i,s.length-j).replace(/\n/g,score.includes('\r\n')?'\r\n':'\n')+score.slice(end))
- highlight()
+function highlight() {
+  const at = rawIndex(source.selectionStart);
+  rows.forEach((r) =>
+    r.notes.forEach((n) =>
+      n.el.classList.toggle("focus", at >= n.start && at < n.end),
+    ),
+  );
 }
-function rawIndex(i){
- let j=0
- while(i-->0&&j<score.length){if(score[j]==='\r'&&score[j+1]==='\n')j++;j++}
- return j
+source.onclick = source.onkeyup = highlight;
+$("tempo").onchange = () => {
+  if (!error)
+    patch(
+      current.pos,
+      current.pos + score.slice(current.pos).match(/^\d+/)[0].length,
+      String(Math.max(40, Math.min(240, Math.round(+$("tempo").value)))),
+    );
+};
+function move(i, j) {
+  if (i === j || !rows[j]) return;
+  const values = rows.map((r) => score.slice(r.start, r.end));
+  values.splice(j, 0, ...values.splice(i, 1));
+  let s = score;
+  for (let k = rows.length - 1; k >= 0; k--)
+    s = s.slice(0, rows[k].start) + values[k] + s.slice(rows[k].end);
+  edit(s);
+  dialog.close();
 }
-function highlight(){
- const at=rawIndex(source.selectionStart)
- rows.forEach(r=>r.notes.forEach(n=>n.el.classList.toggle('focus',at>=n.start&&at<n.end)))
+function controls(i) {
+  const r = rows[i];
+  modal("Layer · " + r.voice);
+  button(body, "Change voice", () => catalogue(i));
+  if (i) button(body, "↑ Move up", () => move(i, i - 1));
+  if (i < rows.length - 1) button(body, "↓ Move down", () => move(i, i + 1));
+  if (rows.length < 12)
+    button(body, "Duplicate", () =>
+      patch(r.end, r.end, "\n" + score.slice(r.start, r.end)),
+    );
+  if (rows.length > 1) button(body, "Remove", () => patch(r.start, r.end, ""));
+  append(body, "p", "Timing, volume and probability");
+  const inputs = [];
+  for (const [label, choices, init] of [
+    ["Speed", [1, 2, 3, 4], r.division],
+    ["Volume", [100, 80, 65, 50, 25, 0], r.volume],
+    ["Chance", [100, 85, 65, 50, 25, 0], r.chance],
+  ]) {
+    const el = append(body, "label", label + " ");
+    const sel = append(el, "select", "");
+    for (const val of new Set([...choices, init])) {
+      const opt = append(sel, "option", val + (label === "Speed" ? "×" : "%"));
+      opt.value = val;
+    }
+    sel.value = init;
+    inputs.push(sel);
+  }
+  button(body, "Apply", () => {
+    const [d, v, p] = inputs.map((i) => +i.value);
+    const rest = score.slice(r.close + 1, r.end);
+    const keep = rest.match(/\s*(#.*)?$/)[0];
+    patch(
+      r.close + 1,
+      r.end,
+      (d === 1 ? "" : " step 1/" + d) +
+        (v === 100 ? "" : " vol " + v) +
+        (p === 100 ? "" : " chance " + p) +
+        keep,
+    );
+  });
 }
-source.onclick=source.onkeyup=highlight
-$('tempo').onchange=()=>{
- if(!error)patch(current.pos,current.pos+score.slice(current.pos).match(/^\d+/)[0].length,String(Math.max(40,Math.min(240,Math.round(+$('tempo').value)))))
+function choose(r, j) {
+  const n = r.notes[j],
+    s = n?.start ?? r.close,
+    e = n?.end ?? s;
+  let last = j;
+  while (r.notes[last + 1]?.text === "-") last++;
+  const end = r.notes[last]?.end ?? e;
+  const pick = (x) =>
+    x === "." && last > j
+      ? patch(s, end, "." + score.slice(e, end).replaceAll("-", "."))
+      : patch(s, e, (n ? "" : " ") + x);
+  const normal = score.slice(0, s).replace(/\r\n?/g, "\n").length;
+  source.setSelectionRange(normal, normal + e - s);
+  highlight();
+  modal(r.voice + " · Cell " + (j + 1));
+  let octave = +(n?.text.match(/\d/)?.[0] || 4);
+  const select = append(body, "select", "");
+  select.setAttribute("aria-label", "Octave");
+  for (let i = 1; i <= 7; i++) {
+    const o = append(select, "option", "Octave " + i);
+    o.value = i;
+  }
+  select.value = octave;
+  const keys = append(body, "div", "");
+  function update() {
+    keys.replaceChildren();
+    for (const name of [
+      "C",
+      "C#",
+      "D",
+      "D#",
+      "E",
+      "F",
+      "F#",
+      "G",
+      "G#",
+      "A",
+      "A#",
+      "B",
+    ]) {
+      const note = name + select.value;
+      const b = button(keys, note, () => pick(note));
+      if (note === n?.text) b.style.color = colors[0];
+    }
+  }
+  select.onchange = update;
+  update();
+  button(body, "· Rest", () => pick("."));
+  if (j && r.notes[j - 1].text !== ".") button(body, "— Hold", () => pick("-"));
+  if (n && r.notes.length > 1)
+    button(body, "Remove cell", () =>
+      last > j && (!j || r.notes[j - 1].text === ".")
+        ? patch(
+            s,
+            end,
+            score.slice(r.notes[j + 1].start, end).replaceAll("-", "."),
+          )
+        : patch(j ? r.notes[j - 1].end : s, j ? e : r.notes[1].start, ""),
+    );
+  if (n && r.notes.length < 64)
+    button(body, "Insert rest after", () => patch(end, end, " ."));
 }
-function move(i,j){
- if(i===j||!rows[j])return
- const values=rows.map(r=>score.slice(r.start,r.end))
- values.splice(j,0,...values.splice(i,1))
- let s=score
- for(let k=rows.length-1;k>=0;k--)s=s.slice(0,rows[k].start)+values[k]+s.slice(rows[k].end)
- edit(s);dialog.close()
+function build() {
+  grid.replaceChildren();
+  if (error) {
+    append(
+      grid,
+      "p",
+      "Repair the source to resume grid editing. Your performance is safe.",
+    );
+    return;
+  }
+  rows.forEach((r, i) => {
+    const row = append(grid, "div", "", "row");
+    row.style.setProperty("--c", colors[i % colors.length]);
+    const handle = button(row, "⠿", () => controls(i), "handle");
+    handle.setAttribute("aria-label", "Move " + r.voice);
+    handle.draggable = true;
+    handle.ondragstart = (e) => {
+      drag = i;
+      e.dataTransfer.setData("text/plain", r.voice);
+    };
+    handle.ondragend = () => (drag = null);
+    row.ondragover = (e) => e.preventDefault();
+    row.ondrop = (e) => {
+      e.preventDefault();
+      if (drag != null) move(drag, i);
+    };
+    const name = button(row, r.voice, () => controls(i), "name");
+    append(name, "small", r.notes.length + " cells · " + r.division + "×");
+    const cells = append(row, "div", "", "cells");
+    r.notes.forEach((n, j) => {
+      n.el = button(
+        cells,
+        n.text === "." ? "·" : n.text === "-" ? "—" : n.text,
+        () => choose(r, j),
+        n.text === "." ? "rest" : "note",
+      );
+      n.el.title = r.voice + " · cell " + (j + 1);
+    });
+    if (r.notes.length < 64)
+      button(cells, "+", () => choose(r, r.notes.length), "more").title =
+        "Add cell";
+  });
 }
-function controls(i){
- const r=rows[i]
- modal('Layer · '+r.voice)
- button(body,'Change voice',()=>catalogue(i))
- if(i)button(body,'↑ Move up',()=>move(i,i-1))
- if(i<rows.length-1)button(body,'↓ Move down',()=>move(i,i+1))
- if(rows.length<12)button(body,'Duplicate',()=>patch(r.end,r.end,'\n'+score.slice(r.start,r.end)))
- if(rows.length>1)button(body,'Remove',()=>patch(r.start,r.end,''))
- append(body,'p','Timing, volume and probability')
- const inputs=[]
- for(const [label,choices,init] of [['Speed',[1,2,3,4],r.division],['Volume',[100,80,65,50,25,0],r.volume],['Chance',[100,85,65,50,25,0],r.chance]]){
- const el=append(body,'label',label+' ')
- const sel=append(el,'select','')
- for(const val of new Set([...choices,init])){const opt=append(sel,'option',val+(label==='Speed'?'×':'%'));opt.value=val}
- sel.value=init;inputs.push(sel)
- }
- button(body,'Apply',()=>{
- const [d,v,p]=inputs.map(i=>+i.value)
- const rest=score.slice(r.close+1,r.end)
- const keep=rest.match(/\s*(#.*)?$/)[0]
- patch(r.close+1,r.end,(d===1?'':' step 1/'+d)+(v===100?'':' vol '+v)+(p===100?'':' chance '+p)+keep)
- })
+function status() {
+  $("play").disabled = loading || (!running && !!error);
+  $("play").textContent = loading
+    ? "Starting…"
+    : running
+      ? "■  Stop"
+      : "▶  Play";
+  $("launch").disabled = !running || !!error || loading;
+  $("cancel").hidden = !queued;
+  $("status").textContent = !running
+    ? "Stopped"
+    : queued
+      ? "Queued · next beat"
+      : live?.text === score
+        ? "Playing"
+        : "Private draft";
+  $("record").textContent = recording ? "■ End take" : "● Record take";
+  $("record").classList.toggle("bad", recording);
 }
-function choose(r,j){
- const n=r.notes[j],s=n?.start??r.close,e=n?.end??s
- const pick=x=>patch(s,e,(n?'':' ')+x)
- const normal=score.slice(0,s).replace(/\r\n?/g,'\n').length
- source.setSelectionRange(normal,normal+e-s);highlight()
- modal(r.voice+' · Cell '+(j+1))
- let octave=+(n?.text.match(/\d/)?.[0]||4)
- const select=append(body,'select','')
- select.setAttribute('aria-label','Octave')
- for(let i=1;i<=7;i++){const o=append(select,'option','Octave '+i);o.value=i}
- select.value=octave
- const keys=append(body,'div','')
- function update(){
- keys.replaceChildren()
- for(const name of ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']){
- const note=name+select.value
- const b=button(keys,note,()=>pick(note))
- if(note===n?.text)b.style.color=colors[0]
- }
- }
- select.onchange=update;update()
- button(body,'· Rest',()=>pick('.'))
- if(j&&r.notes[j-1].text!=='.')button(body,'— Hold',()=>pick('-'))
- if(n&&r.notes.length>1)button(body,'Remove cell',()=>patch(j?r.notes[j-1].end:s,j?e:r.notes[1].start,''))
- if(n&&r.notes.length<64)button(body,'Insert rest after',()=>patch(e,e,' .'))
+function notify(text) {
+  $("info").textContent = text;
 }
-function build(){
- grid.replaceChildren()
- if(error){append(grid,'p','Repair the source to resume grid editing. Your performance is safe.');return}
- rows.forEach((r,i)=>{
- const row=append(grid,'div','','row')
- row.style.setProperty('--c',colors[i%colors.length])
- const handle=button(row,'⠿',()=>controls(i),'handle')
- handle.setAttribute('aria-label','Move '+r.voice)
- handle.draggable=true;handle.ondragstart=e=>{drag=i;e.dataTransfer.setData('text/plain',r.voice)}
- handle.ondragend=()=>drag=null
- row.ondragover=e=>e.preventDefault()
- row.ondrop=e=>{e.preventDefault();if(drag!=null)move(drag,i)}
- const name=button(row,r.voice,()=>controls(i),'name')
- append(name,'small',r.notes.length+' cells · '+r.division+'×')
- const cells=append(row,'div','','cells')
- r.notes.forEach((n,j)=>{
- n.el=button(cells,n.text==='.'?'·':n.text==='-'?'—':n.text,()=>choose(r,j),n.text==='.'?'rest':'note')
- n.el.title=r.voice+' · cell '+(j+1)
- })
- if(r.notes.length<64)button(cells,'+',()=>choose(r,r.notes.length),'more').title='Add cell'
- })
+function showLesson() {
+  $("level").textContent =
+    "MISSION " + String(level).padStart(2, "0") + " / 12";
+  $("title").textContent = mission(level, 0, 0);
+  const done = mission(level, 2, progress);
+  $("guide").textContent = done
+    ? "✓ Complete · " + mission(level, 1, 0)
+    : mission(level, 1, 0);
+  $("next").textContent = done ? "Next →" : "Skip →";
 }
-function status(){
- $('play').disabled=loading||(!running&&!!error)
- $('play').textContent=loading?'Starting…':running?'■  Stop':'▶  Play'
- $('launch').disabled=!running||!!error||loading
- $('cancel').hidden=!queued
- $('status').textContent=!running?'Stopped':queued?'Queued · next beat':live?.text===score?'Playing':'Private draft'
- $('record').textContent=recording?'■ End take':'● Record take'
- $('record').classList.toggle('bad',recording)
+function earn(mask) {
+  const old = progress;
+  progress |= mask;
+  if (progress !== old) {
+    showLesson();
+    save();
+  }
 }
-function notify(text){$('info').textContent=text}
-function showLesson(){
- $('level').textContent='MISSION '+String(level).padStart(2,'0')+' / 12'
- $('title').textContent=mission(level,0,0)
- const done=mission(level,2,progress)
- $('guide').textContent=done?'✓ Complete · '+mission(level,1,0):mission(level,1,0)
- $('next').textContent=done?'Next →':'Skip →'
-}
-function earn(mask){
- const old=progress
- progress|=mask
- if(progress!==old){showLesson();save()}
-}
-$('next').onclick=()=>{level=level%12+1;showLesson();save()}
-$('hide').onclick=()=>document.querySelector('.lesson').hidden=true
-$('mission').onclick=()=>{
- modal('Missions')
- for(let i=1;i<=12;i++)button(body,(progress&(1<<(i-1))?'✓ ':'')+i+' · '+mission(i,0,0),()=>{level=i;document.querySelector('.lesson').hidden=false;showLesson();save();dialog.close()})
-}
+$("next").onclick = () => {
+  level = (level % 12) + 1;
+  showLesson();
+  save();
+};
+$("hide").onclick = () => (document.querySelector(".lesson").hidden = true);
+$("mission").onclick = () => {
+  modal("Missions");
+  for (let i = 1; i <= 12; i++)
+    button(
+      body,
+      (progress & (1 << (i - 1)) ? "✓ " : "") + i + " · " + mission(i, 0, 0),
+      () => {
+        level = i;
+        document.querySelector(".lesson").hidden = false;
+        showLesson();
+        save();
+        dialog.close();
+      },
+    );
+};
 
-function snapshot(text,reset=false,offset=0,span=0){
- const data=read(text)
- if(data.error)throw Error(data.error)
- const item={id:++id,text,reset,offset,span,...data}
- versions.set(id,item)
- return {id,reset,offset,span,bytes:bytes(text)}
+function snapshot(text, reset = false, offset = 0, span = 0) {
+  const data = read(text);
+  if (data.error) throw Error(data.error);
+  const item = { id: ++id, text, reset, offset, span, ...data };
+  versions.set(id, item);
+  return { id, reset, offset, span, bytes: bytes(text) };
 }
-async function start(sequence){
- if(loading)return
- loading=true;status()
- try{
- if(!ctx){
- ctx=new AudioContext({latencyHint:'interactive'})
- await ctx.audioWorklet.addModule('player.js')
- }
- await ctx.resume()
- versions.clear()
- node=new AudioWorkletNode(ctx,'musik',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{module:wasm,bank:bytes(bank)}})
- node.onprocessorerror=()=>{stop();$('message').textContent='Audio stopped. Press Play to retry.'}
- node.port.onmessage=receive
- node.connect(ctx.destination)
- node.port.postMessage(sequence?{timeline:sequence.map(t=>snapshot(t.text,true,t.offset,t.span))}:snapshot(score,true))
- replay=!!sequence
- running=true
- }catch(e){stop();$('message').textContent='Audio unavailable · '+e.message;ctx=null}
- loading=false;status()
+async function start(sequence) {
+  if (loading) return;
+  loading = true;
+  status();
+  try {
+    if (!ctx) {
+      ctx = new AudioContext({ latencyHint: "interactive" });
+      await ctx.audioWorklet.addModule("player.js");
+    }
+    await ctx.resume();
+    versions.clear();
+    node = new AudioWorkletNode(ctx, "musik", {
+      numberOfInputs: 0,
+      outputChannelCount: [2],
+      processorOptions: { module: wasm, bank: bytes(bank) },
+    });
+    node.onprocessorerror = () => {
+      stop();
+      $("message").textContent = "Audio stopped. Press Play to retry.";
+    };
+    node.port.onmessage = receive;
+    node.connect(ctx.destination);
+    node.port.postMessage(
+      sequence
+        ? {
+            timeline: sequence.map((t) =>
+              snapshot(t.text, true, t.offset, t.span),
+            ),
+          }
+        : snapshot(score, true),
+    );
+    replay = !!sequence;
+    running = true;
+  } catch (e) {
+    stop();
+    $("message").textContent = "Audio unavailable · " + e.message;
+    ctx = null;
+  }
+  loading = false;
+  status();
 }
-function stop(){
- if(recording)endTake()
- running=false;replay=false;queued=live=meter=null;stagePos=0
- if(node){node.port.onmessage=null;node.disconnect();node.port.postMessage({stop:true});node.port.close();node=null}
- versions.clear();status();sendStage()
+function stop() {
+  if (recording) endTake();
+  running = false;
+  replay = false;
+  queued = live = meter = null;
+  stagePos = 0;
+  if (node) {
+    node.port.onmessage = null;
+    node.disconnect();
+    node.port.postMessage({ stop: true });
+    node.port.close();
+    node = null;
+  }
+  versions.clear();
+  status();
+  sendStage();
 }
-function launch(text=score,reset=false){
- if(!running||loading||read(text).error)return
- const d=snapshot(text,reset)
- node.port.postMessage(d);queued=d.id;replay=false;status()
+function launch(text = score, reset = false) {
+  if (!running || loading || read(text).error) return;
+  const d = snapshot(text, reset);
+  node.port.postMessage(d);
+  queued = d.id;
+  replay = false;
+  status();
 }
-function recordBlock(){
- if(!live||!meter)return
- const last=take.at(-1)
- if(last){last.span=meter.beat-last.beat;if(last.span<=0)take.pop()}
- take.push({text:live.text,beat:meter.beat,offset:meter.local,span:1})
- save()
+function recordBlock() {
+  if (!live || !meter) return;
+  const last = take.at(-1);
+  if (last) {
+    last.span = meter.beat - last.beat;
+    if (last.span <= 0) take.pop();
+  }
+  take.push({
+    text: live.text,
+    beat: meter.beat,
+    offset: meter.local,
+    span: 1,
+  });
+  save();
 }
-function endTake(){
- recording=false
- const last=take.at(-1)
- if(last&&meter)last.span=meter.beat-last.beat+1
- if(take.length>1)earn(512)
- notify('Take saved · '+take.length+' sections')
- save();status()
+function endTake() {
+  recording = false;
+  const last = take.at(-1);
+  if (last && meter) last.span = meter.beat - last.beat + 1;
+  if (take.length > 1) earn(512);
+  notify("Take saved · " + take.length + " sections");
+  save();
+  status();
 }
-function receive({data:d}){
- if(!running||!versions.has(d.id))return
- const change=d.id!==live?.id
- meter=d
- if(change){
- live=versions.get(d.id)
- for(const key of versions.keys())if(key<live.id)versions.delete(key)
- if(queued===live.id){if(score!==live.text)earn(4);queued=null}
- if(recording)recordBlock()
- if(replay)earn(2048)
- lengths=[0,1].map(i=>{const r=live.rows[i];return r?r.notes.length/r.division:4})
- status()
- }
- const glass=live.rows.find(r=>r.voice==='glass')
- if(glass?.notes[2]?.text==='E5'&&d.local%glass.notes.length===2&&glass.chance===100&&glass.volume>0)earn(1)
- if(glass?.notes.length===4)earn(2)
- if(live.rows.length>=3)earn(16)
- for(const r of live.rows){
- if(r.volume===50)earn(32)
- if(r.chance===65)earn(64)
- if(r.notes.some(n=>n.text.includes('+')))earn(128)
- if(r.division===2)earn(256)
- }
- if(recording)notify('Recording · beat '+(d.beat+1))
- if(replay&&live.id===id&&d.beat>=take.reduce((a,t)=>a+t.span,0)){stop();return}
- sendStage()
+function receive({ data: d }) {
+  if (!running || !versions.has(d.id)) return;
+  const change = d.id !== live?.id;
+  meter = d;
+  if (change) {
+    live = versions.get(d.id);
+    for (const key of versions.keys()) if (key < live.id) versions.delete(key);
+    if (queued === live.id) {
+      if (score !== live.text) earn(4);
+      queued = null;
+    }
+    if (recording) recordBlock();
+    if (replay) earn(2048);
+    lengths = [0, 1].map((i) => {
+      const r = live.rows[i];
+      return r ? r.notes.length / r.division : 4;
+    });
+    status();
+  }
+  const glass = live.rows.find((r) => r.voice === "glass");
+  if (
+    glass?.notes[2]?.text === "E5" &&
+    d.local % glass.notes.length === 2 &&
+    glass.chance === 100 &&
+    glass.volume > 0
+  )
+    earn(1);
+  if (glass?.notes.length === 4) earn(2);
+  if (live.rows.length >= 3) earn(16);
+  for (const r of live.rows) {
+    if (r.volume === 50) earn(32);
+    if (r.chance === 65) earn(64);
+    if (r.notes.some((n) => n.text.includes("+"))) earn(128);
+    if (r.division === 2) earn(256);
+  }
+  if (recording) notify("Recording · beat " + (d.beat + 1));
+  if (
+    replay &&
+    live.id === id &&
+    d.beat >= take.reduce((a, t) => a + t.span, 0)
+  ) {
+    stop();
+    return;
+  }
+  sendStage();
 }
-$('play').onclick=()=>running?stop():start()
-$('launch').onclick=()=>launch()
-$('cancel').onclick=()=>{if(queued){node.port.postMessage({cancel:true});queued=null;earn(8);status()}}
-$('record').onclick=()=>{
- if(recording){endTake();timeline();return}
- const begin=()=>{dialog.close();take=[];recording=true;if(!running)start();else recordBlock();status()}
- if(take.length){modal('New take');append(body,'p','This replaces your current take. Save a project first to keep it.');button(body,'Replace take',begin)}
- else if(running||!error)begin()
+$("play").onclick = () => (running ? stop() : start());
+$("launch").onclick = () => launch();
+$("cancel").onclick = () => {
+  if (queued) {
+    node.port.postMessage({ cancel: true });
+    queued = null;
+    earn(8);
+    status();
+  }
+};
+$("record").onclick = () => {
+  if (recording) {
+    endTake();
+    timeline();
+    return;
+  }
+  const begin = () => {
+    dialog.close();
+    take = [];
+    recording = true;
+    if (!running) start();
+    else recordBlock();
+    status();
+  };
+  if (take.length) {
+    modal("New take");
+    append(
+      body,
+      "p",
+      "This replaces your current take. Save a project first to keep it.",
+    );
+    button(body, "Replace take", begin);
+  } else if (running || !error) begin();
+};
+function timeline() {
+  modal("Timeline · " + take.reduce((n, x) => n + x.span, 0) + " beats");
+  append(
+    body,
+    "p",
+    "Save drafts as sections. Launch from here to start at their first beat. Record captures the changes you actually play.",
+  );
+  button(body, "＋ Save section", () => {
+    sections.push(score);
+    save();
+    timeline();
+  }).disabled = !!error;
+  button(body, recording ? "End take" : "Record", () => {
+    dialog.close();
+    $("record").click();
+  });
+  sections.forEach((s, i) => {
+    const box = append(body, "div", "");
+    button(box, "Section " + (i + 1), () => {
+      edit(s);
+      dialog.close();
+    });
+    button(box, "Launch", () => {
+      edit(s);
+      dialog.close();
+      if (running) launch(s, true);
+      else start();
+    });
+    button(box, "+ 4 beats", () => {
+      take.push({ text: s, offset: 0, span: 4 });
+      save();
+      timeline();
+    }).disabled = recording;
+    button(box, "×", () => {
+      sections.splice(i, 1);
+      save();
+      timeline();
+    });
+  });
+  if (take.length) {
+    append(body, "h3", "Captured arrangement");
+    button(body, "▶ Replay", () => {
+      const seq = take.slice();
+      stop();
+      dialog.close();
+      start(seq);
+    }).disabled = recording;
+    take.forEach((t, i) => {
+      const box = append(body, "div", "");
+      button(
+        box,
+        i +
+          1 +
+          " · " +
+          read(t.text)
+            .rows.map((r) => r.voice)
+            .join(" + "),
+        () => {
+          edit(t.text);
+          dialog.close();
+        },
+      );
+      if (recording) return;
+      const size = append(box, "input", "");
+      size.type = "number";
+      size.min = 1;
+      size.max = 100000;
+      size.style.width = "82px";
+      size.value = t.span;
+      size.setAttribute("aria-label", "Duration in beats");
+      size.onchange = () => {
+        t.span = Math.min(100000, Math.max(1, Math.floor(+size.value)));
+        save();
+        timeline();
+      };
+      append(box, "span", " beats ");
+      if (i)
+        button(box, "↑", () => {
+          take.splice(i - 1, 0, ...take.splice(i, 1));
+          save();
+          timeline();
+        });
+      button(box, "Use draft", () => {
+        t.text = score;
+        save();
+        timeline();
+      }).disabled = !!error;
+      button(box, "×", () => {
+        take.splice(i, 1);
+        save();
+        timeline();
+      });
+    });
+  }
 }
-function timeline(){
- modal('Timeline · '+take.reduce((n,x)=>n+x.span,0)+' beats')
- append(body,'p','Save drafts as sections. Launch from here to start at their first beat. Record captures the changes you actually play.')
- button(body,'＋ Save section',()=>{sections.push(score);save();timeline()}).disabled=!!error
- button(body,recording?'End take':'Record',()=>{dialog.close();$('record').click()})
- sections.forEach((s,i)=>{
- const box=append(body,'div','')
- button(box,'Section '+(i+1),()=>{edit(s);dialog.close()})
- button(box,'Launch',()=>{edit(s);dialog.close();if(running)launch(s,true);else start()})
- button(box,'+ 4 beats',()=>{take.push({text:s,offset:0,span:4});save();timeline()}).disabled=recording
- button(box,'×',()=>{sections.splice(i,1);save();timeline()})
- })
- if(take.length){
- append(body,'h3','Captured arrangement')
- button(body,'▶ Replay',()=>{const seq=take.slice();stop();dialog.close();start(seq)}).disabled=recording
- take.forEach((t,i)=>{
- const box=append(body,'div','')
- button(box,(i+1)+' · '+read(t.text).rows.map(r=>r.voice).join(' + '),()=>{edit(t.text);dialog.close()})
- if(recording)return
- const size=append(box,'input','')
- size.type='number';size.min=1;size.max=100000;size.style.width='82px';size.value=t.span
- size.setAttribute('aria-label','Duration in beats')
- size.onchange=()=>{t.span=Math.min(100000,Math.max(1,Math.floor(+size.value)));save();timeline()}
- append(box,'span',' beats ')
- if(i)button(box,'↑',()=>{take.splice(i-1,0,...take.splice(i,1));save();timeline()})
- button(box,'Use draft',()=>{t.text=score;save();timeline()}).disabled=!!error
- button(box,'×',()=>{take.splice(i,1);save();timeline()})
- })
- }
+$("takes").onclick = timeline;
+function catalogue(target) {
+  modal("Sound library");
+  const q = append(body, "input", "");
+  q.type = "search";
+  q.placeholder = "Search e.g. glass, tide, harbor…";
+  const tabs = append(body, "div", ""),
+    list = append(body, "div", "", "list");
+  let filter = "Voice";
+  const entries = voices
+    .map((v) => ["Voice", v, v + " [D4 . A4 . F4 . . .]"])
+    .concat(library);
+  function update() {
+    list.replaceChildren();
+    const hits = entries.filter(
+      ([type, name, s]) =>
+        type === filter &&
+        (name + " " + s).toLowerCase().includes(q.value.toLowerCase()),
+    );
+    append(
+      list,
+      "p",
+      hits.length +
+        " matches · " +
+        (target != null ? "Replace voice" : "Insert into draft"),
+    );
+    for (const [type, name, text] of hits)
+      button(list, name, () => {
+        if (target != null) {
+          const r = rows[target];
+          patch(r.name, r.name + r.voice.length, name);
+        } else if (type === "Scene") {
+          edit(text);
+          dialog.close();
+        } else if (!error && rows.length < 12) {
+          patch(
+            score.length,
+            score.length,
+            (score.endsWith("\n") ? "" : "\n") + text,
+          );
+        } else append(body, "p", "Repair the draft or remove a layer first.");
+      }).title = text;
+  }
+  for (const cat of ["Voice", "Melody", "Chords", "Rhythm", "Scene"]) {
+    if (target != null && cat !== "Voice") continue;
+    button(tabs, cat, () => {
+      filter = cat;
+      update();
+    });
+  }
+  q.oninput = update;
+  update();
 }
-$('takes').onclick=timeline
-function catalogue(target){
- modal('Sound library')
- const q=append(body,'input','');q.type='search';q.placeholder='Search e.g. glass, tide, harbor…'
- const tabs=append(body,'div',''),list=append(body,'div','','list')
- let filter='Voice'
- const entries=voices.map(v=>['Voice',v,v+' [D4 . A4 . F4 . . .]']).concat(library)
- function update(){
- list.replaceChildren()
- const hits=entries.filter(([type,name,s])=>type===filter&&(name+' '+s).toLowerCase().includes(q.value.toLowerCase()))
- append(list,'p',hits.length+' matches · '+(target!=null?'Replace voice':'Insert into draft'))
- for(const [type,name,text] of hits)button(list,name,()=>{
- if(target!=null){const r=rows[target];patch(r.name,r.name+r.voice.length,name)}
- else if(type==='Scene'){edit(text);dialog.close()}
- else if(!error&&rows.length<12){patch(score.length,score.length,(score.endsWith('\n')?'':'\n')+text)}
- else append(body,'p','Repair the draft or remove a layer first.')
- }).title=text
- }
- for(const cat of ['Voice','Melody','Chords','Rhythm','Scene']){
- if(target!=null&&cat!=='Voice')continue
- button(tabs,cat,()=>{filter=cat;update()})
- }
- q.oninput=update;update()
-}
-$('library').onclick=$('add').onclick=()=>catalogue()
-$('studio').onclick=()=>source.focus()
-$('dismiss').onclick=()=>dialog.close()
-$('files').onclick=()=>{
- modal('Project')
- append(body,'p','Saved in this browser when storage is available. Export before switching devices.')
- button(body,'Export project',()=>{
- const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({format:1,score,sections,take},null,2)],{type:'application/json'}))
- a.download='night.musik.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
- })
- button(body,'Import project',()=>{
- const f=document.createElement('input');f.type='file'
- f.onchange=async()=>{
- try{
- if(f.files[0].size>8000000||recording)throw Error()
- const raw=await f.files[0].text()
- const obj=raw.trim().startsWith('{')?JSON.parse(raw):{score:raw,sections:[],take:[],format:1}
- if(obj.format!==1||typeof obj.score!=='string'||obj.score.length>16384||!Array.isArray(obj.sections)||!Array.isArray(obj.take)||obj.sections.some(s=>typeof s!=='string'||read(s).error)||obj.take.some(t=>!Number.isInteger(t.span)||t.span<1||t.span>100000||!Number.isInteger(t.offset)||t.offset<0||t.offset>10000000||typeof t.text!=='string'||read(t.text).error))throw Error()
- if(!confirm('Replace the current draft, saved sections and take?'))return
- sections=obj.sections;take=obj.take;edit(obj.score);dialog.close()
- }catch{append(body,'p','Unable to open project. Check the file or stop recording first.')}
- }
- f.click()
- })
- button(body,'Restore first loop',()=>{edit(starter);dialog.close()})
-}
-$('help').onclick=()=>{
- modal('Score syntax')
- append(body,'pre','tempo 80 seed 12\nhaze [D3+A3 - - -] vol 65\nglass [A4 . E5] step 1/2 chance 85\n\nEach row loops independently.\n.  rest    -  hold    x  trigger\nUse C1 to B7, sharps or flats.\nOrder: step 1/2, 1/3 or 1/4, vol 0–100, chance 0–100.\nUp to 12 layers, 64 cells each.\n\nPlay starts the draft. Ctrl/⌘ + Enter launches on the next beat. Edits stay private until then. Open Timeline to record your changes.')
-}
-$('about').onclick=()=>{modal('Musik · Orbit Studio');append(body,'p','C · SDL3 · OpenGL · Lua. Original sound design, scores and graphics by Musik contributors, CC BY 4.0. Code under MIT.');const a=append(body,'a','Credits and licenses');a.href='credits.txt'}
-document.addEventListener('keydown',e=>{
- if(dialog.open||publicView)return
- if(e.ctrlKey||e.metaKey){
- if(e.key==='Enter'){e.preventDefault();if(!e.repeat)$('launch').click()}
- if(e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey)}
- }
- if(e.key==='Escape')$('cancel').click()
-})
+$("library").onclick = $("add").onclick = () => catalogue();
+$("studio").onclick = () => source.focus();
+$("dismiss").onclick = () => dialog.close();
+$("files").onclick = () => {
+  modal("Project");
+  append(
+    body,
+    "p",
+    "Saved in this browser when storage is available. Export before switching devices.",
+  );
+  button(body, "Export project", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob(
+        [JSON.stringify({ format: 1, score, sections, take }, null, 2)],
+        { type: "application/json" },
+      ),
+    );
+    a.download = "night.musik.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  button(body, "Import project", () => {
+    const f = document.createElement("input");
+    f.type = "file";
+    f.onchange = async () => {
+      try {
+        if (f.files[0].size > 8000000 || recording) throw Error();
+        const raw = await f.files[0].text();
+        const obj = raw.trim().startsWith("{")
+          ? JSON.parse(raw)
+          : { score: raw, sections: [], take: [], format: 1 };
+        if (
+          obj.format !== 1 ||
+          typeof obj.score !== "string" ||
+          obj.score.length > 16384 ||
+          !Array.isArray(obj.sections) ||
+          !Array.isArray(obj.take) ||
+          obj.sections.some((s) => typeof s !== "string" || read(s).error) ||
+          obj.take.some(
+            (t) =>
+              !Number.isInteger(t.span) ||
+              t.span < 1 ||
+              t.span > 100000 ||
+              !Number.isInteger(t.offset) ||
+              t.offset < 0 ||
+              t.offset > 10000000 ||
+              typeof t.text !== "string" ||
+              read(t.text).error,
+          )
+        )
+          throw Error();
+        if (!confirm("Replace the current draft, saved sections and take?"))
+          return;
+        sections = obj.sections;
+        take = obj.take;
+        edit(obj.score);
+        dialog.close();
+      } catch {
+        append(
+          body,
+          "p",
+          "Unable to open project. Check the file or stop recording first.",
+        );
+      }
+    };
+    f.click();
+  });
+  button(body, "Restore first loop", () => {
+    edit(starter);
+    dialog.close();
+  });
+};
+$("help").onclick = () => {
+  modal("Score syntax");
+  append(
+    body,
+    "pre",
+    "tempo 80 seed 12\nhaze [D3+A3 - - -] vol 65\nglass [A4 . E5] step 1/2 chance 85\n\nEach row loops independently.\n.  rest    -  hold    x  trigger\nUse C1 to B7, sharps or flats.\nOrder: step 1/2, 1/3 or 1/4, vol 0–100, chance 0–100.\nUp to 12 layers, 64 cells each.\n\nPlay starts the draft. Ctrl/⌘ + Enter launches on the next beat. Edits stay private until then. Open Timeline to record your changes.",
+  );
+};
+$("about").onclick = () => {
+  modal("Musik · Orbit Studio");
+  append(
+    body,
+    "p",
+    "C · SDL3 · OpenGL · Lua. Original sound design, scores and graphics by Musik contributors, CC BY 4.0. Code under MIT.",
+  );
+  const a = append(body, "a", "Credits and licenses");
+  a.href = "credits.txt";
+};
+document.addEventListener("keydown", (e) => {
+  if (dialog.open || publicView) return;
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (!e.repeat) $("launch").click();
+    }
+    if (e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      undo(e.shiftKey);
+    }
+  }
+  if (e.key === "Escape") $("cancel").click();
+});
 
-
-function sendStage(){
- if(!projector||projector.closed)return
- const text=live?live.rows.map(r=>r.voice+'  ['+r.notes.map(n=>n.text).join(' ')+']').join('\n'):''
- projector.postMessage({text,lengths,pos:meter?meter.local+meter.fraction:0,black},location.origin)
+function sendStage() {
+  if (!projector || projector.closed) return;
+  const text = live
+    ? live.rows
+        .map(
+          (r) => r.voice + "  [" + r.notes.map((n) => n.text).join(" ") + "]",
+        )
+        .join("\n")
+    : "";
+  projector.postMessage(
+    { text, lengths, pos: meter ? meter.local + meter.fraction : 0, black },
+    location.origin,
+  );
 }
-$('stage').onclick=()=>{
- if(!projector||projector.closed)projector=window.open('./index.html#stage','_blank','popup,width=1080,height=680')
- else black=!black
- if(!projector){modal('Stage unavailable');append(body,'p','Allow pop-ups to open the audience window on a separate display.');return}
- $('stage').textContent=black?'Restore':'Blackout'
- earn(1024);sendStage()
+$("stage").onclick = () => {
+  if (!projector || projector.closed)
+    projector = window.open(
+      "./index.html#stage",
+      "_blank",
+      "popup,width=1080,height=680",
+    );
+  else black = !black;
+  if (!projector) {
+    modal("Stage unavailable");
+    append(
+      body,
+      "p",
+      "Allow pop-ups to open the audience window on a separate display.",
+    );
+    return;
+  }
+  $("stage").textContent = black ? "Restore" : "Blackout";
+  earn(1024);
+  sendStage();
+};
+window.onmessage = (e) => {
+  if (e.origin !== location.origin) return;
+  if (publicView && e.source === opener) {
+    $("skytext").textContent = e.data.text;
+    lengths = e.data.lengths;
+    stagePos = e.data.pos;
+    document.querySelector(".sky").style.visibility = e.data.black
+      ? "hidden"
+      : "visible";
+  } else if (!publicView && projector && e.source === projector) sendStage();
+};
+$("motion").onclick = () => {
+  reduced = !reduced;
+  $("motion").textContent = reduced ? "Move sky" : "Pause sky";
+};
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - lastFrame < 33) return;
+  lastFrame = now;
+  if (meter) {
+    stagePos = meter.local + meter.fraction;
+    $("counter").textContent =
+      String(1 + Math.floor(meter.beat / 4)).padStart(2, "0") +
+      "." +
+      ((meter.beat % 4) + 1);
+  }
+  Array.from($("lights").children).forEach((el, i) =>
+    el.classList.toggle("on", i === (meter?.beat || 0) % 4),
+  );
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const n = live?.rows[i];
+    r.notes.forEach((v, j) =>
+      v.el.classList.toggle(
+        "on",
+        !!n &&
+          n.voice === r.voice &&
+          Math.floor(stagePos * n.division) % n.notes.length === j &&
+          v.text === n.notes[j]?.text,
+      ),
+    );
+  }
+  if (sky) {
+    const box = canvas.getBoundingClientRect();
+    const w = Math.min(1600, Math.round(box.width)),
+      h = Math.max(1, Math.round((box.height * w) / box.width));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    mod._draw(
+      w,
+      h,
+      reduced ? 0 : now / 1000,
+      reduced ? Math.floor(stagePos) : stagePos,
+      Math.max(1, Math.round(lengths[0])),
+      Math.max(1, Math.round(lengths[1])),
+    );
+  }
 }
-window.onmessage=e=>{
- if(e.origin!==location.origin)return
- if(publicView&&e.source===opener){
- $('skytext').textContent=e.data.text;lengths=e.data.lengths;stagePos=e.data.pos
- document.querySelector('.sky').style.visibility=e.data.black?'hidden':'visible'
- }else if(!publicView&&projector&&e.source===projector)sendStage()
+async function asset(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw Error("Missing " + url);
+  return r.text();
 }
-$('motion').onclick=()=>{reduced=!reduced;$('motion').textContent=reduced?'Move sky':'Pause sky'}
-function frame(now){
- requestAnimationFrame(frame)
- if(now-lastFrame<33)return
- lastFrame=now
- if(meter){
- stagePos=meter.local+meter.fraction
- $('counter').textContent=String(1+Math.floor(meter.beat/4)).padStart(2,'0')+'.'+(meter.beat%4+1)
- }
- Array.from($('lights').children).forEach((el,i)=>el.classList.toggle('on',i===((meter?.beat||0)%4)))
- for(let i=0;i<rows.length;i++){
- const r=rows[i]
- const n=live?.rows[i]
- r.notes.forEach((v,j)=>v.el.classList.toggle('on',!!n&&n.voice===r.voice&&Math.floor(stagePos*n.division)%n.notes.length===j&&v.text===n.notes[j]?.text))
- }
- if(sky){
- const box=canvas.getBoundingClientRect()
- const w=Math.min(1600,Math.round(box.width)),h=Math.max(1,Math.round(box.height*w/box.width))
- if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- mod._draw(w,h,reduced?0:now/1000,reduced?Math.floor(stagePos):stagePos,Math.max(1,Math.round(lengths[0])),Math.max(1,Math.round(lengths[1])))
- }
+async function boot() {
+  const [m, vert, frag] = await Promise.all([
+    Musik({ canvas }),
+    asset("assets/sky.vert"),
+    asset("assets/sky.frag"),
+  ]);
+  mod = m;
+  sky = m.ccall("stage", "number", ["string", "string"], [vert, frag]);
+  if (!sky) $("night").textContent = "Graphics unavailable · try WebGL 2";
+  if (publicView) {
+    opener?.postMessage("ready", location.origin);
+    requestAnimationFrame(frame);
+    return;
+  }
+  let lessons;
+  [bank, starter, library, lessons, wasm] = await Promise.all([
+    asset("assets/voices.txt"),
+    asset("assets/start.musik"),
+    asset("assets/library.json").then(JSON.parse),
+    asset("scripts/mission.lua"),
+    fetch("audio.wasm")
+      .then((r) => r.arrayBuffer())
+      .then((b) => WebAssembly.compile(b)),
+  ]);
+  voices = bank
+    .trim()
+    .split("\n")
+    .map((l) => l.split(" ")[0]);
+  if (
+    !m.ccall("setup", "number", ["string", "number"], [bank, 48000]) ||
+    !m.ccall("lessons", "number", ["string"], [lessons])
+  )
+    throw Error("Check voice and lesson assets");
+  mission = m.cwrap("lesson", "string", ["number", "number", "number"]);
+  field = m._field;
+  const ptr = m._input();
+  const parsePtr = m.cwrap("parse", "string", ["number"]);
+  parse = (s) => {
+    m.HEAPU8.set(bytes(s), ptr);
+    return parsePtr(ptr);
+  };
+  let stored;
+  try {
+    stored = JSON.parse(localStorage.getItem("musik-1"));
+  } catch {}
+  if (stored) {
+    take = stored.take || [];
+    sections = stored.sections || [];
+    level = stored.level || 1;
+    progress = stored.progress || 0;
+  }
+  showLesson();
+  edit(stored?.score ?? starter, false);
+  requestAnimationFrame(frame);
 }
-async function asset(url){
- const r=await fetch(url)
- if(!r.ok)throw Error('Missing '+url)
- return r.text()
-}
-async function boot(){
- const [m,vert,frag]=await Promise.all([Musik({canvas}),asset('assets/sky.vert'),asset('assets/sky.frag')])
- mod=m
- sky=m.ccall('stage','number',['string','string'],[vert,frag])
- if(!sky)$('night').textContent='Graphics unavailable · try WebGL 2'
- if(publicView){opener?.postMessage('ready',location.origin);requestAnimationFrame(frame);return}
- let lessons
- ;[bank,starter,library,lessons,wasm]=await Promise.all([asset('assets/voices.txt'),asset('assets/start.musik'),asset('assets/library.json').then(JSON.parse),asset('scripts/mission.lua'),fetch('audio.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.compile(b))])
- voices=bank.trim().split('\n').map(l=>l.split(' ')[0])
- if(!m.ccall('setup','number',['string','number'],[bank,48000])||!m.ccall('lessons','number',['string'],[lessons]))throw Error('Check voice and lesson assets')
- mission=m.cwrap('lesson','string',['number','number','number'])
- field=m._field
- const ptr=m._input()
- const parsePtr=m.cwrap('parse','string',['number'])
- parse=s=>{m.HEAPU8.set(bytes(s),ptr);return parsePtr(ptr)}
- let stored
- try{stored=JSON.parse(localStorage.getItem('musik-1'))}catch{}
- if(stored){take=stored.take||[];sections=stored.sections||[];level=stored.level||1;progress=stored.progress||0}
- showLesson();edit(stored?.score??starter,false)
- requestAnimationFrame(frame)
-}
-boot().catch(e=>{console.error(e);$('status').textContent='Unable to load · reload to retry';$('message').textContent=e.message})
-
+boot().catch((e) => {
+  console.error(e);
+  $("status").textContent = "Unable to load · reload to retry";
+  $("message").textContent = e.message;
+});

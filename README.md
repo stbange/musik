@@ -68,3 +68,17 @@ This is a performance preview. The editor supports looping rows. Section sequenc
 - [Full live sets](openspec/changes/add-live-sets/proposal.md) · [Design](openspec/changes/add-live-sets/design.md) · [Tasks](openspec/changes/add-live-sets/tasks.md)
 
 Code and documentation use [MIT](LICENSE). Original artwork, voices, scores and patterns use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Credits and third-party notices](docs/credits.txt).
+
+## Desktop preview
+
+The native build currently supports editing plain loop scores, playback, keyboard launch and a separate GL stage. Use F5 to play or stop, Ctrl/⌘ + Enter to launch, Escape to cancel, F2 to show the stage and Ctrl/⌘ + S to save to the displayed user-data path. Open a score by passing its path to the executable. Click notes to cycle pitches or right-click for a rest. The browser has the complete library, missions and timeline UI.
+
+Install OpenGL development headers and SDL3 development libraries or let CMake build SDL3 from source. Keep the executable, `assets` and `scripts` together.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+```
+
+On Linux the host test uses offscreen OpenGL and dummy audio. For C line coverage configure a fresh GCC build with `-DCMAKE_C_FLAGS=--coverage` and run `python3 tests/coverage.py build` after CTest. This includes host component checks, in addition to headless unit tests. Lua line coverage is checked by CTest through the Lua debug line table. Run `npm ci` and `npm test` with Node 24 for JS unit coverage and catalogue validation. The separate Playwright suite is excluded from coverage.

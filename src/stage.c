@@ -9,28 +9,37 @@
 #else
 #include <SDL3/SDL_opengl.h>
 #define PROFILE "#version 330 core\n"
-#define FUNCS(F)                                                               \
-  F(CREATESHADER, CreateShader)                                                \
-  F(SHADERSOURCE, ShaderSource) F(COMPILESHADER, CompileShader) F(GETSHADERIV, \
-                                                                  GetShaderiv) \
-      F(GETSHADERINFOLOG, GetShaderInfoLog) F(CREATEPROGRAM, CreateProgram)    \
-          F(ATTACHSHADER, AttachShader) F(LINKPROGRAM, LinkProgram)            \
-              F(USEPROGRAM, UseProgram) F(GETPROGRAMIV, GetProgramiv)          \
-                  F(GENVERTEXARRAYS, GenVertexArrays) F(BINDVERTEXARRAY,       \
-                                                        BindVertexArray)       \
-                      F(GENBUFFERS, GenBuffers) F(BINDBUFFER, BindBuffer)      \
-                          F(ENABLEVERTEXATTRIBARRAY, EnableVertexAttribArray)  \
-                              F(VERTEXATTRIBPOINTER, VertexAttribPointer)      \
-                                  F(GETUNIFORMLOCATION, GetUniformLocation)    \
-                                      F(UNIFORM2F, Uniform2f)                  \
-                                          F(UNIFORM4F, Uniform4f)              \
-                                              F(BUFFERDATA, BufferData)
+// clang-format off
+#define FUNCS(F) \
+  F(CREATESHADER, CreateShader) \
+  F(SHADERSOURCE, ShaderSource) \
+  F(COMPILESHADER, CompileShader) \
+  F(GETSHADERIV, GetShaderiv) \
+  F(BINDVERTEXARRAY, BindVertexArray) \
+  F(GETSHADERINFOLOG, GetShaderInfoLog) \
+  F(CREATEPROGRAM, CreateProgram) \
+  F(ATTACHSHADER, AttachShader) \
+  F(LINKPROGRAM, LinkProgram) \
+  F(USEPROGRAM, UseProgram) \
+  F(GETPROGRAMIV, GetProgramiv) \
+  F(GENVERTEXARRAYS, GenVertexArrays) \
+  F(GENBUFFERS, GenBuffers) \
+  F(BINDBUFFER, BindBuffer) \
+  F(ENABLEVERTEXATTRIBARRAY, EnableVertexAttribArray) \
+  F(VERTEXATTRIBPOINTER, VertexAttribPointer) \
+  F(GETUNIFORMLOCATION, GetUniformLocation) \
+  F(UNIFORM2F, Uniform2f) \
+  F(UNIFORM4F, Uniform4f) \
+  F(BUFFERDATA, BufferData)
+// clang-format on
 #define DECLARE(k, n) static PFNGL##k##PROC gl##n;
 FUNCS(DECLARE)
 #undef DECLARE
 #endif
 static GLuint program, vao, vbo;
 static SDL_Window *window;
+static SDL_GLContext context;
+SDL_Window *stage_window(void) { return window; }
 static GLuint shader(GLenum kind, const char *src) {
   GLuint s = glCreateShader(kind);
   const char *pieces[] = {PROFILE, src};
@@ -58,7 +67,7 @@ API int stage(const char *vert, const char *frag) {
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
   window = SDL_CreateWindow("Musik", 1080, 600,
                             SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
-  if (!window || !SDL_GL_CreateContext(window))
+  if (!window || !(context = SDL_GL_CreateContext(window)))
     return 0;
 #ifndef __EMSCRIPTEN__
 #define LOAD(k, n)                                                             \
@@ -124,6 +133,7 @@ static void satellite(float cx, float cy, float angle, float aspect,
 API void draw(int w, int h, double t, double pos, int a, int b) {
   if (!program || w < 1 || h < 1)
     return;
+  SDL_GL_MakeCurrent(window, context);
   float aspect = (float)w / h;
   glViewport(0, 0, w, h);
   glEnable(GL_DEPTH_TEST);

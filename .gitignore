@@ -3,3 +3,4 @@ build*/
 *.gcno
 *.gcda
 node_modules/
+coverage/
