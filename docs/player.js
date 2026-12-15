@@ -14,8 +14,11 @@ class Player extends AudioWorkletProcessor {
         return;
       }
       if (data.cancel) {
-        e.cancel();
-        this.timeline = null;
+        if (e.state(1) === data.cancel) {
+          e.cancel();
+          this.timeline = null;
+          this.port.postMessage({ id: data.cancel, cancelled: true });
+        }
         return;
       }
       this.timeline = data.timeline;
@@ -72,7 +75,8 @@ class Player extends AudioWorkletProcessor {
       !e.state(1)
     )
       this.submit(this.timeline.shift());
-    if (changed || beat !== this.beat || ++this.count % 10 === 0) {
+    const attacks = e.state(6);
+    if (changed || attacks || beat !== this.beat || ++this.count % 10 === 0) {
       this.beat = beat;
       this.port.postMessage({
         id,
@@ -81,6 +85,10 @@ class Player extends AudioWorkletProcessor {
         fraction: e.phase(),
         tempo: e.state(5),
         events: e.state(4),
+        attacks,
+        triggers: e.state(7),
+        evidence: attacks ? e.evidence() : 0,
+        meeting: e.meeting_ticks(),
         queued: e.state(1),
         time: currentTime,
       });

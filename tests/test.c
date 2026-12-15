@@ -47,6 +47,8 @@ int main(void) {
   CHECK(lessons(load("docs/scripts/mission.lua")));
   for (int i = 1; i <= 12; i++) {
     CHECK(*lesson(i, 0, 0) && *lesson(i, 1, 0));
+    for (int j = 3; j <= 6; j++)
+      CHECK(*lesson(i, j, 0));
     CHECK(!*lesson(i, 2, 0) && !strcmp(lesson(i, 2, 1 << (i - 1)), "lit"));
   }
   CHECK(!*lesson(13, 0, 0));
@@ -191,6 +193,45 @@ int main(void) {
   commit(1, 1, 3);
   frames(36001);
   CHECK(!state(4));
+  // Attacks are emitted once, after chance, gain and placement checks.
+  stop();
+  CHECK(!*parse("tempo 80\nglass [E4 .] transpose 12\nhaze [x] chance 0\n"
+                "glass [E5] vol 0\nharp [D4 -] at 1.2"));
+  CHECK(field(0, 0, 2) == 76 && field(0, 1, 2) == -1);
+  commit(1, 1, 0);
+  frames(1);
+  CHECK(state(6) == 1 && state(7) == 1);
+  frames(35999);
+  CHECK(!state(6) && state(7) == 1);
+  frames(1);
+  CHECK(state(6) == 8 && state(7) == 8);
+  frames(35999);
+  frames(1);
+  CHECK(state(6) == 1 && state(7) == 1);
+  stop();
+  CHECK(!state(6) && !state(7));
+  CHECK(!evidence());
+  CHECK(attack_slot(-1) == -1 && attack_slot(TRACKS) == -1);
+  CHECK(!*parse("tempo 80\nbell [C4] at 2.1\nhaze [C4 - - -]\nglass [A4 . E4] "
+                "transpose 12"));
+  commit(1, 1, 0);
+  frames(1);
+  CHECK(meeting_ticks() == 144 && evidence() == 16);
+  frames(71999);
+  frames(1);
+  CHECK(attack_slot(2) == 2 && evidence() == 1);
+  stop();
+  CHECK(!*parse(
+      "tempo 80\nbell [C4 . . .]\nharp [A4 . C4 . F4 . C4 .] step 1/2"));
+  commit(2, 1, 0);
+  frames(1);
+  CHECK(meeting_ticks() == 48 && evidence() == (2 | 256));
+  stop();
+  CHECK(!*parse("tempo 80 seed 3\nhaze [D4+A4] vol 50 chance 65"));
+  commit(3, 1, 0);
+  frames(1);
+  CHECK(!meeting_ticks() && evidence() == (32 | 64 | 128));
+  stop();
   CHECK(setup(load("docs/assets/voices.txt"), 44100) == 128);
   CHECK(!*parse("tempo 137\nhaze [.]"));
   commit(1, 1, 0);

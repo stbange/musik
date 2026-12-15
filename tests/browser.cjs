@@ -58,6 +58,14 @@ async function test(browser, mobile) {
   assert.equal(await code.inputValue(), initial);
   await click("#play");
   await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await page.waitForSelector('#phase:has-text("Meet in")');
+  await click("#hint");
+  await page.waitForSelector('#phase:has-text("Chime")');
+  await click("#hint");
+  assert.equal(await page.locator("#paint .hinted").textContent(), "D5");
+  assert.equal(await page.locator(".cells .hinted").textContent(), "D5");
+  await click("#hint");
+  assert(await page.locator("#launch.hinted").isVisible());
   await click(".row:nth-child(2) .cells button:nth-child(3)");
   await page.getByRole("button", { name: "E5", exact: true }).click();
   assert.equal(await code.inputValue(), initial.replace("D5", "E5"));
@@ -66,6 +74,25 @@ async function test(browser, mobile) {
   else await page.keyboard.press("Control+Enter");
   await page.waitForSelector('#status:text("Playing")');
   await page.waitForSelector('#guide:text("Complete")');
+  await page.waitForSelector('#paint .sounding:text("E5")');
+  await click("#retry");
+  assert.equal(await code.inputValue(), initial);
+  assert(!(await page.locator("#guide").textContent()).includes("Complete"));
+  await code.fill(initial.replace("D5", "E5"));
+  await click("#launch");
+  await page.waitForSelector('#guide:text("Complete")');
+  await click("#next");
+  if (mobile) {
+    await click(".row:nth-child(2) .more");
+    await page.getByText("· Rest", { exact: true }).tap();
+  } else await code.fill(initial.replace("D5", "E5 ."));
+  assert.equal(await code.inputValue(), initial.replace("D5", "E5 ."));
+  await click("#launch");
+  await page.waitForSelector('#guide:text("Complete")');
+  await page.waitForSelector('#phase:has-text("glass 1/4")');
+  await click("#hide");
+  assert(!(await page.locator(".lesson").isVisible()));
+  await click("#undo");
   await click("#undo");
   assert.equal(await code.inputValue(), initial);
   await code.fill("tempo 80\nhaze [");
@@ -95,7 +122,9 @@ async function test(browser, mobile) {
     click("#stage"),
   ]);
   await stage.waitForSelector('#skytext:has-text("glass")');
-  await stage.waitForSelector("#skytext mark");
+  await stage.waitForSelector("#skytext mark.sounding");
+  assert(!(await stage.locator("#phase").isVisible()));
+  assert(!(await stage.locator(".lesson").isVisible()));
   assert(!(await stage.locator("#skytext").innerText()).includes("#"));
   await code.fill(initial.replace("D5", "F5"));
   await page.waitForTimeout(900);
@@ -120,6 +149,10 @@ async function test(browser, mobile) {
   await page.reload();
   await page.waitForSelector("#play:enabled");
   assert.equal(await code.inputValue(), saved);
+  assert(!(await page.locator(".lesson").isVisible()));
+  await click("#mission");
+  await page.getByText("✓ 1 · First light", { exact: true }).click();
+  await page.waitForSelector('#guide:text("Complete")');
   assert(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

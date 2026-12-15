@@ -490,6 +490,7 @@ dialog .bar {
 body.public header,
 body.public main > :not(.sky),
 body.public #motion,
+body.public #phase,
 body.public .label {
   display: none;
 }
@@ -627,6 +628,8 @@ body.public .sky {
     font-size: 13px;
   }
   .lesson {
+    flex-direction: column;
+    align-items: stretch;
     gap: 6px;
     margin: 10px 0;
     padding: 12px;
@@ -643,13 +646,15 @@ body.public .sky {
   }
   .lesson .right {
     gap: 0;
-    position: absolute;
-    right: 6px;
-    top: 4px;
+    margin: 0;
+    justify-content: space-between;
+    flex-wrap: wrap;
   }
   .lesson button {
     font-size: 13px;
     padding: 6px;
+    min-height: 44px;
+    min-width: 44px;
   }
   .editors {
     margin-top: 10px;
@@ -937,4 +942,39 @@ body.public .sky {
 }
 .trim label + label input {
   width: 75px;
+}
+
+#phase:not(:empty) {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  max-width: calc(100% - 28px);
+  background: #101224d9;
+  border: 1px solid #ffffff25;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font: clamp(11px, 1.15vw, 13px)/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+.lesson #tip,
+#hint {
+  color: #ffcf90;
+}
+#retry,
+#hide {
+  color: #c0bed2;
+}
+#paint .sounding,
+#skytext .sounding,
+.cells .sounding {
+  box-shadow: inset 0 -3px currentColor;
+}
+#paint .sounding {
+  background: #37364c;
+}
+#paint .hinted,
+.cells .hinted,
+#launch.hinted {
+  outline: 2px dashed #ffce81;
+  outline-offset: 2px;
 }

@@ -16,6 +16,8 @@ inspect(mission)
 for n=1,12 do
   assert(#mission(n,0,0)>2)
   assert(#mission(n,1,0)>15)
+  for event=3,6 do assert(#mission(n,event,0)>15) end
+  assert(mission(n,7,4095)=="")
   assert(mission(n,2,0)=='')
   assert(mission(n,2,1 << (n-1))=='lit')
   assert(mission(n,2,4095)=='lit')

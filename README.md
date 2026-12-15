@@ -9,7 +9,7 @@ A live coding instrument for performing with sound, text and movable beat grids.
 1. Start at a comfortable volume. Press **Play**. The glass melody takes three beats and the pad takes four. Watch the orbits align every nine seconds.
 2. Click **D5** and choose **E5**, or change the note directly in Source. Listen for a few beats. Your draft stays private.
 3. Press **Launch** or Ctrl/⌘ + Enter. The change lands on the next beat while both phrases keep their position. The new note sounds when its slot comes around.
-4. Add a rest with **+** and launch again to make the two orbits agree. Undo an edit with Ctrl/⌘ + Z, then launch the previous version to hear it.
+4. Press **Next**. Add a rest to Glass with **+** and launch again to make the two orbits agree. Undo an edit with Ctrl/⌘ + Z, then launch the previous version to hear it.
 5. Open **Timeline**, save sections, start recording and launch changes. Use the saved section buttons or Alt + 1–9 to cue them from their first beat. End the take, adjust beat lengths, move blocks and replay. Use **Project → Export project** to keep a portable copy. Opening another project replaces local sections and the take.
 
 ```text
@@ -19,6 +19,22 @@ glass  [A4 . D5]
 ```
 
 Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library scenes replace the draft, individual phrases add a layer. **Stage** opens a second window showing active musical tokens and the reactive landscape. Use an extended desktop. The same button blacks out the stage. Allow pop-ups to use it. Closing it leaves the music running.
+
+## Practice a live change
+
+The counter in the sky tracks the first two repeating phrases. The filled tile follows time, including rests. An underline in the grid and Source means the engine played a note in that cell. Use the left and right arrows to move between tiles. The same underline appears on the live tokens in Stage. Hints and private edits stay in the studio.
+
+**Hint** cycles through a musical cue, a control and a worked example. In First light, watch the countdown to Glass cell three, then look for the dashed outlines. Listen for E5 after Launch. Muted notes and notes skipped by chance earn nothing. When you hear the new chime, a lantern appears. **Next** advances and **Skip** moves on without a reward.
+
+| Mission | Try this |
+| --- | --- |
+| 1–2 · First light and Two orbits | Raise the chime, then add a rest. Listen for both first notes together every four beats. |
+| 3–4 · In motion and Hold the floor | Launch just after a beat and keep typing. On the next attempt press **Cancel** or Escape before the beat. If you miss, try again. |
+| 5 · Countercurrent | Bring back four against three or try four against six. Start both loops with notes. Wait for them to meet every twelve beats. |
+| 6–9 · Closer through Slipstream | Launch a quieter layer, seeded chance, a chord and a double-speed phrase. Listen for each change. |
+| 10–12 · Take two through Night watch | Record two sections, open Stage, then replay a take all the way through. |
+
+Only the selected mission earns a lantern. **Retry** resets the private draft to the starter in missions 1–9. Undo restores your draft until you leave the page. Missions 10–12 keep your arrangement. **Free play** hides the prompts and pauses scoring. **Missions** reopens any lesson. The browser remembers this choice and earned lanterns locally. Switching missions leaves playback alone.
 
 ## Place a sound in musical time
 
@@ -106,7 +122,7 @@ Run `node tests/performance.cjs --hour` for one simulated hour using three score
 - `src/engine.c` parses the score and generates audio. A second Wasm instance runs in the audio worklet. The C engine owns the sample clock. `docs/app.js` handles browser editing, storage and interaction.
 - `docs/assets/voices.txt` contains one preset per line. Fields are name, attack seconds, decay seconds, modulation depth, frequency ratio, detune, echo send, gain and type (0 held, 1 percussive, 2 noise, 3 kick, 4 partials). Adjust an existing line, reload and run the catalogue check.
 - `docs/assets/library.json` holds editable phrases and scenes. The pack includes algorithmically generated variations. Listening review and individual metadata are pending.
-- `docs/scripts/mission.lua` contains the twelve prompts and completion checks. The host supplies achievement flags. Edit and reload. The two shader files in `docs/assets` control the stage. Project imports contain data only.
+- `docs/scripts/mission.lua` contains the twelve prompts and completion checks. The host supplies achievement flags. The audio engine reports note attacks after placement, gain and chance checks. `src/training.c` checks pitch, chords and phrase alignment on the rendered version. Edit and reload. The two shader files in `docs/assets` control the stage. Project imports contain data only.
 
 ### Change a mission
 
@@ -122,7 +138,7 @@ function mission(n, event, flags)
 end
 ```
 
-API version 1 passes a mission number from 1 to 12, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Bit zero corresponds to mission one. The browser supplies progress. Desktop reads the opening prompt. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
+API version 1 passes a mission number from 1 to 12, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Events 3, 4 and 5 request successive hints. Event 6 requests the success message. Bit zero corresponds to mission one. The browser saves progress locally. Desktop tracks it for the current session. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
 
 ## Scope
 
@@ -136,7 +152,7 @@ Code and documentation use [MIT](LICENSE). Original artwork, voices, scores and 
 
 ## Desktop preview
 
-The native build currently supports editing plain loop scores, playback, keyboard launch and a separate GL stage. Use F5 to play or stop, Ctrl/⌘ + Enter to launch, Escape to cancel, F2 to show the stage and Ctrl/⌘ + S to save to the displayed user-data path. Open a score by passing its path to the executable. Click notes to cycle pitches or right-click for a rest. The browser has the complete library, missions and timeline UI.
+The native build currently supports editing plain loop scores, playback, keyboard launch and a separate GL stage. Use F5 to play or stop, Ctrl/⌘ + Enter to launch, Escape to cancel, F2 to show the stage and Ctrl/⌘ + S to save to the displayed user-data path. Open a score by passing its path to the executable. Click notes to cycle pitches or right-click for a rest. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, persistent progress and missions 10–12 are available in the browser.
 
 Download a platform artifact from [Verify Musik](https://github.com/stbange/musik/actions/workflows/verify.yml) when available. Extract the entire folder and run `musik` or `musik.exe`. On Linux and macOS use `chmod +x musik` if extraction lost the executable permission. Desktop builds are unsigned.
 

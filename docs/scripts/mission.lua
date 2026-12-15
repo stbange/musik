@@ -1,23 +1,72 @@
--- Each mission sets a flag when its performance gesture is observed.
+-- Each row holds a title, goal, three optional hints and a reward.
 local missions = {
- {"First light", "Press Play. Change D5 to E5 in Glass, then Launch. Listen for the new note."},
- {"Two orbits", "Add a rest to Glass with + and launch its new four-beat orbit."},
- {"In motion", "Put a draft on deck. Edit again after Launch but before the next beat."},
- {"Hold the floor", "Launch a change, then press Cancel before the next beat."},
- {"Countercurrent", "Layer a third voice from the Library and launch it."},
- {"Closer", "Add vol 50 after a closing bracket and launch the quieter voice."},
- {"Uncertainty", "Add chance 65 after a phrase, then launch it to let notes skip."},
- {"Overtones", "Write D3+A3 in place of D3 and launch the chord."},
- {"Slipstream", "Put step 1/2 directly after ] to double a phrase’s speed. Launch it."},
- {"Take two", "Start a take and launch a second section. End the take."},
- {"Soundcheck", "Open the Stage view. Confirm the editor stays private."},
- {"Night watch", "Replay your recorded section order with Replay."}
+ {"First light", "Play. Change the third Glass cell from D5 to E5 and Launch.",
+  "Watch the Glass count. The chime falls on cell three.",
+  "Choose E5 on the D5 tile, or type E5 in its place.",
+  "Press Launch or Ctrl+Enter. Wait for the new chime.",
+  "The higher chime rang. The pad kept its place."},
+ {"Two orbits", "Make both loops four beats long. Launch and hear them meet.",
+  "Haze takes four beats. Glass comes around a beat early.",
+  "Add a final rest to Glass with + or type a dot before ].",
+  "Launch and wait for both first notes to strike together.",
+  "Both phrases return together every four beats."},
+ {"In motion", "Launch a change. Edit again before the next beat lands.",
+  "Each Launch takes a snapshot. Your next idea stays private.",
+  "Try 40 BPM for more time. Launch that tempo first.",
+  "Launch just after a beat. Quickly type a space at the end.",
+  "You kept editing while the previous version went live."},
+ {"Hold the floor", "Launch a draft, then cancel before the next beat.",
+  "Listen to the pulse. You have until the next downstroke.",
+  "Launch just after a beat. Watch for Queued.",
+  "Tap Cancel or press Escape while the change is queued.",
+  "The engine dropped the cue. Your draft is still here."},
+ {"Countercurrent", "Launch unequal loops that meet every twelve beats.",
+  "The first two loops need a common return on beat thirteen.",
+  "Try four against three. Give each loop a note on cell one.",
+  "Launch haze [D3 - - -] and glass [A4 . E5]. Wait for the return.",
+  "The two first notes met after drifting apart."},
+ {"Closer", "Set one voice to half volume and Launch. Hear its next note.",
+  "Try bringing a foreground melody into the background.",
+  "Set volume to 50 on a sounding row.",
+  "Type vol 50 after ] and before chance. Launch the edit.",
+  "The new voice came in at half gain."},
+ {"Uncertainty", "Give a voice a 65 percent chance. Launch and hear a hit.",
+  "Chance gates each new note. Some beats will be silent.",
+  "Try a short loop with a note on every beat.",
+  "Launch glass [A4 E5] chance 65 and wait for a note.",
+  "A note made it through the chance gate."},
+ {"Overtones", "Launch two or more notes together in a single cell.",
+  "An interval on a pad leaves room for the chime.",
+  "Use + between pitches, with no spaces.",
+  "Change D3 to D3+A3 and Launch. Listen for the fifth.",
+  "You sounded a chord with one gesture."},
+ {"Slipstream", "Double one phrase's speed. Launch it and hear a note.",
+  "Change the spacing of cells while the tempo holds.",
+  "Two steps per beat means each step lasts half a beat.",
+  "Place step 1/2 right after ] and Launch.",
+  "One voice is now moving at two steps per beat."},
+ {"Take two", "Record a take with a live transition to a second section.",
+  "Play the opening. Prepare a change in your private draft.",
+  "Press Record take, then Launch and wait for the change.",
+  "Press End take. Look for two sections on the timeline.",
+  "Your transition is ready to edit on the timeline."},
+ {"Soundcheck", "Open the Stage on a separate display and check the view.",
+  "Only the live score belongs on the audience display.",
+  "Allow pop-ups for this site, then press Stage.",
+  "If Stage is open, close its window and open it again.",
+  "Stage is connected. Try Blackout before the next cue."},
+ {"Night watch", "Replay a take from start to finish without interrupting it.",
+  "Open Timeline. A short take makes a good rehearsal.",
+  "Check the order and number of beats in each section.",
+  "Press Replay and let the transport stop by itself.",
+  "The set reached its last beat. The observatory is yours."}
 }
 function mission(n, event, flags)
  local m = missions[n]
  if not m then return "" end
  if event == 0 then return m[1] end
  if event == 1 then return m[2] end
- if (flags & (1 << (n-1))) ~= 0 then return "lit" end
+ if event >= 3 and event <= 6 then return m[event] end
+ if event == 2 and (flags & (1 << (n-1))) ~= 0 then return "lit" end
  return ""
 end

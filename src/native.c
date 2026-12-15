@@ -18,6 +18,10 @@ static char text[MAX_TEXT + 1], previous[MAX_TEXT + 1], status[128];
 static int cursor, last_cursor, revision;
 static bool running, visible;
 static const char *error;
+static int level = 1, hint, progress;
+static bool retry;
+// Written under the SDL stream lock. Only the UI thread runs Lua.
+static int observed, training_since, edited_queue, raised;
 
 static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
                         int total_bytes) {
@@ -27,6 +31,12 @@ static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
   while (frames > 0) {
     int k = frames > BLOCK ? BLOCK : frames;
     SDL_PutAudioStreamData(s, render(k), k * 8);
+    int id = state(0);
+    if (id > training_since) {
+      observed |= evidence() & (id == raised ? ~0 : ~1);
+      if (id == edited_queue)
+        observed |= 4;
+    }
     frames -= k;
   }
 }
@@ -35,6 +45,17 @@ static void launch(void) {
     return;
   SDL_LockAudioStream(stream);
   commit(++revision, !running, 0);
+  if (!running)
+    training_since = revision;
+  else {
+    for (int i = 0; i < active.count; i++) {
+      Track *r = &active.rows[i];
+      if (retry ||
+          (!strcmp(bank[r->preset].name, "glass") && r->length >= 3 &&
+           r->cells[2].count > 0 && r->cells[2].note[0] + r->transpose == 74))
+        raised = revision;
+    }
+  }
   running = true;
   SDL_UnlockAudioStream(stream);
   SDL_ResumeAudioStreamDevice(stream);
@@ -63,6 +84,12 @@ static void replace(int from, int to, const char *s) {
   int n = (int)strlen(s);
   if (strlen(text) + n - (to - from) > MAX_TEXT)
     return;
+  if (running) {
+    SDL_LockAudioStream(stream);
+    if (state(1))
+      edited_queue = state(1);
+    SDL_UnlockAudioStream(stream);
+  }
   strcpy(previous, text);
   last_cursor = cursor;
   memmove(text + from + n, text + to, strlen(text + to) + 1);
@@ -77,9 +104,37 @@ static int boundary(int i, int dir) {
   } while (i > 0 && i < n && (text[i] & 0xc0) == 0x80);
   return i < 0 ? 0 : i > n ? n : i;
 }
+static void practice(int number, bool restart) {
+  level = number;
+  hint = 0;
+  retry = restart;
+  SDL_LockAudioStream(stream);
+  observed = 0;
+  training_since = revision;
+  SDL_UnlockAudioStream(stream);
+  if (restart) {
+    char *first = load_asset("assets/start.musik", false);
+    if (first) {
+      if (strcmp(text, first))
+        replace(0, (int)strlen(text), first);
+      SDL_free(first);
+    }
+  }
+}
 static void key(SDL_KeyboardEvent ev) {
+  status[0] = 0;
   bool ctrl = ev.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI);
   switch (ev.key) {
+  case SDLK_F1:
+    hint = (hint + 1) % 4;
+    break;
+  case SDLK_F3:
+    practice((level + 1) % 10, false);
+    break;
+  case SDLK_F4:
+    if (level)
+      practice(level, true);
+    break;
   case SDLK_F2:
     visible = !visible;
     if (visible)
@@ -101,6 +156,8 @@ static void key(SDL_KeyboardEvent ev) {
     break;
   case SDLK_ESCAPE:
     SDL_LockAudioStream(stream);
+    if (state(1) > training_since)
+      observed |= 8;
     cancel();
     SDL_UnlockAudioStream(stream);
     break;
@@ -246,7 +303,30 @@ static void drawdesk(int beat, double local, int id, int queued) {
         label(x + 3, y, i % 2 ? 0xffbd96 : 0x78edce, buf);
       }
     }
-  label(15, 376, 0xc7b3ff, status[0] ? status : lesson(1, 1, 0));
+  if (level) {
+    int flag = 1 << (level - 1);
+    SDL_LockAudioStream(stream);
+    if (observed & flag) {
+      progress |= flag;
+      retry = false;
+      hint = 0;
+    }
+    observed = 0;
+    SDL_UnlockAudioStream(stream);
+    bool done = !retry && *lesson(level, 2, progress);
+    SDL_snprintf(buf, sizeof buf,
+                 "%02d  %s   %s   F1 Hint   F3 Next   F4 Retry", level,
+                 lesson(level, 0, 0), done ? "Complete" : "");
+    label(15, 358, 0xffcb84, buf);
+    label(15, 376, 0xc7b3ff,
+          status[0] ? status
+                    : lesson(level,
+                             hint   ? hint + 2
+                             : done ? 6
+                                    : 1,
+                             0));
+  } else
+    label(15, 376, 0xc7b3ff, status[0] ? status : "Free play    F3 Missions");
   SDL_RenderPresent(renderer);
 }
 static void click(SDL_MouseButtonEvent e) {

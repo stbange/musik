@@ -39,6 +39,7 @@
         <div class="label">
           <i></i><span id="night">01 &nbsp; / &nbsp; Dawn Observatory</span>
         </div>
+        <div id="phase"></div>
         <div id="skytext"></div>
         <div id="stars" aria-hidden="true"></div>
         <button
@@ -79,11 +80,19 @@
         <div class="medal">✦</div>
         <div>
           <small id="level">MISSION 01 / 12</small><strong id="title"></strong>
-          <p id="guide"></p>
+          <p id="guide" role="status"></p>
+          <p id="tip" role="status" hidden></p>
         </div>
         <div class="right">
-          <button id="next">Next →</button
-          ><button id="hide" aria-label="Hide missions">×</button>
+          <button id="hint" aria-controls="tip">Hint</button>
+          <button
+            id="retry"
+            title="Retry the mission. Undo restores the previous draft."
+          >
+            Retry
+          </button>
+          <button id="next">Next →</button>
+          <button id="hide">Free play</button>
         </div>
       </section>
       <div class="editors">

@@ -241,7 +241,10 @@ int field(int row, int cell, int key) {
                     t->at})[between(key, 0, 10) ? key : 0];
   if (cell >= t->length)
     return -1;
-  return key ? t->cells[cell].to : t->cells[cell].from;
+  Cell *c = &t->cells[cell];
+  if (key == 2)
+    return c->count > 0 ? c->note[0] + t->transpose : -1;
+  return key ? c->to : c->from;
 }
 
 enum { VOICES = 64, DELAY = 192000, TICKS = 12 };
@@ -254,11 +257,16 @@ static Voice voices[VOICES];
 static float echo[2][DELAY], out[BLOCK * 2];
 static Score next;
 static int version, queued, reset, offset, head, beat, local, sub, events;
+static int attacks, triggers, struck[TRACKS];
+int attack_slot(int row) {
+  return row >= 0 && row < TRACKS && (attacks & (1 << row)) ? struck[row] : -1;
+}
 static int64_t clockUnits;
 static uint32_t noise;
 static bool playing;
 void stop(void) {
   version = queued = beat = local = sub = head = events = 0;
+  attacks = triggers = 0;
   noise = 123;
   playing = false;
   valid = false;
@@ -276,8 +284,8 @@ void commit(int id, int restart, int origin) {
   offset = origin;
 }
 int state(int key) {
-  return ((int[]){version, queued, beat, local, events,
-                  active.tempo})[between(key, 0, 5) ? key : 0];
+  return ((int[]){version, queued, beat, local, events, active.tempo, attacks,
+                  triggers})[between(key, 0, 7) ? key : 0];
 }
 double phase(void) { return playing ? (double)clockUnits / (rate * 60.0) : 0; }
 // Ceiling division matches render's first sample at or beyond the beat.
@@ -325,6 +333,7 @@ static void tick(void) {
                    next.rows[v->owner].preset != active.rows[v->owner].preset))
         v->hold = 0;
     }
+    attacks = triggers = 0;
     active = next;
     version = queued;
     queued = 0;
@@ -335,7 +344,8 @@ static void tick(void) {
     Track *t = &active.rows[i];
     if (sub % (TICKS / t->division))
       continue;
-    if (local < t->at)
+    triggers &= ~(1 << i);
+    if (!t->gain || local < t->at)
       continue;
     unsigned pos = (unsigned)(local - (t->at < 0 ? 0 : t->at)) * t->division +
                    sub * t->division / TICKS;
@@ -347,6 +357,11 @@ static void tick(void) {
     if (h % 100 >= (unsigned)t->chance)
       continue;
     int slot = pos % t->length;
+    if (t->cells[slot].count > 0) {
+      struck[i] = slot;
+      attacks |= 1 << i;
+      triggers |= 1 << i;
+    }
     for (int j = 0; j < t->cells[slot].count; j++)
       onset(t, slot, j, i);
   }
@@ -390,6 +405,7 @@ static float sound(Voice *v) {
 float *render(int n) {
   if (!between(n, 1, BLOCK))
     return NULL;
+  attacks = 0;
   int span = rate * 60;
   for (int f = 0; f < n; f++) {
     if (!playing && queued)

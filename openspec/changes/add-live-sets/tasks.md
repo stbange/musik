@@ -19,6 +19,7 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 - [ ] 2.3 Add polyphonic preset voices, envelope controls, gain, mute, solo, filtering, delay and reverb. Render impulse and sustained-note fixtures, checking tails, peak bounds and real-time cost.
 - [ ] 2.4 Add slow parameter ramps and reproducible seeded changes in both editors. Verify ramp endpoints and equal event lists across save, load and replay.
 - [ ] 2.5 Author missions 2–7 in Lua. Run each with two solutions, a missed cue, retry and an exit to free play. Verify [performance training](specs/performance-training/spec.md) and document the controls.
+  - The preview covers these cases for its current missions in `tests/editor.cjs`. See [Practice a live change](../../../README.md#practice-a-live-change). The full curriculum still needs target playback, a parameter glide and a seed replay comparison.
 - [ ] 2.6 Complete the ambient pack and measure production effort. Validate the first 16 instruments, 64 rhythms, 32 melodies, eight chord sequences and three songs with automated renders, listening review and credits.
 
 ## 3. D · Song structure and recording

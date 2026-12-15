@@ -35,6 +35,22 @@ static bool host_checks(void) {
   REQUIRE(quit);
   char initial[MAX_TEXT + 1];
   strcpy(initial, text);
+  press(SDLK_F1, false);
+  REQUIRE(hint == 1);
+  drawdesk(0, 0, 0, 0);
+  for (int i = 0; i < 9; i++)
+    press(SDLK_F3, false);
+  REQUIRE(!level && !hint);
+  drawdesk(0, 0, 0, 0);
+  press(SDLK_F3, false);
+  REQUIRE(level == 1);
+  replace(0, 0, "# preserve me\n");
+  press(SDLK_F4, false);
+  REQUIRE(retry && !strcmp(initial, text));
+  press(SDLK_F4, false); // A repeated key must not discard the undo buffer.
+  press(SDLK_Z, true);
+  REQUIRE(strstr(text, "preserve me"));
+  press(SDLK_Z, true);
   e.type = SDL_EVENT_TEXT_INPUT;
   e.text.text = "!";
   event(e, &quit);
@@ -89,8 +105,33 @@ static bool host_checks(void) {
   press(SDLK_A, false);
   press(SDLK_F5, false);
   REQUIRE(running);
+  // Feed the callback deterministically under the recursive stream lock.
+  SDL_LockAudioStream(stream);
+  mix(NULL, stream, 8, 0);
+  click((SDL_MouseButtonEvent){.x = 210, .y = 255});
+  press(SDLK_RETURN, true);
+  for (int block = 0; block < 38; block++)
+    mix(NULL, stream, BLOCK * 8, 0);
+  REQUIRE(observed & 1);
+  SDL_UnlockAudioStream(stream);
+  drawdesk(2, 2, revision, 0);
+  REQUIRE(progress == 1 && !retry);
+  press(SDLK_F3, false);
+  press(SDLK_F3, false);
+  SDL_LockAudioStream(stream);
+  press(SDLK_RETURN, true);
+  replace(0, 0, "# next\n");
+  for (int block = 0; block < 19; block++)
+    mix(NULL, stream, BLOCK * 8, 0);
+  REQUIRE(observed & 4);
+  SDL_UnlockAudioStream(stream);
+  drawdesk(3, 3, revision, 0);
+  press(SDLK_F3, false);
+  SDL_LockAudioStream(stream);
   press(SDLK_RETURN, true);
   press(SDLK_ESCAPE, false);
+  REQUIRE(observed & 8);
+  SDL_UnlockAudioStream(stream);
   press(SDLK_F5, false);
   REQUIRE(!running);
   return true;

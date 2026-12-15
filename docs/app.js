@@ -43,6 +43,10 @@ let take = [],
   replay = false,
   progress = 0,
   level = 1,
+  hintDepth = 0,
+  retrying = false,
+  freePlay = false,
+  trainingSince = 0,
   reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let projector,
   black = false,
@@ -109,7 +113,7 @@ function save() {
   try {
     localStorage.setItem(
       "musik-1",
-      JSON.stringify({ score, take, sections, progress, level }),
+      JSON.stringify({ score, take, sections, progress, level, freePlay }),
     );
   } catch {
     $("info").textContent = "Storage full · export project";
@@ -130,7 +134,12 @@ function read(raw) {
     for (let j = 0; j < f(4); j++) {
       const start = offset(field(i, j, 0)),
         end = offset(field(i, j, 1));
-      notes.push({ start, end, text: raw.slice(start, end) });
+      notes.push({
+        start,
+        end,
+        pitch: field(i, j, 2),
+        text: raw.slice(start, end),
+      });
     }
     rows.push({
       start: at(0),
@@ -159,6 +168,7 @@ function paint() {
     append(dest, "span", parts[1]);
     const color = colors[r % colors.length];
     const isRow = voices.includes(key);
+    const row = isRow && rows[r];
     const first = append(dest, "b", key);
     if (isRow) {
       first.style.color = color;
@@ -167,10 +177,22 @@ function paint() {
     const rest = parts[3],
       pos = rest.search(/(^|\s)#/);
     const text = pos < 0 ? rest : rest.slice(0, pos);
-    for (const token of text.split(/(\[|\]|[A-G][#b]?[1-7])/g)) {
-      const n = append(dest, "span", token);
-      if (isRow && /^[A-G]/.test(token)) n.style.color = color;
-    }
+    if (row) {
+      // Use the parser's UTF-16 offsets so a chord stays a single target.
+      const base = row.name + key.length;
+      let from = 0;
+      for (const note of row.notes) {
+        append(dest, "span", text.slice(from, note.start - base));
+        note.token = append(dest, "span", note.text);
+        note.token.style.color = color;
+        from = note.end - base;
+      }
+      append(dest, "span", text.slice(from));
+    } else
+      for (const token of text.split(/(\[|\]|[A-G][#b]?[1-7])/g)) {
+        const n = append(dest, "span", token);
+        if (isRow && /^[A-G]/.test(token)) n.style.color = color;
+      }
     if (pos >= 0) append(dest, "em", rest.slice(pos));
     dest.append("\n");
   });
@@ -201,6 +223,7 @@ function edit(raw, remember = true) {
   $("redo").disabled = !future.length;
   paint();
   build();
+  hintTargets();
   status();
   save();
 }
@@ -522,6 +545,7 @@ function build() {
     );
     grid.prepend(warning);
     grid.querySelectorAll("button").forEach((el) => {
+      el.classList.remove("on", "sounding", "hinted");
       el.disabled = true;
       el.draggable = false;
     });
@@ -559,6 +583,15 @@ function build() {
         "placement-tag",
       );
     const cells = append(row, "div", "", "cells");
+    cells.onkeydown = (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const next =
+        event.key === "ArrowLeft"
+          ? event.target.previousElementSibling
+          : event.target.nextElementSibling;
+      next?.focus();
+    };
     r.notes.forEach((n, j) => {
       n.el = button(
         cells,
@@ -568,9 +601,10 @@ function build() {
       );
       n.el.title = r.voice + " · cell " + (j + 1);
     });
-    if (r.notes.length < 64)
-      button(cells, "+", () => choose(r, r.notes.length), "more").title =
-        "Add cell";
+    if (r.notes.length < 64) {
+      r.more = button(cells, "+", () => choose(r, r.notes.length), "more");
+      r.more.title = "Add cell";
+    }
   });
 }
 function position(beat) {
@@ -603,7 +637,22 @@ function status() {
 function notify(text) {
   $("info").textContent = text;
 }
+function hintTargets() {
+  const point = !freePlay && hintDepth === 2;
+  for (const r of rows) {
+    const note = r.notes[2];
+    const glass = point && r.voice === "glass";
+    note?.el.classList.toggle("hinted", glass && level === 1);
+    note?.token?.classList.toggle("hinted", glass && level === 1);
+    r.more?.classList.toggle("hinted", glass && level === 2);
+  }
+  $("launch").classList.toggle(
+    "hinted",
+    !freePlay && hintDepth === 3 && level <= 9,
+  );
+}
 function showLesson() {
+  document.querySelector(".lesson").hidden = freePlay;
   const stars = $("stars");
   stars.replaceChildren();
   for (let n = 0; n < 12; n++)
@@ -618,31 +667,52 @@ function showLesson() {
   $("level").textContent =
     "MISSION " + String(level).padStart(2, "0") + " / 12";
   const title = mission(level, 0, 0);
-  const done = mission(level, 2, progress);
+  const done = !retrying && mission(level, 2, progress);
+  document.querySelector(".medal").textContent = done ? "✓" : "✦";
   const hint = mission(level, 1, 0);
   const failed = !title || !hint;
   $("title").textContent = failed ? "Free play" : title;
   $("guide").textContent = failed
     ? "Missions paused. Check scripts/mission.lua, then reload."
-    : (done ? "✓ Complete · " : "") + hint;
-  $("next").hidden = failed;
-  $("mission").disabled = failed;
+    : done
+      ? "✓ Complete · " + (mission(level, 6, 0) || hint)
+      : hint;
+  $("next").hidden = $("retry").hidden = $("mission").disabled = failed;
+  $("hint").hidden = failed || !!done;
+  $("tip").hidden = failed || !!done || !hintDepth;
+  $("hint").textContent = ["Hint", "Hint 2", "Hint 3", "Hide tip"][hintDepth];
+  $("tip").textContent = $("tip").hidden
+    ? ""
+    : hintDepth + "/3 · " + mission(level, hintDepth + 2, 0);
   $("next").textContent = done ? "Next →" : "Skip →";
+  hintTargets();
 }
 function earn(mask) {
-  const old = progress;
-  progress |= mask;
-  if (progress !== old) {
-    showLesson();
-    save();
-  }
-}
-$("next").onclick = () => {
-  level = (level % 12) + 1;
+  const goal = 1 << (level - 1);
+  if (freePlay || !(mask & goal) || (!retrying && progress & goal)) return;
+  progress |= goal;
+  retrying = false;
+  hintDepth = 0;
   showLesson();
   save();
+}
+function chooseLesson(n, retry = false) {
+  freePlay = !n;
+  if (n) level = n;
+  trainingSince = id;
+  retrying = retry;
+  hintDepth = 0;
+  if (retry && level <= 9) edit(starter);
+  showLesson();
+  save();
+}
+$("hint").onclick = () => {
+  hintDepth = (hintDepth + 1) % 4;
+  showLesson();
 };
-$("hide").onclick = () => (document.querySelector(".lesson").hidden = true);
+$("retry").onclick = () => chooseLesson(level, true);
+$("next").onclick = () => chooseLesson((level % 12) + 1);
+$("hide").onclick = () => chooseLesson(0);
 $("mission").onclick = () => {
   modal("Missions");
   for (let i = 1; i <= 12; i++)
@@ -650,10 +720,7 @@ $("mission").onclick = () => {
       body,
       (progress & (1 << (i - 1)) ? "✓ " : "") + i + " · " + mission(i, 0, 0),
       () => {
-        level = i;
-        document.querySelector(".lesson").hidden = false;
-        showLesson();
-        save();
+        chooseLesson(i);
         dialog.close();
       },
     );
@@ -715,6 +782,7 @@ function stop() {
   replay = false;
   queued = live = meter = null;
   stagePos = 0;
+  $("phase").textContent = "";
   if (node) {
     node.port.onmessage = null;
     node.disconnect();
@@ -731,6 +799,7 @@ function launch(text = score, reset = false) {
   const d = snapshot(text, reset);
   targetBeat = null;
   queued = d.id;
+  versions.get(d.id).performed = true;
   node.port.postMessage(d);
   replay = false;
   status();
@@ -773,45 +842,41 @@ function receive({ data: d }) {
     }
     return;
   }
+  if (d.cancelled) {
+    if (d.id > trainingSince) earn(8);
+    versions.delete(d.id);
+    return;
+  }
   if (d.ended) {
+    if (replay && d.id > trainingSince) earn(2048);
     stop();
     return;
   }
   const change = d.id !== live?.id;
   meter = d;
   if (change) {
+    const previous = live;
     live = versions.get(d.id);
+    live.raised =
+      retrying ||
+      previous?.rows.some(
+        (r) => r.voice === "glass" && r.notes[2]?.pitch === 74,
+      );
     for (const key of versions.keys()) if (key < live.id) versions.delete(key);
     if (queued === live.id) {
-      if (score !== live.text) earn(4);
+      if (live.id > trainingSince && score !== live.text) earn(4);
       queued = null;
     }
     if (recording) recordBlock();
-    if (replay) earn(2048);
-    const loops = live.rows.filter((r) => r.at < 0);
+    live.loops = live.rows.filter((r) => r.at < 0).slice(0, 2);
     lengths = [0, 1].map((i) => {
-      const r = loops[i];
+      const r = live.loops[i];
       return r ? r.notes.length / r.division : i ? 3 : 4;
     });
     status();
   }
-  const glass = live.rows.find((r) => r.voice === "glass");
-  if (
-    glass?.notes[2]?.text === "E5" &&
-    slotAt(glass, d.local + d.fraction) === 2 &&
-    !glass.transpose &&
-    glass.chance === 100 &&
-    glass.volume > 0
-  )
-    earn(1);
-  if (glass?.notes.length === 4) earn(2);
-  if (live.rows.length >= 3) earn(16);
-  for (const r of live.rows) {
-    if (r.volume === 50) earn(32);
-    if (r.chance === 65) earn(64);
-    if (r.notes.some((n) => n.text.includes("+"))) earn(128);
-    if (r.division === 2) earn(256);
-  }
+  if (live.performed && live.id > trainingSince)
+    earn(live.raised ? d.evidence : d.evidence & ~1);
   if (recording) notify("Recording · beat " + (d.beat + 1));
   sendStage();
 }
@@ -819,9 +884,8 @@ $("play").onclick = () => (running ? stop() : start());
 $("launch").onclick = () => launch();
 $("cancel").onclick = () => {
   if (queued) {
-    node.port.postMessage({ cancel: true });
+    node.port.postMessage({ cancel: queued });
     queued = null;
-    earn(8);
     status();
   }
 };
@@ -1374,6 +1438,7 @@ function sendStage() {
       lengths,
       pos: meter ? meter.local + meter.fraction : 0,
       black,
+      triggers: meter?.triggers || 0,
       slots: live
         ? live.rows.map((r) => slotAt(r, meter.local + meter.fraction))
         : [],
@@ -1400,7 +1465,6 @@ $("stage").onclick = () => {
     return;
   }
   $("stage").textContent = black ? "Restore" : "Blackout";
-  earn(1024);
   sendStage();
 };
 window.onmessage = (e) => {
@@ -1412,7 +1476,8 @@ window.onmessage = (e) => {
     Array.isArray(e.data?.slots)
   ) {
     const overlay = $("skytext");
-    const key = e.data.text + ":" + e.data.slots.join(",");
+    const key =
+      e.data.text + ":" + e.data.slots.join(",") + ":" + e.data.triggers;
     if (overlay.dataset.frame !== key) {
       overlay.replaceChildren();
       overlay.dataset.frame = key;
@@ -1423,7 +1488,13 @@ window.onmessage = (e) => {
         const el = append(overlay, "div", line.slice(0, line.indexOf("[") + 1));
         tokens.forEach((val, j) => {
           if (j) el.append(" ");
-          append(el, j === e.data.slots[i] ? "mark" : "span", val);
+          const active = j === e.data.slots[i];
+          append(
+            el,
+            active ? "mark" : "span",
+            val,
+            active && e.data.triggers & (1 << i) ? "sounding" : "",
+          );
         });
         el.append(line.slice(line.indexOf("]")));
       });
@@ -1433,13 +1504,50 @@ window.onmessage = (e) => {
     document.querySelector(".sky").style.visibility = e.data.black
       ? "hidden"
       : "visible";
-  } else if (!publicView && projector && e.source === projector) sendStage();
+  } else if (
+    !publicView &&
+    projector &&
+    e.source === projector &&
+    e.data === "ready"
+  ) {
+    earn(1024);
+    sendStage();
+  }
 };
 $("motion").onclick = () => {
   reduced = !reduced;
   $("motion").textContent = reduced ? "Move sky" : "Pause sky";
   document.body.classList.toggle("still", reduced);
 };
+function phaseLabel() {
+  const labels = live.loops.map(
+    (r) => r.voice + " " + (slotAt(r, stagePos) + 1) + "/" + r.notes.length,
+  );
+  const glass =
+    level === 1 &&
+    hintDepth === 1 &&
+    live.loops.find((r) => r.voice === "glass" && r.notes.length >= 3);
+  if (glass) {
+    const wait =
+      (2 - slotAt(glass, stagePos) + glass.notes.length) % glass.notes.length;
+    labels.push(
+      wait
+        ? "Chime in " + wait + (wait === 1 ? " step" : " steps")
+        : "Chime cell",
+    );
+  } else if (meter.meeting) {
+    const period = meter.meeting / 12;
+    // Round up to the next beat for whole-beat loops, or the next
+    // subdivision for fractional periods.
+    const remaining = period - (stagePos % period);
+    const wait = Number.isInteger(period)
+      ? Math.ceil(remaining)
+      : Math.ceil(remaining * 10) / 10;
+    labels.push("Meet in " + wait + (wait === 1 ? " beat" : " beats"));
+  }
+  const text = labels.join(" · ");
+  if ($("phase").textContent !== text) $("phase").textContent = text;
+}
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - lastFrame < 33) return;
@@ -1451,6 +1559,7 @@ function frame(now) {
   if (meter) {
     stagePos = meter.local + meter.fraction;
     $("counter").textContent = position(meter.beat);
+    phaseLabel();
   }
   Array.from($("lights").children).forEach((el, i) =>
     el.classList.toggle("on", i === (meter?.beat || 0) % 4),
@@ -1458,15 +1567,17 @@ function frame(now) {
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     const n = live?.rows[i];
-    r.notes.forEach((v, j) =>
-      v.el.classList.toggle(
-        "on",
-        !!n &&
-          n.voice === r.voice &&
-          slotAt(n, stagePos) === j &&
-          v.text === n.notes[j]?.text,
-      ),
-    );
+    const slot =
+      n && n.voice === r.voice && r.transpose === n.transpose
+        ? slotAt(n, stagePos)
+        : -1;
+    r.notes.forEach((v, j) => {
+      const active = slot === j && v.text === n.notes[j]?.text;
+      const triggered = active && !!(meter.triggers & (1 << i));
+      v.el.classList.toggle("on", active);
+      v.el.classList.toggle("sounding", triggered);
+      v.token?.classList.toggle("sounding", triggered);
+    });
   }
   if (sky) {
     const box = canvas.getBoundingClientRect();
@@ -1574,6 +1685,7 @@ async function boot() {
       Number.isInteger(stored.level) && stored.level >= 1 && stored.level <= 12
         ? stored.level
         : 1;
+    freePlay = stored.freePlay === true;
     progress = Number.isInteger(stored.progress) ? stored.progress & 4095 : 0;
   }
   showLesson();

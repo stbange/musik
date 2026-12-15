@@ -36,6 +36,11 @@ API void cancel(void);
 API int frames_left(void);
 API void stop(void);
 API float *render(int n);
+// state(6) gives the rows attacked in the last render. state(7) keeps
+// the trigger indication until each row reaches its next cell.
 API int state(int key);
 API double phase(void);
 API char *input(void);
+int attack_slot(int row);
+API int meeting_ticks(void);
+API int evidence(void);

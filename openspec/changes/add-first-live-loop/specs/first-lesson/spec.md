@@ -20,6 +20,16 @@ The first mission SHALL open with four-beat and three-beat ambient phrases. It S
 - **THEN** the lesson indicates the next glass onset, highlights the token and shows the Launch gesture in sequence
 - **AND** a private edit or cancelled launch never earns completion
 
+#### Scenario: Practice with an existing score
+- **WHEN** the player opens a score containing E5, starts playback or replays a take
+- **THEN** the first mission remains open until a deliberate pitch change is launched and rendered
+- **AND** an E5 prevented by zero gain or chance cannot earn a lantern
+
+#### Scenario: Retry without interrupting a performance
+- **WHEN** the player retries First light during playback
+- **THEN** the starter becomes the private draft, undo restores the previous draft and the live score continues
+- **AND** previously earned lanterns remain visible while a new attempt requires another launch
+
 #### Scenario: Change the phase relationship
 - **WHEN** the player inserts a fourth rest cell in glass and launches the new version
 - **THEN** both phrases repeat every four beats and the scene reveals the new alignment

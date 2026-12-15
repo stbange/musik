@@ -38,7 +38,7 @@ The performance preview uses external synth presets in place of WAVs. It include
 ## 5. Teach the first musical idea
 
 - [x] 5.1 Implement versioned, restricted Lua lesson calls and a sample extension guide. Unit-test allowed actions, disallowed libraries, script timeouts and memory caps with the production host.
-- [ ] 5.2 Write the pitch launch and phrase alignment challenges, tiered hints, skip, retry and free play in Lua. Verify private, queued and cancelled edits cannot win, then solve by blocks and by typing.
+- [x] 5.2 Write the pitch launch and phrase alignment challenges, tiered hints, skip, retry and free play in Lua. Verify private, queued and cancelled edits cannot win, then solve by blocks and by typing.
 - [ ] 5.3 Validate pack compatibility, paths, sizes, credits and activation before a swap. Run all [runtime content](specs/runtime-content/spec.md) failure scenarios and prove replacement files work with the same executable hash.
 - [ ] 5.4 Observe five musicians who code trying the first mission. Record time to their first deliberate launch and an independent phrase-length change without collecting personal data. Revise and repeat if fewer than four succeed within one and three minutes respectively.
 

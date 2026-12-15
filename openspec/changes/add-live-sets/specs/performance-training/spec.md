@@ -14,6 +14,11 @@ The curriculum SHALL provide twelve independently accessible missions. Each SHAL
 - **THEN** the mission accepts any allowed pitches and instrument choices that satisfy the requested alignment
 - **AND** the world responds only after the alignment is heard
 
+#### Scenario: Cancel at the beat boundary
+- **WHEN** the player tries to cancel a queued version
+- **THEN** Hold the floor awards its lantern only when the audio engine confirms that version was still pending
+- **AND** a late cancellation cannot remove a newer cue
+
 #### Scenario: Enter performance mode
 - **WHEN** a player leaves a mission for a set
 - **THEN** their score remains editable, tutorial prompts stay private and stage tools are immediately available

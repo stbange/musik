@@ -30,7 +30,8 @@ function testContext(publicView = false) {
     },
     cwrap: (name) =>
       name === "lesson"
-        ? (n, i) => "Lesson " + n
+        ? (n, i, flags) =>
+            i === 2 ? (flags & (1 << (n - 1)) ? "lit" : "") : "Lesson " + n
         : (ptr) => {
             const pos = e.parse(ptr);
             return buffer.toString("utf8", pos, buffer.indexOf(0, pos));
@@ -113,7 +114,13 @@ async function solveMissions() {
   const start = run("score");
   const edit = (s) => run("edit(" + JSON.stringify(s) + ")");
   const hit = (id) => get(id).click();
-  const check = (n) => assert(run("progress") & (1 << (n - 1)), "mission " + n);
+  const check = (n) => {
+    const earned = () => run("progress") & (1 << (n - 1));
+    for (let j = 0; j < 50 && !earned(); j++) tick(100);
+    assert(earned(), "mission " + n);
+    assert(get("guide").textContent.includes("Complete"));
+    hit("next");
+  };
   await run("start()");
   tick();
   const raised = start.replace("D5", "E5");
@@ -133,7 +140,7 @@ async function solveMissions() {
   hit("launch");
   hit("cancel");
   check(4);
-  let add = together + "\nharp [D4 . A4]";
+  let add = raised + "\nharp [D4 . A4]";
   edit(add);
   hit("launch");
   tick(300);
@@ -167,18 +174,189 @@ async function solveMissions() {
   hit("dismiss");
   window.open = () => ({ postMessage() {} });
   hit("stage");
+  assert.equal(run("progress & 1024"), 0);
+  window.onmessage({
+    origin: window.location.origin,
+    source: run("projector"),
+    data: "ready",
+  });
   check(11);
   hit("takes");
   t.click("▶ Replay");
   await new Promise((resolve) => setImmediate(resolve));
   tick();
+  assert.equal(run("progress & 2048"), 0);
   check(12);
+  assert(!run("running"));
   assert.equal(run("progress"), 4095);
   assert.equal(get("stars").querySelectorAll("img").length, 12);
   console.log("All 12 host mission triggers and lantern rewards passed");
 }
 
+async function missionBoundaries() {
+  const t = testContext();
+  await ready(t);
+  const { get, run, tick, document, window } = t;
+  const hit = (id) => get(id).click();
+  const initial = run("score"),
+    raised = initial.replace("D5", "E5");
+  const edit = (s) => run("edit(" + JSON.stringify(s) + ")");
+  const frame = () => run("frame(lastFrame+50)");
+  const cell = document.querySelector(".cells button");
+  cell.focus();
+  cell.dispatchEvent(
+    new window.KeyboardEvent("keydown", { bubbles: true, key: "ArrowRight" }),
+  );
+  assert.equal(document.activeElement, cell.nextElementSibling);
+  document.activeElement.dispatchEvent(
+    new window.KeyboardEvent("keydown", { bubbles: true, key: "ArrowLeft" }),
+  );
+  assert.equal(document.activeElement, cell);
+  await run("start()");
+  tick();
+  hit("hint");
+  frame();
+  assert(get("phase").textContent.includes("Chime in 2"));
+  hit("hint");
+  assert.equal(document.querySelector("#paint .hinted").textContent, "D5");
+  assert.equal(document.querySelector(".cells .hinted").textContent, "D5");
+  hit("hint");
+  assert(get("launch").classList.contains("hinted"));
+  edit(raised);
+  tick(600);
+  frame();
+  assert.equal(run("progress"), 0);
+  assert(!document.querySelector("#paint .sounding"));
+  hit("launch");
+  assert(!run("progress"));
+  hit("cancel");
+  tick(900);
+  assert(!run("progress"));
+  edit(raised.replace("E5]", "E5] chance 0"));
+  hit("launch");
+  tick(900);
+  assert(!run("progress"));
+  hit("play");
+  edit(raised);
+  await run("start()");
+  tick(600);
+  assert(!run("progress"));
+  hit("launch");
+  tick(900);
+  assert(!run("progress"));
+  hit("retry");
+  assert.equal(run("score"), initial);
+  assert.equal(run("live.text"), raised);
+  hit("undo");
+  assert.equal(run("score"), raised);
+  hit("play");
+  edit(initial);
+  await run("start()");
+  tick();
+  edit(raised);
+  hit("launch");
+  tick(300);
+  assert(!run("progress"));
+  tick(300);
+  frame();
+  assert.equal(run("progress"), 1);
+  assert.equal(document.querySelector("#paint .sounding").textContent, "E5");
+  assert.equal(document.querySelector(".cells .sounding").textContent, "E5");
+  hit("retry");
+  tick(900);
+  assert(!get("guide").textContent.includes("Complete"));
+  assert.equal(run("progress"), 1);
+  hit("next");
+  hit("hint");
+  hit("hint");
+  assert(document.querySelector(".more.hinted"));
+  hit("hide");
+  assert(!document.querySelector(".hinted"));
+  edit(raised.replace("E5]", "E5 .]"));
+  hit("launch");
+  tick(1300);
+  assert.equal(run("progress"), 1);
+  const fresh = testContext();
+  fresh.localStorage.setItem("musik-1", t.localStorage.getItem("musik-1"));
+  await ready(fresh);
+  assert(fresh.document.querySelector(".lesson").hidden);
+  assert.equal(fresh.run("progress"), 1);
+  assert.equal(fresh.run("score"), run("score"));
+  fresh.get("mission").click();
+  fresh.click("2 · Lesson 2");
+  assert(!fresh.document.querySelector(".lesson").hidden);
+  await fresh.run("start([{text:score,offset:0,span:1}])");
+  fresh.tick(400);
+  assert.equal(fresh.run("progress"), 1);
+  console.log("Confirmed live attack, retry, replay and free-play boundaries");
+}
+
+// Repeat the middle missions with different instruments, periods, the Escape
+// key and missed beats. Each attempt starts in a clean studio.
+async function alternateMissions() {
+  const examples = [
+    [2, "bell [C4 . . .]\nharp [A4 . B4 . D5 . E5 .] step 1/2"],
+    [3, "harp [C5 A4]"],
+    [4, "bell [G4 D4]"],
+    [5, "bell [G4] at 1.2\nharp [F4 . C5 .]\nhaze [B2 - - - - -]"],
+    [6, "haze [C3 -] vol 50 at 1.3"],
+    [7, "bell [G4] chance 65"],
+  ];
+  for (const [number, voices] of examples) {
+    const t = testContext();
+    await ready(t);
+    const { run, get, tick, window, document } = t;
+    const hit = (id) => get(id).click();
+    hit("mission");
+    t.click(number + " · Lesson " + number);
+    await run("start()");
+    tick();
+    const draft = "tempo 120 seed 3\n" + voices;
+    run("edit(" + JSON.stringify(draft) + ")");
+    hit("launch");
+    if (number === 4) {
+      const stale = run("queued");
+      hit("launch");
+      run("node.port.postMessage({cancel:" + stale + "})");
+      const target = run("queued");
+      assert(target > stale);
+      tick(320);
+      assert.equal(run("live.id"), target);
+      // A cancel packet that arrived after its beat must not be acknowledged.
+      run("node.port.postMessage({cancel:live.id})");
+      assert.equal(run("live.text"), draft);
+    } else hit("cancel");
+    tick(400);
+    assert.equal(run("progress"), 0);
+    hit("retry");
+    assert.equal(run("score"), run("starter"));
+    hit("undo");
+    assert.equal(run("score"), draft);
+    hit("launch");
+    if (number === 3) {
+      get("tempo").value = 104;
+      get("tempo").onchange();
+    }
+    if (number === 4)
+      document.dispatchEvent(
+        new window.KeyboardEvent("keydown", { key: "Escape" }),
+      );
+    tick(320);
+    if (number === 2 || number === 5) assert.equal(run("progress"), 0);
+    tick(2400);
+    assert.equal(run("progress"), 1 << (number - 1), "alternate " + number);
+    const state = run("[live.text,score].join('|')");
+    hit("hide");
+    assert.equal(run("[live.text,score].join('|')"), state);
+    hit("play");
+  }
+  console.log(
+    "Alternate solutions, missed cues and retry for missions 2–7 passed",
+  );
+}
 async function tests() {
+  await alternateMissions();
+  await missionBoundaries();
   await solveMissions();
   const t = testContext();
   await ready(t);
