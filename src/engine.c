@@ -294,12 +294,16 @@ double phase(void) { return playing ? (double)clockUnits / (rate * 60.0) : 0; }
 // boundary phase() can reach the next step before its first sample runs.
 double pulse(void) {
   double peak = 0;
+  int64_t span = (int64_t)rate * 60;
   for (int i = 0; i < active.count; i++) {
     if (!(triggers & (1 << i)))
       continue;
     Track *row = &active.rows[i];
     int step = (sub - 1) / (TICKS / row->division);
-    double left = 1.0 - (phase() * row->division - step);
+    // Subtract in clock units before converting to floating point. A fused
+    // multiply-add on a rounded 2/3 beat otherwise leaves a residual pulse.
+    int64_t remaining = (step + 1) * span - clockUnits * row->division;
+    double left = (double)remaining / span;
     double level = left * left * left * row->gain * .01;
     if (level > peak)
       peak = level;
