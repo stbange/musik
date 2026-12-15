@@ -2,7 +2,7 @@
   "name": "musik-studio",
   "private": true,
   "scripts": {
-    "test": "node tests/catalog.cjs && node tests/performance.cjs && c8 --all --include docs/app.js --include docs/library.js --include docs/order.js --include docs/player.js --check-coverage --lines 95 node tests/editor.cjs",
+    "test": "node tests/catalog.cjs && node tests/performance.cjs && c8 --all --include docs/app.js --include docs/library.js --include docs/order.js --include docs/setlist.js --include docs/player.js --check-coverage --lines 95 node tests/editor.cjs",
     "browser": "node tests/browser.cjs"
   },
   "devDependencies": {

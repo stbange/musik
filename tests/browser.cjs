@@ -364,6 +364,81 @@ async function test(browser, mobile) {
     await order.inputValue(),
     "song bloom from 21 for 1 beats, dusk for 1 beats",
   );
+  // Preload the edited timeline, a missing instrument and three complete
+  // songs. Disconnect before the first player is created in this page.
+  await click("#dismiss");
+  await click("#hide");
+  await click("#sets");
+  await click('button:text("+ Timeline")');
+  const [choose] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    click('button:text("+ File")'),
+  ]);
+  await choose.setFiles({
+    name: "Broken.musik",
+    mimeType: "text/plain",
+    buffer: Buffer.from("tempo 80\nlost_voice [A4]"),
+  });
+  await page.waitForSelector('.setList:has-text("Missing voice lost_voice")');
+  await click(".setDemo");
+  await page.waitForSelector(
+    '.setReady:has-text("4 / 5 playable"):has-text("Audio loaded")',
+  );
+  assert(await page.locator(".setLaunch").nth(1).isDisabled());
+  const requests = [];
+  const onRequest = (r) => requests.push(r.url());
+  page.on("request", onRequest);
+  await page.context().setOffline(true);
+  await click(".setLaunch:visible:not(:disabled)");
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await page.waitForSelector('#nowSong:has-text("2 of 2")');
+  assert((await code.inputValue()).includes("# Dusk"));
+  await click("#record");
+  await click('button:text("Replace take")');
+  assert(await page.locator("#songs .cue").nth(1).isDisabled());
+  if (mobile) await click("#nextSong");
+  else await page.keyboard.press("Alt+n");
+  await page.waitForSelector('#songs .live:has-text("Low Tide")');
+  assert.equal(await page.locator("#tempo").inputValue(), "72");
+  await click('#songs .cue:has-text("Glasshouse")');
+  await page.waitForSelector('#songs .live:has-text("Glasshouse")');
+  assert.equal(await page.locator("#tempo").inputValue(), "96");
+  await click("#nextSong");
+  await page.waitForSelector('#songs .live:has-text("Home Signal")');
+  assert.equal(await page.locator("#tempo").inputValue(), "84");
+  await page.waitForFunction(() => window.signalLevel() > 0.001);
+  assert.equal(await page.evaluate(() => window.peakPlayers), 1);
+  await click("#record");
+  assert((await page.locator(".clip").count()) >= 4);
+  // Recording started inside Dusk, before the three subsequent song launches.
+  const orderText = await order.inputValue();
+  assert.match(orderText, /^song p1 /);
+  assert.equal(orderText.match(/!/g)?.length, 3);
+  for (const name of ["harbor_haze", "keys", "mist"]) {
+    assert(
+      (await page.locator(".clip").allTextContents()).some((text) =>
+        text.includes(name),
+      ),
+    );
+  }
+  await click("#dismiss");
+  await click("#play");
+  assert.equal(await page.evaluate(() => window.activePlayers.size), 0);
+  await page.context().setOffline(false);
+  page.off("request", onRequest);
+  assert.deepEqual(requests, []);
+  await page.reload();
+  await page.waitForSelector('#songs .cue:has-text("Glasshouse")');
+  assert.equal(await page.locator("#songs .cue").count(), 5);
+  assert(await page.locator("#songs .cue").nth(1).isDisabled());
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  console.log(
+    "Offline set, unavailable song, tempo changes, recording and persistence passed",
+  );
   if (!mobile) {
     await page.route("**/scripts/mission.lua", (route) =>
       route.fulfill({ body: "function mission() while true do end end" }),

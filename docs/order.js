@@ -3,7 +3,7 @@
 // without reformatting any other clip or changing a running performance.
 const Order = (() => {
   const syntax =
-    /^(\s+)([a-z][a-z0-9_]{0,31})(?:\s+from\s+(\d+))?(\s+for\s+)(\d+)(\s+)(beats|bars)(?:\s*\*\s*(\d+))?(\s*)$/;
+    /^(\s+!?)([a-z][a-z0-9_]{0,31})(?:\s+from\s+(\d+))?(\s+for\s+)(\d+)(\s+)(beats|bars)(?:\s*\*\s*(\d+))?(\s*)$/;
   function term(part) {
     if (typeof part !== "string" || part.length > 65536)
       throw Error("Invalid phrase");
@@ -25,7 +25,7 @@ const Order = (() => {
       count > 256
     )
       throw Error("Choose 1–100000 beats, a positive start and 1–256 repeats.");
-    return { name, prefix, span, offset, count };
+    return { name, prefix, span, offset, count, entry: prefix.endsWith("!") };
   }
   function fresh(clips) {
     const used = new Set(
@@ -63,7 +63,14 @@ const Order = (() => {
       if (!t.part) {
         while (used.has("p" + i)) i++;
         if (!byScore.has(t.text)) byScore.set(t.text, "p" + i++);
-        t = { ...t, part: phrase(byScore.get(t.text), t.offset, t.span) };
+        t = {
+          ...t,
+          part: phrase(
+            (t.entry ? "!" : "") + byScore.get(t.text),
+            t.offset,
+            t.span,
+          ),
+        };
       }
       const { name } = term(t.part);
       if (known.has(name) && known.get(name) !== t.text)
@@ -104,7 +111,7 @@ const Order = (() => {
   function seek(t, offset) {
     if (t.offset === offset) return t;
     const part = t.part.replace(
-      /^(\s+\w+)(?:(\s+from\s+)\d+)?/,
+      /^(\s+!?\w+)(?:(\s+from\s+)\d+)?/,
       (_, name, gap) => name + (gap ?? " from ") + (offset + 1),
     );
     return { ...t, part, offset };
@@ -144,6 +151,13 @@ const Order = (() => {
       { text: t.text, part: phrase(name, offset, span), offset, span },
     ];
   }
+  function boundary(t) {
+    const part = t.part.replace(
+      /^(\s+)(!?)/,
+      (_, gap, flag) => gap + (flag ? "" : "!"),
+    );
+    return { ...t, part };
+  }
   function detach(t, name, text) {
     const old = term(t.part);
     return {
@@ -164,6 +178,7 @@ const Order = (() => {
     seek,
     repeat,
     split,
+    boundary,
     detach,
   };
 })();

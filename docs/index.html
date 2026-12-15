@@ -25,7 +25,7 @@
       <nav>
         <button id="studio" class="selected">Studio</button
         ><button id="library">Library</button
-        ><button id="takes">Timeline</button>
+        ><button id="takes">Timeline</button><button id="sets">Set list</button>
       </nav>
       <div class="right">
         <button id="files">Project <span>⌄</span></button
@@ -90,6 +90,16 @@
         ><button id="launch" autocomplete="off" disabled>
           Launch <kbd>Ctrl ↵</kbd>
         </button>
+      </div>
+      <div id="setBar" hidden>
+        <div class="setHead">
+          <strong id="nowSong"></strong>
+          <button id="editLive" hidden>Edit live phrase</button>
+          <button id="nextSong" title="Launch next song (Alt + N)">
+            Next song →
+          </button>
+        </div>
+        <div class="deck" id="songs" aria-label="Launch prepared songs"></div>
       </div>
       <div
         class="deck"
@@ -164,6 +174,7 @@
     <script src="musik.js"></script>
     <script src="library.js"></script>
     <script src="order.js"></script>
+    <script src="setlist.js"></script>
     <script type="module" src="app.js"></script>
   </body>
 </html>

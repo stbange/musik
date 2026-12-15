@@ -29,6 +29,45 @@ static void frames(int n) {
     n -= k;
   }
 }
+static void song_changes(void) {
+  stop();
+  CHECK(!*parse("tempo 80\nhaze [D3 - - -]"));
+  commit(1, SONG, 0);
+  frames(12000);
+  CHECK(!*parse("tempo 120\nbell [.]"));
+  commit(2, SONG, 0);
+  CHECK(frames_left() == 24000);
+  frames(24000);
+  CHECK(state(0) == 1 && state(5) == 80);
+  float *tail = render(1200);
+  CHECK(state(0) == 2 && state(5) == 120 && state(2) == 1 && state(3) == 0);
+  CHECK(frames_left() == 22800 && state(4) == 1 && !state(7));
+  float sum = 0;
+  for (int i = 0; i < 2400; i++)
+    sum += fabsf(tail[i]);
+  CHECK(sum > .1f);
+  // Old notes and delayed feedback must both be gone, even after a full
+  // trip around the delay buffer.
+  for (int k = 0; k < 100; k++) {
+    float *silence = render(BLOCK);
+    for (int i = 0; i < BLOCK * 2; i++)
+      CHECK(silence[i] == 0);
+  }
+  stop();
+  for (int n = 0; n <= 100; n++) {
+    int tempo = n % 2 ? 120 : 80;
+    CHECK(
+        !*parse(tempo == 80 ? "tempo 80\nhaze [D3]" : "tempo 120\nglass [A4]"));
+    commit(n + 1, SONG, 0);
+    frames(1);
+    CHECK(state(0) == n + 1 && state(2) == n && state(3) == 0 &&
+          state(5) == tempo);
+    CHECK(state(4) == n + 1 && state(6) == 1);
+    frames(48000 * 60 / tempo - 1);
+    CHECK(!frames_left() && state(4) == n + 1);
+  }
+  stop();
+}
 int main(void) {
   CHECK(!*lesson(1, 1, 1));
   CHECK(!lessons(NULL));
@@ -55,6 +94,7 @@ int main(void) {
   CHECK(!setup("bad", 48000) && !setup("", 0));
   CHECK(!setup("x 0 1 1 1 0 0 1 0\nx 0 1 1 1 0 0 1 0", 48000));
   CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
+  song_changes();
   const char *bad[] = {"",
                        "tempo 2",
                        "tempo 99 seed -",

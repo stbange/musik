@@ -11,22 +11,34 @@ class Player extends AudioWorkletProcessor {
       if (data.stop) {
         this.stopped = true;
         e.stop();
-        this.timeline = null;
+        this.active = this.pending = null;
         return;
       }
       if (data.cancel) {
-        if (e.state(1) === data.cancel) {
+        if (
+          this.pending?.timeline[0].id === data.cancel &&
+          e.state(1) === data.cancel
+        ) {
           e.cancel();
-          this.timeline = null;
+          this.pending = null;
+          // A manual cue may have displaced the automatic next section.
+          // Restore it before rendering even if only one sample remains.
+          this.schedule();
           this.port.postMessage({ id: data.cancel, cancelled: true });
         }
         return;
       }
-      this.timeline = data.timeline;
-      this.ending = false;
-      this.submit(this.timeline ? this.timeline.shift() : data);
-      if (!this.timeline && e.state(0) && e.state(1) === data.id)
-        this.port.postMessage({ id: data.id, target: e.state(2) + 1 });
+      const plan = data.timeline ? data : { timeline: [data], hold: true };
+      const first = plan.timeline[0];
+      if (!this.submit(first)) return;
+      if (this.pending)
+        this.port.postMessage({
+          id: this.pending.timeline[0].id,
+          superseded: true,
+        });
+      this.pending = plan;
+      if (e.state(0))
+        this.port.postMessage({ id: first.id, target: e.state(2) + 1 });
     };
     this.previous = 0;
     this.count = 0;
@@ -35,8 +47,17 @@ class Player extends AudioWorkletProcessor {
     this.memory.set(d.bytes);
     const ptr = this.e.parse(this.e.input());
     if (new Uint8Array(this.e.memory.buffer, ptr, 1)[0]) return;
-    this.e.commit(d.id, d.reset ? 1 : 0, d.offset || 0);
-    this.span = d.span;
+    this.e.commit(d.id, d.entry ? 2 : d.reset ? 1 : 0, d.offset || 0);
+    return true;
+  }
+  schedule() {
+    const next = this.active?.timeline[this.index + 1];
+    if (
+      next &&
+      !this.e.state(1) &&
+      this.e.state(2) - this.start === this.span - 1
+    )
+      this.submit(next);
   }
   process(inputs, outputs) {
     const [l, r] = outputs[0],
@@ -45,8 +66,9 @@ class Player extends AudioWorkletProcessor {
     if (!e.state(0) && !e.state(1)) return true;
     if (this.ending) return false;
     const finalBeat =
-      this.timeline &&
-      !this.timeline.length &&
+      this.active &&
+      !this.active.hold &&
+      this.index + 1 === this.active.timeline.length &&
       e.state(0) === this.previous &&
       e.state(0) &&
       !e.state(1) &&
@@ -68,15 +90,16 @@ class Player extends AudioWorkletProcessor {
       beat = e.state(2),
       changed = id !== this.previous;
     if (changed) {
+      if (this.pending) {
+        this.active = this.pending;
+        this.pending = null;
+        this.index = 0;
+      } else this.index++;
+      this.span = this.active.timeline[this.index].span;
       this.previous = id;
       this.start = beat;
     }
-    if (
-      this.timeline?.length &&
-      beat - this.start === this.span - 1 &&
-      !e.state(1)
-    )
-      this.submit(this.timeline.shift());
+    this.schedule();
     const attacks = e.state(6);
     if (changed || attacks || beat !== this.beat || ++this.count % 10 === 0) {
       this.beat = beat;

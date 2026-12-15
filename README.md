@@ -10,7 +10,7 @@ A live coding instrument for performing with sound, text and movable beat grids.
 2. Click **D5** and choose **E5**, or change the note directly in Source. Listen for a few beats. Your draft stays private.
 3. Press **Launch** or Ctrl/⌘ + Enter. The change lands on the next beat while both phrases keep their position. The new note sounds when its slot comes around.
 4. Press **Next**. Add a rest to Glass with **+** and launch again to make the two orbits agree. Undo an edit with Ctrl/⌘ + Z, then launch the previous version to hear it.
-5. Open **Timeline**, save sections, start recording and launch changes. Use the saved section buttons or Alt + 1–9 to cue them from their first beat. End the take, adjust beat lengths, move blocks and replay. Use **Project → Export project** to keep a portable copy. Opening another project replaces local sections and the take.
+5. Open **Timeline**, save sections, start recording and launch changes. Use the saved section buttons or Alt + 1–9 to cue them from their first beat. End the take, adjust beat lengths, move blocks and replay. Use **Project → Export project** to keep a portable copy. Opening another project replaces local sections, the set list and the take.
 
 ```text
 tempo 80
@@ -19,6 +19,26 @@ glass  [A4 . D5]
 ```
 
 Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library selections open a preview. Choose **Layer** to add a phrase or **Keep as draft** to replace the current score.
+
+## Perform a set in the browser
+
+1. Choose **Set list → Add night set**. Wait for **Audio loaded** and check that all three songs are playable. No music starts during this check.
+2. Press **Launch** beside **Low Tide**. At 72 BPM you have eight beats before the second section begins. Let that section loop while you prepare your next move.
+3. Choose **Record take**, then press **Alt + N** or **Next song** to bring in **Glasshouse** at 96 BPM. The current beat finishes at the outgoing tempo. Tap **Cancel** or press Escape before the switch to stay with the original song.
+4. Tap **Home Signal** in the song strip to jump to 84 BPM. You can jump to any playable song. **Next song** skips unavailable songs and wraps around to the beginning.
+5. End the take. In Timeline, **Song start** and a `!` before a phrase name mark the same transition. For example, `song !p1 for 8 beats, p2 for 4 beats, !p3 for 2 bars` fades the old mix over 25 ms when p3 begins. The take includes the actual launch order and tempos.
+
+The editor follows each section until you change the draft. A private edit survives the next automatic section change. **Edit live phrase** brings the current phrase into the editor. Launching a manual edit or a saved section takes over from the song order. The new loop continues until your next cue.
+
+### Build your own set
+
+- **+ Draft** keeps a snapshot of the editor. **+ Timeline** keeps a copy of the whole order, including repeats, offsets and song starts. **+ File** adds a local plain-text score or version 1 project. If a project has a take, the take supplies the arrangement.
+- Change the name directly, move a song with the arrows or choose **Edit** to open a copy in Timeline. Use **Undo order** to return to the previous timeline. Add your edited copy with **+ Timeline**. Removing a song from the list leaves the playing version alone.
+- Each row shows the opening tempo, number of clips, duration of one pass, synth collections and estimated score payload. The last clip continues looping until another cue or Stop. A missing instrument disables just that song. Replace it with a valid draft or fix the source and add the file again.
+- Export the project to keep the set. Opening another project replaces the set list too. The list holds up to 24 songs and 512 KiB of serialized data. Each song can have up to 128 expanded clips and 128 KiB of expanded score text. These limits cover score data. The engine, synth bank, graphics and runtime allocations are shared.
+
+To play offline in the current tab, open Set list while connected and wait for the audio check. Open any library or projector you intend to use before disconnecting. Keep the studio in the foreground. A reload or a new projector window needs the site to be reachable. Rehearse on the intended device before a show.
+
 
 ## Soundcheck
 
@@ -84,7 +104,7 @@ In **Timeline**, a saved section starts with a one-bar block or enough whole bar
 
 ## Play a miniature set
 
-Use **Project → Open Dusk & Bloom**. Export your work first because loading a project replaces your sections and take. Press **Replay** to hear a 54-second ambient set. Its order is editable in Timeline.
+Use **Project → Open Dusk & Bloom**. Export your work first because loading a project replaces your sections, set list and take. Press **Replay** to hear a 54-second ambient set. Its order is editable in Timeline.
 
 ```text
 song dusk for 3 bars, bloom for 6 bars * 2, dusk for 3 bars
@@ -136,11 +156,12 @@ cc -std=c17 -O3 -DMUSIK_TRACE -Isrc tests/endurance.c src/engine.c -lm -o build-
 ./build-tests/endurance
 ```
 
-Run `node tests/performance.cjs --hour` for one simulated hour using three scores and 100 live changes. Without the flag it checks the 54-second example. Both use the shipped audio worklet and WebAssembly. In addition, the Linux workflow runs 100,000 deterministic parser mutations with AddressSanitizer and UndefinedBehaviorSanitizer.
+Run `node tests/performance.cjs --hour` for one simulated hour using three scores and 100 live changes. Without the flag it checks the 54-second example. Add `--set` to `--hour` for the three two-section songs from `docs/assets/night-set.json`. This checks 202 section starts against the expected render blocks across 100 changes at 72, 96 and 84 BPM. These simulations use the shipped audio worklet and WebAssembly. In addition, the Linux workflow runs 100,000 deterministic parser mutations with AddressSanitizer and UndefinedBehaviorSanitizer.
 
 ## Extend the preview
 
 - `src/engine.c` parses the score and generates audio. A second Wasm instance runs in the audio worklet. The C engine owns the sample clock. `docs/app.js` handles browser editing, storage and interaction.
+- `docs/assets/night-set.json` contains three original songs. Each has a title and an ordered array of clips. Each clip holds score text, a zero-based beat offset and a beat span. `docs/setlist.js` validates and prepares these scores in memory.
 - `docs/assets/voices.txt` contains one preset per line. Fields are name, attack seconds, decay seconds, modulation depth, frequency ratio, detune, echo send, gain and type (0 held, 1 percussive, 2 noise, 3 kick, 4 partials). Adjust an existing line, reload and run the catalogue check.
 - `docs/assets/library.json` holds editable phrases and scenes. A phrase entry looks like `["Melody", "Dawn Sundial", "glass [E5 . A4 . D5 .] step 1/2 vol 70"]`. A Scene includes the tempo and all its rows. Keep category and title pairs unique and stable because local favorites use those pairs.
 - `docs/assets/collections.json` supplies pack version 1, shared attribution, collection styles and voice examples. The collection is the title’s first word. For voices, the prefix before the underscore identifies it, with unprefixed voices in Dawn. The reference minor tonic uses pitch class 2 for D. Keep new material in the pack scale for key fitting. Styles are browsing suggestions. Most patterns are generated variations. Individual listening review and separate packs remain open.
@@ -179,7 +200,7 @@ The native build currently supports editing plain loop scores, playback, keyboar
 
 On an extended desktop, press **F2** to show or hide the OpenGL audience window. Use **F6** for blackout and restore, **F7** for reduced motion and **F8** to hide or show live code. The stage window accepts only those four keys.
 
-Click notes to cycle pitches or right-click for a rest. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, persistent progress and missions 10–12 are available in the browser.
+Click notes to cycle pitches or right-click for a rest. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, set list, persistent progress and missions 10–12 are available in the browser.
 
 Download a platform artifact from [Verify Musik](https://github.com/stbange/musik/actions/workflows/verify.yml) when available. Extract the entire folder and run `musik` or `musik.exe`. On Linux and macOS use `chmod +x musik` if extraction lost the executable permission. Desktop builds are unsigned.
 

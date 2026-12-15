@@ -252,7 +252,7 @@ int field(int row, int cell, int key) {
 enum { VOICES = 64, DELAY = 192000, TICKS = 12 };
 typedef struct {
   float p, q, r, step, gain, pan, envelope, decay, rise;
-  int age, hold, owner;
+  int age, hold, owner, release;
   Preset *a;
 } Voice;
 static Voice voices[VOICES];
@@ -264,6 +264,7 @@ int attack_slot(int row) {
   return row >= 0 && row < TRACKS && (attacks & (1 << row)) ? struck[row] : -1;
 }
 static int64_t clockUnits;
+static int echoAge;
 static uint32_t noise;
 static bool playing;
 void stop(void) {
@@ -273,6 +274,7 @@ void stop(void) {
   playing = false;
   valid = false;
   clockUnits = 0;
+  echoAge = -1;
   memset(voices, 0, sizeof voices);
   memset(echo, 0, sizeof echo);
 }
@@ -328,9 +330,13 @@ static void onset(Track *t, int slot, int index, int owner) {
     duration++;
   int hold = (int)(duration * (60.0 * rate / active.tempo) / t->division * .94);
   Voice *v = voices;
-  for (int i = 1; i < VOICES; i++)
-    if (voices[i].envelope < v->envelope)
-      v = &voices[i];
+  // Prefer free voices, then the outgoing song, before stealing a new note.
+  for (int i = 1; i < VOICES && v->a; i++) {
+    Voice *candidate = &voices[i];
+    if (!candidate->a || candidate->release > v->release ||
+        (candidate->release == v->release && candidate->envelope < v->envelope))
+      v = candidate;
+  }
   int pitchNumber = c->note[index] + t->transpose;
   float freq = 440.f * exp2f((pitchNumber - 69) / 12.f);
   *v = (Voice){.a = a,
@@ -349,8 +355,13 @@ static void onset(Track *t, int slot, int index, int owner) {
 }
 static void tick(void) {
   if (!sub && queued) {
+    bool transition = version && reset == SONG;
+    if (transition)
+      echoAge = 0;
     for (int i = 0; i < VOICES; i++) {
       Voice *v = &voices[i];
+      if (transition && v->a)
+        v->release = rate / 40;
       if (v->a && (reset || v->owner >= next.count ||
                    next.rows[v->owner].preset != active.rows[v->owner].preset))
         v->hold = 0;
@@ -452,18 +463,36 @@ float *render(int n) {
       Voice *v = &voices[i];
       if (!v->a)
         continue;
-      float x = sound(v), left = x * (1 - v->pan), right = x * v->pan;
+      float x = sound(v);
+      bool outgoing = v->release > 0;
+      if (outgoing) {
+        x *= (float)v->release / (rate / 40);
+        if (!--v->release)
+          v->a = NULL;
+      }
+      float left = x * (1 - v->pan), right = x * v->pan;
       l += left;
       r += right;
-      if (v->a) {
+      if (v->a && !outgoing) {
         a += left * v->a->send;
         b += right * v->a->send;
       }
     }
     float u = echo[0][(head + DELAY - rate * 37 / 100) % DELAY],
           v = echo[1][(head + DELAY - rate * 49 / 100) % DELAY];
-    echo[0][head] = a + .54f * v;
-    echo[1][head] = b + .55f * u;
+    // Fade each old delay tap for 25 ms. Never feed it back into the
+    // incoming song. Let new sends through as soon as they reach each tap.
+    bool oldLeft = echoAge >= 0 && echoAge < rate * 37 / 100;
+    bool oldRight = echoAge >= 0 && echoAge < rate * 49 / 100;
+    echo[0][head] = a + (oldRight ? 0 : .54f * v);
+    echo[1][head] = b + (oldLeft ? 0 : .55f * u);
+    if (oldRight) {
+      float gain = echoAge < rate / 40 ? 1.f - (float)echoAge / (rate / 40) : 0;
+      if (oldLeft)
+        u *= gain;
+      v *= gain;
+      echoAge++;
+    }
     head = (head + 1) % DELAY;
     l += u * .6f;
     r += v * .6f;

@@ -91,7 +91,13 @@ function testContext(publicView = false) {
     setTimeout: (f) => f(),
   });
   const run = (code) => vm.runInContext(code, context);
-  for (const name of ["player.js", "order.js", "library.js", "app.js"])
+  for (const name of [
+    "player.js",
+    "order.js",
+    "setlist.js",
+    "library.js",
+    "app.js",
+  ])
     vm.runInContext(file(name).toString(), context, {
       filename: path.resolve("docs", name),
     });
@@ -694,7 +700,206 @@ async function browseSounds() {
   );
 }
 
+async function setListTests() {
+  const t = testContext();
+  await ready(t);
+  const { run, click, get, document, tick, window } = t;
+  const turn = () => new Promise((r) => setImmediate(r));
+  const hit = (id) => get(id).click();
+  const one = (s) => document.querySelector(s);
+  const list = run("SetList"),
+    order = run("Order");
+  const clip = (text, span = 1) => ({ text, span, offset: 0 });
+  const song = (title, ...clips) => ({ title, clips });
+  const a = clip("tempo 80\nhaze [D3 - - -] # secret");
+  const a2 = clip("tempo 80\nglass [A4 . F5]", 8);
+  const b = clip("tempo 120\npluck [D5 . E5]");
+  const b2 = clip("tempo 120\nmist [F3 - - -]");
+  const c = clip("tempo 96\nbell [C5 D5 E5] step 1/3");
+  const bad = clip("tempo 88\nlost_voice [D5]");
+  const songs = [
+    song("One", a, a2),
+    song("Unavailable", bad),
+    song("Two", b, b2),
+    song("Three", c),
+  ];
+  assert(list.valid(songs));
+  assert(!list.valid([song(" ", a)]));
+  assert(!list.valid(Array(25).fill(songs[0])));
+  assert(!list.valid([song("Broken", { ...a, span: -1 })]));
+  assert(!list.valid([song("Oversize", clip("x".repeat(524288)))]));
+  const issue = (first) =>
+    list.prepare(song("Test", first), run("read"), run("voices")).error;
+  assert.match(issue(bad), /Missing voice lost_voice/);
+  assert.match(issue(clip("tempo 30\nhaze [C5]")), /Tempo/);
+  assert.match(issue({ ...a, part: " test for 1 beats * 129" }), /128 passes/);
+  assert.match(
+    issue({
+      ...a,
+      part: " test for 1 beats * 100",
+      text: a.text + "x".repeat(1500),
+    }),
+    /128 KiB/,
+  );
+  const irregular = { ...a, part: " \t!moon from 1 for 1 beats  " };
+  assert.equal(order.boundary(order.boundary(irregular)).part, irregular.part);
+  assert.equal(order.seek(irregular, 1).part, " \t!moon from 2 for 1 beats  ");
+  assert.equal(
+    order.detach(irregular, "sky", b.text).part,
+    " \t!sky from 1 for 1 beats  ",
+  );
+  assert.equal(
+    order.code(order.parse("song" + irregular.part, [irregular])),
+    "song" + irregular.part,
+  );
+
+  hit("sets");
+  await one(".setDemo").onclick();
+  await turn();
+  assert(get("body").textContent.includes("3 / 3 playable"));
+  assert.equal(run("preflight(setlist[0]).seconds"), 20);
+  click("Edit");
+  assert.equal(run("take.length"), 2);
+  click("Undo order");
+  assert.equal(run("take.length"), 0);
+  hit("dismiss");
+  hit("sets");
+  click("+ Draft");
+  const input = one('[aria-label="Song 4 name"]');
+  input.value = "Original";
+  input.onchange();
+  one('[aria-label="Move up song 4"]').click();
+  assert.equal(run("setlist[2].title"), "Original");
+  one('[aria-label="Move down song 3"]').click();
+  one('[aria-label="Remove song 4"]').click();
+  assert.equal(run("setlist.length"), 3);
+  const make = document.createElement.bind(document);
+  let chooser;
+  document.createElement = (tag) => {
+    const el = make(tag);
+    if (tag === "input") chooser = el;
+    return el;
+  };
+  async function pick(raw) {
+    click("+ File");
+    Object.defineProperty(chooser, "files", {
+      value: [
+        { name: "Watch.musik.json", size: raw.length, text: async () => raw },
+      ],
+    });
+    await chooser.onchange();
+  }
+  await pick("{");
+  assert(get("body").textContent.includes("version 1"));
+  await pick(JSON.stringify({ format: 2, score: "" }));
+  assert.equal(run("setlist.length"), 3);
+  await pick(bad.text);
+  assert(one(".setRow:last-of-type .setLaunch").disabled);
+  click("Use draft");
+  assert(!one(".setRow:last-of-type .setLaunch").disabled);
+  await pick(JSON.stringify({ format: 1, score: a.text, take: [b, b2] }));
+  assert.equal(run("setlist[4].clips.length"), 2);
+  run("fetch=async()=>{throw Error('offline')}");
+  await one(".setDemo").onclick();
+  assert(get("body").textContent.includes("connection"));
+  run("setlist=Array(24).fill(setlist[0])");
+  click("+ Draft");
+  assert(get("body").textContent.includes("24 songs"));
+  run("setlist=" + JSON.stringify(songs) + ";songDeck();showSets()");
+  assert(document.querySelectorAll(".setLaunch")[1].disabled);
+  click("Launch");
+  await turn();
+  hit("record");
+  const feed = [];
+  const rendered = [];
+  const play = (n) => {
+    for (let i = 0; i < n; i++) rendered.push(tick(1, true));
+  };
+  play(1);
+  connectStage(t, feed);
+  const first = run("live.id");
+  assert.equal(run("score"), a.text);
+  assert.equal(run("nextSong().title"), "Two");
+  run("launchSong(setlist[1])");
+  assert(!run("queued"));
+  play(280);
+  assert.equal(run("live.id"), first);
+  // Only 32 output frames until automatic section 2. Override it then cancel.
+  hit("nextSong");
+  assert(get("nowSong").textContent.includes("Two"));
+  hit("cancel");
+  play(1);
+  assert.equal(run("live.text"), a2.text);
+  assert.equal(run("meter.beat"), 1);
+  assert.equal(run("meter.local"), 0);
+  assert(!JSON.stringify(feed).includes("pluck"));
+  one("#songs button:last-child").click();
+  document.dispatchEvent(
+    new window.KeyboardEvent("keydown", { code: "KeyN", altKey: true }),
+  );
+  assert.equal(run("versions.size"), 3);
+  run("edit('tempo 80\\n# unfinished draft')");
+  play(281);
+  assert.equal(run("live.text"), b.text);
+  assert.equal(run("meter.tempo"), 120);
+  assert.equal(run("meter.beat"), 2);
+  assert(run("score.includes('unfinished draft')"));
+  hit("editLive");
+  play(188);
+  assert.equal(run("score"), b2.text);
+  hit("nextSong");
+  play(187);
+  assert.equal(run("meter.beat"), 4);
+  assert.equal(run("live.text"), c.text);
+  play(300);
+  assert.equal(run("meter.beat"), 5);
+  assert.equal(run("nextSong().title"), "One");
+  assert(run("recording && running && !replay"));
+  assert(
+    !/secret|lost_voice|unfinished|Unavailable/.test(JSON.stringify(feed)),
+  );
+  hit("record");
+  assert.equal(run("take.length"), 5);
+  const code = run("Order.code(take)");
+  assert.equal(
+    code,
+    "song !p1 for 1 beats, p2 for 1 beats, !p3 for 1 beats, p4 for 1 beats, !p5 for 2 beats",
+  );
+  click("Song start");
+  assert(!run("Order.code(take)").startsWith("song !"));
+  click("Undo order");
+  assert.equal(run("Order.code(take)"), code);
+  click("▶ Replay");
+  await turn();
+  for (const expected of rendered) assert.deepEqual(tick(1, true), expected);
+  tick(200);
+  assert(!run("running"));
+  hit("sets");
+  click("+ Timeline");
+  assert.equal(run("setlist[4].clips.length"), 5);
+  const restored = testContext();
+  restored.localStorage.setItem("musik-1", t.localStorage.getItem("musik-1"));
+  await ready(restored);
+  assert.equal(restored.run("setlist[4].clips.length"), 5);
+  assert.equal(restored.run("Order.code(take)"), code);
+  assert(!restored.get("setBar").hidden);
+  restored.run(
+    "AudioContext.prototype.resume=async()=>{throw Error('Device missing')}",
+  );
+  restored.get("sets").click();
+  await turn();
+  assert(restored.get("body").textContent.includes("Audio unavailable"));
+  restored.run("AudioContext.prototype.resume=async()=>{}");
+  restored.click("Retry audio");
+  await turn();
+  assert(restored.get("body").textContent.includes("Audio loaded"));
+  console.log(
+    "Prepared set, offline launch, last-quantum cancellation, private edits and sample-identical multi-tempo replay passed",
+  );
+}
+
 async function tests() {
+  await setListTests();
   await checkDisplay();
   await browseSounds();
   await alternateMissions();

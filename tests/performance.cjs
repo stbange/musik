@@ -26,10 +26,24 @@ const node = makePlayer();
 const song = JSON.parse(read("assets/dusk.musik.json"));
 const scores = [read("assets/start.musik").toString(), ...song.sections];
 const long = process.argv.includes("--hour");
+// Each 35-second segment contains a whole number of beats at all
+// three tempos. Expect a second receipt eight beats after each launch.
+const show = long && process.argv.includes("--set");
+const songs = show && JSON.parse(read("assets/night-set.json"));
+const tempos = [72, 96, 84];
+const changes = Array.from({ length: 101 }, (_, i) => i * 35 * 48000);
+const boundaries = [];
+let base = 0;
+for (let i = 0; i < changes.length; i++) {
+  boundaries.push(base, base + 8);
+  base += (tempos[i % 3] * 35) / 60;
+}
 const starts = [],
-  expected = long
-    ? Array.from({ length: 101 }, (_, i) => 47 * i)
-    : [0, 12, 36, 60];
+  expected = show
+    ? boundaries
+    : long
+      ? Array.from({ length: 101 }, (_, i) => 47 * i)
+      : [0, 12, 36, 60];
 let peak = 0,
   power = 0,
   last = 0,
@@ -39,6 +53,19 @@ node.port.postMessage = (data) => {
   if (data.target != null) return;
   if (data.ended) ended++;
   if (data.id !== last) {
+    if (show) {
+      const n = Math.floor(starts.length / 2);
+      const tempo = tempos[n % 3];
+      assert.equal(data.id, starts.length + 1);
+      assert.equal(data.tempo, tempo);
+      assert.equal(data.local, 0);
+      const frame =
+        changes[n] + (starts.length % 2 ? (8 * 60 * 48000) / tempo : 0);
+      assert.equal(
+        Math.round(data.time * 48000),
+        Math.floor(Math.ceil(frame) / 128) * 128,
+      );
+    }
     last = data.id;
     starts.push(data.beat);
   }
@@ -90,7 +117,24 @@ if (!long) {
 const frames = (long ? 3600 : 54) * 48000;
 const out = [[new Float32Array(128), new Float32Array(128)]];
 for (let i = 0; i < frames; i += 128) {
-  if (long && next < expected.length && i >= expected[next] * 36000 - 12000) {
+  if (show) {
+    if (next < changes.length && i >= changes[next] - 12000) {
+      const timeline = songs[next % 3].clips.map((clip, j) => ({
+        id: next * 2 + j + 1,
+        entry: j === 0,
+        reset: true,
+        span: clip.span,
+        offset: clip.offset,
+        bytes: bytes(clip.text),
+      }));
+      node.port.onmessage({ data: { timeline, hold: true } });
+      next++;
+    }
+  } else if (
+    long &&
+    next < expected.length &&
+    i >= expected[next] * 36000 - 12000
+  ) {
     const msg = {
       id: next + 1,
       reset: true,
@@ -115,7 +159,7 @@ console.log(
   frames,
   "stereo frames,",
   starts.length,
-  "launches including start, peak",
+  "section starts, peak",
   peak,
   "RMS",
   Math.sqrt(power / (2 * frames)),

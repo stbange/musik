@@ -36,8 +36,10 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 
 ## 4. E · Full sets and audience output
 
-- [ ] 4.1 Add ordered set lists, dependency preflight, caching and transition memory estimates. With the network disconnected, launch each ready song and verify a deliberately unavailable one leaves the current song intact.
-- [ ] 4.2 Implement preloaded song changes, outgoing voice ramps, incoming tempo boundaries and continuous take capture. Verify no duplicate attacks, missing events or stuck voices across 100 transitions.
+- [x] 4.1 Add ordered set lists, dependency preflight, caching and transition memory estimates. With the network disconnected, launch each ready song and verify a deliberately unavailable one leaves the current song intact.
+  - The [browser set list](../../../README.md#perform-a-set-in-the-browser) checks the shared synth bank, clip limits, score payload and worklet availability. Browser tests disconnect before the first launch and check that no requests occur. Preflight of external sample packs and native set lists remains open.
+- [x] 4.2 Implement preloaded song changes, outgoing voice ramps, incoming tempo boundaries and continuous take capture. Verify no duplicate attacks, missing events or stuck voices across 100 transitions.
+  - The C engine checks 100 tempo changes and the release of old voices and delays. The worklet retains the current plan until a manual cue plays. Tests verify last-buffer cancellation, automatic sections, delayed draft edits, editable song boundaries and matching stereo samples on replay.
 - [x] 4.3 Complete the audience renderer, active-code overlay and isolated public state feed. Check the [display contract](specs/performance-display/spec.md) with a private test string, a delayed launch and a rejected draft. Verify a single audio output.
   - The browser sends public musical tokens over an origin- and window-checked channel with one frame in flight. The native projection holds two sanitized revisions and displays the one acknowledged by the mixer. Tests check delayed publication, redaction, highlights, stalled delivery and stereo continuity. Hardware latency calibration remains open.
 - [ ] 4.4 Add blackout, reconnect, single-screen preview, keyboard operation and touch recovery. Close windows, lose a graphics context and unplug a projector during recording. Validate the active state and clock after reconnection.
@@ -45,6 +47,7 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 - [ ] 4.5 Author missions 11–12 and a soundcheck guide. Rehearse a full transition and reopen the recorded set on native and mobile web.
   - The README includes a soundcheck. The browser Soundcheck mission accepts a connected window or an explicit local preview. Native take recording and missions 10–12 remain open.
 - [ ] 4.6 Run a one-hour foreground show with three prepared songs, 100 live launches, network loss and projector recovery. Record device and timing data, compare replay and require zero audio underruns.
+  - The simulated hour in `node tests/performance.cjs --hour --set` checks 202 starts at the expected output blocks. A real-time device rehearsal combining network and projector loss is still needed.
 
 ## 5. F · Release readiness
 

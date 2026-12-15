@@ -1346,3 +1346,159 @@ dialog:has(.library) {
     padding: 6px;
   }
 }
+
+/* Prepared song cues are separate from the Alt + digit section deck. */
+#setBar {
+  margin-top: 12px;
+  padding: 10px 14px 12px;
+  background: #171c2b;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.setHead,
+.setLine,
+.setReady,
+.setActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.setHead strong,
+.setLine span {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.setHead strong {
+  color: #c8aeff;
+  font: 14px var(--mono);
+}
+.setHead button,
+.setRow button {
+  flex: none;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+#nextSong,
+.setLaunch {
+  color: var(--mint);
+  border-color: #375655;
+}
+#songs {
+  padding-top: 6px;
+}
+#songs .cue {
+  flex: none;
+}
+.setList p {
+  color: var(--sub);
+  line-height: 1.45;
+  margin: 14px 0;
+}
+.setReady {
+  color: var(--mint);
+  font-size: 14px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.setActions {
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.setActions button {
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+}
+.setActions .setDemo {
+  background: var(--mint);
+  color: #122433;
+}
+#body .setDemo:hover {
+  background: #adf5eb;
+}
+.setRow {
+  margin: 10px 0;
+  background: #111522;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.setLine + .setLine {
+  margin-top: 6px;
+}
+.setLine small {
+  color: var(--mint);
+  font: 14px var(--mono);
+}
+.setLine input {
+  background: none;
+  padding: 5px;
+  font-size: 17px;
+  min-width: 0;
+  flex: 1;
+}
+.setLine input:hover {
+  background: var(--panel);
+}
+.setLine span {
+  color: #b9bdd8;
+  font-size: 13px;
+}
+.setLine span.bad {
+  color: #ffaea5;
+}
+@media (max-width: 1000px) {
+  header {
+    gap: 10px;
+  }
+  nav button {
+    padding-inline: 10px;
+  }
+}
+@media (min-width: 661px) and (max-width: 810px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 10px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+}
+@media (max-width: 550px) {
+  .setList .setLine {
+    gap: 3px;
+  }
+  .setHead {
+    flex-wrap: wrap;
+  }
+  .setHead strong {
+    font-size: 12px;
+  }
+  .setLine button {
+    padding: 5px 8px;
+  }
+  .setLine span {
+    font-size: 12px;
+  }
+  .setRow {
+    padding: 6px;
+  }
+  .setActions button {
+    padding: 6px 9px;
+  }
+  nav button {
+    padding-inline: 7px;
+  }
+  header {
+    gap: 3px;
+  }
+  .setList .setLine:has(.bad) {
+    flex-wrap: wrap;
+  }
+  .setList span.bad {
+    width: 100%;
+  }
+}

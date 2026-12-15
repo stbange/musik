@@ -40,6 +40,8 @@ let ctx,
 let take = [],
   recording = false,
   sections = [],
+  setlist = [],
+  lastSong,
   replay = false,
   progress = 0,
   level = 1,
@@ -120,7 +122,15 @@ function save() {
   try {
     localStorage.setItem(
       "musik-1",
-      JSON.stringify({ score, take, sections, progress, level, freePlay }),
+      JSON.stringify({
+        score,
+        take,
+        sections,
+        setlist,
+        progress,
+        level,
+        freePlay,
+      }),
     );
   } catch {
     $("info").textContent = "Storage full · export project";
@@ -644,6 +654,7 @@ function status() {
   $("record").textContent = recording ? "■ End take" : "● Record take";
   $("record").classList.toggle("bad", recording);
   cueStatus();
+  songStatus();
 }
 function notify(text) {
   $("info").textContent = text;
@@ -737,20 +748,30 @@ $("mission").onclick = () => {
     );
 };
 
-function snapshot(text, reset = false, offset = 0, span = 0) {
-  const data = read(text);
+function snapshot(
+  text,
+  reset = false,
+  offset = 0,
+  span = 0,
+  clip,
+  entry = false,
+) {
+  const data = clip?.data ?? read(text);
   if (data.error) throw Error(data.error);
-  const item = { id: ++id, text, reset, offset, span, ...data };
+  const item = { id: ++id, text, reset, offset, span, entry, ...data };
   versions.set(id, item);
-  return { id, reset, offset, span, bytes: bytes(text) };
+  return { id, reset, offset, span, entry, bytes: clip?.buffer ?? bytes(text) };
 }
 let moduleReady, audition;
-async function audioNode() {
+async function warmAudio() {
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: "interactive" });
     moduleReady = ctx.audioWorklet.addModule("player.js");
   }
   await Promise.all([ctx.resume(), moduleReady]);
+}
+async function audioNode() {
+  await warmAudio();
   return new AudioWorkletNode(ctx, "musik", {
     numberOfInputs: 0,
     outputChannelCount: [2],
@@ -832,7 +853,30 @@ dialog.onclose = () => {
   if (!dialog.open) silence();
 };
 
-async function start(sequence) {
+function playPlan(sequence, session) {
+  const timeline = sequence.map((t, i) => {
+    const prev = sequence[i - 1];
+    const entry =
+      (!!session && i === 0) ||
+      (t.part ? Order.term(t.part).entry : t.entry === true);
+    const continued = prev && t.offset === prev.offset + prev.span;
+    const d = snapshot(
+      t.text,
+      !continued,
+      t.offset,
+      t.span,
+      session ? t : undefined,
+      entry,
+    );
+    const item = versions.get(d.id);
+    item.session = session;
+    item.index = i;
+    item.replay = !session;
+    return d;
+  });
+  return { timeline, hold: !!session };
+}
+async function start(sequence, session) {
   if (loading) return;
   silence();
   loading = true;
@@ -847,17 +891,9 @@ async function start(sequence) {
     node.port.onmessage = receive;
     node.connect(ctx.destination);
     node.port.postMessage(
-      sequence
-        ? {
-            timeline: sequence.map((t, i) => {
-              const prev = sequence[i - 1];
-              const continued = prev && t.offset === prev.offset + prev.span;
-              return snapshot(t.text, !continued, t.offset, t.span);
-            }),
-          }
-        : snapshot(score, true),
+      sequence ? playPlan(sequence, session) : snapshot(score, true),
     );
-    replay = !!sequence;
+    replay = !!sequence && !session;
     running = true;
   } catch (e) {
     stop();
@@ -871,7 +907,7 @@ function stop() {
   if (recording) endTake();
   running = false;
   replay = false;
-  queued = live = meter = null;
+  queued = live = meter = lastSong = null;
   stagePos = 0;
   $("phase").textContent = "";
   if (node) {
@@ -885,11 +921,13 @@ function stop() {
 function launch(text = score, reset = false) {
   if (!running || loading || read(text).error) return;
   const d = snapshot(text, reset);
-  targetBeat = null;
-  queued = d.id;
   versions.get(d.id).performed = true;
-  node.port.postMessage(d);
-  replay = false;
+  queue(d, d.id);
+}
+function queue(data, first) {
+  targetBeat = null;
+  queued = first;
+  node.port.postMessage(data);
   status();
 }
 function recordBlock() {
@@ -906,6 +944,7 @@ function recordBlock() {
   }
   take.push({
     text: live.text,
+    ...(live.entry ? { entry: true } : {}),
     beat: meter.beat,
     offset: meter.local,
     span: 1,
@@ -930,8 +969,12 @@ function receive({ data: d }) {
     }
     return;
   }
-  if (d.cancelled) {
-    if (d.id > trainingSince) earn(8);
+  if (d.cancelled || d.superseded) {
+    if (d.cancelled && d.id > trainingSince) earn(8);
+    const session = versions.get(d.id).session;
+    if (session)
+      for (const [key, v] of versions)
+        if (v.session === session) versions.delete(key);
     versions.delete(d.id);
     return;
   }
@@ -945,6 +988,8 @@ function receive({ data: d }) {
   if (change) {
     const previous = live;
     live = versions.get(d.id);
+    replay = !!live.replay;
+    if (live.session) lastSong = live.session.song;
     live.raised =
       retrying ||
       previous?.rows.some(
@@ -952,7 +997,8 @@ function receive({ data: d }) {
       );
     for (const key of versions.keys()) if (key < live.id) versions.delete(key);
     if (queued === live.id) {
-      if (live.id > trainingSince && score !== live.text) earn(4);
+      if (live.performed && live.id > trainingSince && score !== live.text)
+        earn(4);
       queued = null;
     }
     if (recording) recordBlock();
@@ -961,7 +1007,12 @@ function receive({ data: d }) {
       const r = live.loops[i];
       return r ? r.notes.length / r.division : i ? 3 : 4;
     });
-    status();
+    // Only follow the performing section while the editor is untouched.
+    // A private edit made between Launch and the beat always wins.
+    if (live.session && score === live.session.follow) {
+      live.session.follow = live.text;
+      edit(live.text);
+    } else status();
   }
   if (live.performed && live.id > trainingSince)
     earn(live.raised ? d.evidence : d.evidence & ~1);
@@ -1199,13 +1250,18 @@ function timeline() {
   }
   let beat = 1;
   take.forEach((t, i) => {
-    const { count, name } = Order.term(t.part);
+    const { count, name, entry } = Order.term(t.part);
     const x = scores.get(t.text);
     const box = append(controls, "div", "", "clip");
     const { color, uses } = names.get(name);
     box.style.setProperty("--clip", color);
     const label =
-      name + " · " + t.span + " beats" + (count > 1 ? " × " + count : "");
+      (entry ? "!" : "") +
+      name +
+      " · " +
+      t.span +
+      " beats" +
+      (count > 1 ? " × " + count : "");
     const segment = button(
       band,
       label,
@@ -1279,6 +1335,9 @@ function timeline() {
         Order.resize(t, Math.min(100000, Math.max(1, Math.floor(+size.value)))),
       );
     append(editRow, "span", " beats ");
+    button(editRow, "Song start", () =>
+      replace(Order.boundary(t)),
+    ).setAttribute("aria-pressed", String(entry));
     button(editRow, "Repeat", () =>
       replace(Order.repeat(t, count + 1)),
     ).disabled = count >= 256 || numClips >= 2048;
@@ -1316,7 +1375,7 @@ function timeline() {
   append(
     controls,
     "p",
-    "Repeat links another pass. Split separates the last pass or cuts a single clip in half. Use draft makes that block independent. A start of 1 is the first beat of the phrase.",
+    "Repeat links another pass. Split separates the last pass or cuts a single clip in half. Use draft makes that block independent. A start of 1 is the first beat of the phrase. Song start (!) fades the previous song and seeks to the chosen start.",
   );
 }
 
@@ -1447,11 +1506,281 @@ $("dismiss").onclick = () => {
   silence();
   dialog.close();
 };
+const plans = new WeakMap();
+function preflight(song) {
+  if (!plans.has(song)) plans.set(song, SetList.prepare(song, read, voices));
+  return plans.get(song);
+}
+function nextSong() {
+  const index = setlist.indexOf(lastSong);
+  for (let step = 1; step <= setlist.length; step++) {
+    const song = setlist[(index + step) % setlist.length];
+    if (!preflight(song).error) return song;
+  }
+}
+function songStatus() {
+  if (!setlist.length) return;
+  const pending = versions.get(queued)?.session?.song;
+  const active = live?.session?.song;
+  const next = nextSong();
+  $("nextSong").disabled = loading || !next;
+  $("nextSong").title = next
+    ? "Launch " + next.title + " (Alt + N)"
+    : "Check the set list";
+  $("editLive").hidden = !active || live.text === score;
+  const count = active && preflight(active).timeline.length;
+  $("nowSong").textContent = pending
+    ? "Queued · " + pending.title
+    : active
+      ? active.title +
+        "   /   " +
+        (live.index + 1) +
+        " of " +
+        count +
+        (live.index + 1 === count ? "   ·   Looping" : "")
+      : next
+        ? "Next · " + next.title
+        : "No songs ready";
+  Array.from($("songs").children).forEach((b, i) => {
+    b.classList.toggle("live", active === setlist[i]);
+    b.classList.toggle("pending", pending === setlist[i]);
+    b.disabled = loading || !!preflight(setlist[i]).error;
+  });
+}
+function songDeck() {
+  $("setBar").hidden = !setlist.length;
+  const deck = $("songs");
+  deck.replaceChildren();
+  setlist.forEach((song, i) => {
+    const plan = preflight(song);
+    const b = button(
+      deck,
+      i + 1 + "  " + song.title,
+      () => launchSong(song),
+      "cue",
+    );
+    b.title = plan.error || "Launch · " + plan.tempo + " BPM";
+  });
+  songStatus();
+}
+function launchSong(song) {
+  if (!song || loading) return;
+  const plan = preflight(song);
+  if (plan.error) return;
+  dialog.close();
+  const session = { song, follow: score };
+  if (!running) return start(plan.timeline, session);
+  const data = playPlan(plan.timeline, session);
+  queue(data, data.timeline[0].id);
+}
+$("nextSong").onclick = () => launchSong(nextSong());
+$("editLive").onclick = () => {
+  live.session.follow = live.text;
+  edit(live.text);
+};
+
+function showSets() {
+  if (!parse) return;
+  modal("Set list");
+  const panel = append(body, "div", "", "setList");
+  const ready = append(panel, "div", "", "setReady");
+  const count = setlist.filter((s) => !preflight(s).error).length;
+  append(ready, "strong", count + " / " + setlist.length + " playable");
+  const status = append(ready, "span", "Checking audio…");
+  // Warm the worklet on the performer's gesture so even the first song
+  // can start offline. No player is connected until a deliberate launch.
+  warmAudio()
+    .then(() => {
+      status.textContent = "Audio loaded · keep this tab open";
+    })
+    .catch(() => {
+      if (!running) ctx = null;
+      status.textContent = "Audio unavailable";
+      button(ready, "Retry audio", showSets);
+    });
+  append(
+    panel,
+    "p",
+    "Launch starts a song on the next beat. Its sections play in order, then the last one loops. Alt + N cues the next playable song.",
+  );
+  const actions = append(panel, "div", "", "setActions");
+  const warning = append(panel, "div", "", "bad");
+  warning.setAttribute("role", "status");
+  function update(songs) {
+    if (!dialog.open || !panel.isConnected) return;
+    if (!SetList.valid(songs)) {
+      warning.textContent =
+        "Use up to 24 songs and 512 KiB total. Check the file and beat ranges.";
+      return;
+    }
+    setlist = songs;
+    songDeck();
+    save();
+    showSets();
+  }
+  function add(title, clips) {
+    update([...setlist, { title, clips }]);
+  }
+  const draftClips = () => [
+    { text: score, offset: 0, span: initialSpan(rows) },
+  ];
+  const demo = button(
+    actions,
+    "Add night set",
+    async () => {
+      demo.disabled = true;
+      try {
+        const examples = JSON.parse(await asset("assets/night-set.json"));
+        update([...setlist, ...examples]);
+      } catch {
+        warning.textContent =
+          "Could not load the night set. Check the connection and retry.";
+      } finally {
+        demo.disabled = false;
+      }
+    },
+    "setDemo",
+  );
+  button(actions, "+ Draft", () =>
+    add("Loop " + (setlist.length + 1), draftClips()),
+  ).disabled = !!error;
+  button(actions, "+ Timeline", () =>
+    add("Take " + (setlist.length + 1), take.slice()),
+  ).disabled = recording || !take.length;
+  button(actions, "+ File", () => {
+    const f = document.createElement("input");
+    f.type = "file";
+    f.accept = ".json,.musik,.txt";
+    f.onchange = async () => {
+      try {
+        const file = f.files[0];
+        if (file.size > 524288) throw Error();
+        const raw = await file.text();
+        const data = raw.trim().startsWith("{")
+          ? JSON.parse(raw)
+          : { score: raw, format: 1 };
+        if (data.format !== 1 || typeof data.score !== "string") throw Error();
+        const title = file.name.replace(/(\.musik)?\.[^.]+$/i, "").slice(0, 48);
+        add(
+          title,
+          data.take?.length
+            ? data.take
+            : [{ text: data.score, span: 4, offset: 0 }],
+        );
+      } catch {
+        warning.textContent =
+          "Choose a .musik score or a version 1 project under 512 KiB.";
+      }
+    };
+    f.click();
+  });
+  if (!setlist.length) {
+    append(panel, "h3", "Night set");
+    append(
+      panel,
+      "p",
+      "Try three ambient songs. Each has an opening and a second phrase. You can also add your draft, a recorded timeline or a project file.",
+    );
+  }
+  setlist.forEach((song, i) => {
+    const plan = preflight(song);
+    const row = append(panel, "div", "", "setRow");
+    const line = append(row, "div", "", "setLine");
+    append(line, "small", String(i + 1).padStart(2, "0"));
+    const name = append(line, "input", "");
+    name.maxLength = 48;
+    name.value = song.title;
+    name.setAttribute("aria-label", "Song " + (i + 1) + " name");
+    name.onchange = () => {
+      const title = name.value.trim();
+      if (
+        title &&
+        SetList.valid(setlist.map((s) => (s === song ? { ...s, title } : s)))
+      ) {
+        song.title = title;
+        songDeck();
+        save();
+      }
+      name.value = song.title;
+    };
+    button(line, "Launch", () => launchSong(song), "setLaunch").disabled =
+      loading || !!plan.error;
+    const tail = append(row, "div", "", "setLine");
+    if (plan.error) {
+      append(tail, "span", plan.error, "bad");
+      button(tail, "Use draft", () => {
+        const next = setlist.slice();
+        next[i] = { title: song.title, clips: draftClips() };
+        update(next);
+      }).disabled = !!error;
+    } else {
+      append(
+        tail,
+        "span",
+        plan.tempo +
+          " BPM · " +
+          plan.timeline.length +
+          " " +
+          (plan.timeline.length === 1 ? "clip" : "clips") +
+          " · " +
+          Number(plan.seconds.toFixed(1)) +
+          " s · " +
+          plan.packs.join(" + ") +
+          " · " +
+          Math.ceil(plan.size / 1024) +
+          " KiB",
+      );
+    }
+    if (!plan.error) {
+      const copy = button(tail, "Edit", () => {
+        if (
+          !take.length ||
+          confirm(
+            "Open a copy of this song in Timeline? Undo order restores the previous timeline.",
+          )
+        )
+          orderEdit(song.clips.slice());
+      });
+      copy.title = "Edit a copy in Timeline";
+      copy.disabled = recording;
+    }
+    for (const [arrow, step, label] of [
+      ["↑", -1, "Move up"],
+      ["↓", 1, "Move down"],
+    ]) {
+      const b = button(tail, arrow, () => {
+        const songs = setlist.slice();
+        songs.splice(i, 1);
+        songs.splice(i + step, 0, song);
+        update(songs);
+      });
+      b.disabled = !setlist[i + step];
+      b.setAttribute("aria-label", label + " song " + (i + 1));
+    }
+    button(tail, "×", () => {
+      if (confirm("Remove " + song.title + " from this set?"))
+        update(setlist.filter((s) => s !== song));
+    }).setAttribute("aria-label", "Remove song " + (i + 1));
+  });
+  if (setlist.length)
+    append(
+      panel,
+      "p",
+      "Edit opens a copy in Timeline. Times cover one pass. Allow up to " +
+        Math.ceil(
+          (2 * Math.max(...setlist.map((s) => preflight(s).size || 0))) / 1024,
+        ) +
+        " KiB for two songs’ score data. All songs share the loaded synth bank. Export your project to keep the set.",
+    );
+}
+$("sets").onclick = showSets;
+
 function validProject(obj) {
   if (
     !obj ||
     typeof obj.score !== "string" ||
     obj.score.length > 16384 ||
+    (obj.setlist !== undefined && !SetList.valid(obj.setlist)) ||
     !Array.isArray(obj.sections) ||
     !Array.isArray(obj.take) ||
     obj.sections.some((s) => typeof s !== "string" || read(s).error) ||
@@ -1478,7 +1807,10 @@ function validProject(obj) {
 }
 function loadProject(obj) {
   if (recording || obj.format !== 1 || !validProject(obj)) throw Error();
-  if (!confirm("Replace the current draft, saved sections and take?")) return;
+  if (!confirm("Replace the current draft, saved sections, set list and take?"))
+    return;
+  setlist = obj.setlist ?? [];
+  songDeck();
   sections = obj.sections;
   cues();
   pastOrders = futureOrders = [];
@@ -1497,7 +1829,13 @@ $("files").onclick = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
       new Blob(
-        [JSON.stringify({ format: 1, score, sections, take }, null, 2)],
+        [
+          JSON.stringify(
+            { format: 1, score, sections, take, setlist },
+            null,
+            2,
+          ),
+        ],
         { type: "application/json" },
       ),
     );
@@ -1566,6 +1904,11 @@ document.addEventListener("keydown", (e) => {
   }
   if (preview) {
     if (e.key === "Escape") previewStage(false);
+    return;
+  }
+  if (e.altKey && e.code === "KeyN" && setlist.length) {
+    e.preventDefault();
+    if (!e.repeat) $("nextSong").click();
     return;
   }
   if (e.altKey && /^Digit[1-9]$/.test(e.code)) {
@@ -1974,6 +2317,7 @@ async function boot() {
   if (stored) {
     take = stored.take || [];
     sections = stored.sections || [];
+    setlist = stored.setlist ?? [];
     level =
       Number.isInteger(stored.level) && stored.level >= 1 && stored.level <= 12
         ? stored.level
@@ -1983,6 +2327,7 @@ async function boot() {
   }
   showLesson();
   cues();
+  songDeck();
   edit(stored?.score ?? starter, false);
   requestAnimationFrame(frame);
 }

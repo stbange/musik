@@ -20,6 +20,23 @@ The performer SHALL be able to prepare an ordered set of songs, check all requir
 - **THEN** the performer sees exactly which song is unavailable and can retry or choose another
 - **AND** the current song continues unchanged and the audience sees no error details
 
+#### Scenario: Cancel a song cue before a scheduled section
+- **GIVEN** the current song is about to advance from its first section to its second
+- **WHEN** a performer queues a different song and cancels it with 32 frames left in the beat
+- **THEN** the second section begins on its original boundary
+- **AND** the cancelled material appears in neither the take nor the audience view
+
+#### Scenario: Capture a set with changing tempos
+- **GIVEN** a performer records a song at 80 BPM and launches songs at 120 and 96 BPM
+- **WHEN** the new songs begin on the outgoing beat boundaries
+- **THEN** the take retains each song start as an editable marker in the order and timeline
+- **AND** replay from the same starting state reproduces the recorded stereo samples up to the final stop fade
+
+#### Scenario: Stay on the last phrase
+- **WHEN** the last section of a prepared song reaches its written duration
+- **THEN** the section keeps playing until the next deliberate cue or Stop
+- **AND** automatic transitions never overwrite edits made after the performer pressed Launch
+
 ### Requirement: Project a separate view
 The audience view SHALL render a reactive 3D world from acknowledged playback state. It SHALL be independent of the performer editor, with one audio output and a performer-controlled blackout. Only intentionally published musical information may appear in public.
 
