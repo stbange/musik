@@ -286,17 +286,23 @@ function read(raw, showPitches = false) {
       notes.push(note);
     }
     const start = at(0);
-    const soundEnd = at(15),
-      soundStart = at(14);
-    const sound =
-      raw.slice(start, soundStart).match(/[ \t]*$/)[0] +
-      raw.slice(soundStart, soundEnd);
+    function suffix(key) {
+      const first = at(key),
+        last = at(key + 1);
+      const before = first - raw.slice(start, first).match(/[ \t]*$/)[0].length;
+      return [before, first === last ? before : last];
+    }
+    const [soundStart, soundEnd] = suffix(14);
+    const [motionStart, motionEnd] = suffix(16);
     rows.push({
       start,
       use: start + raw.slice(start).match(/^[ \t]*/)[0].length,
       pattern: patterns[f(11) - 1],
-      sound: soundStart === soundEnd ? "" : sound,
-      soundEnd: soundStart === soundEnd ? soundEnd - sound.length : soundEnd,
+      sound: raw.slice(soundStart, soundEnd),
+      soundEnd,
+      motion: raw.slice(motionStart, motionEnd),
+      motionStart,
+      motionEnd,
       fade: f(12),
       target: f(13),
       end: at(1),
@@ -500,6 +506,10 @@ function barBeat(at) {
   return Math.floor(at / 4) + 1 + "." + ((at % 4) + 1);
 }
 function slotAt(r, pos) {
+  if (r.motion?.includes("every") && meter?.slots) {
+    const index = live.rows.indexOf(r);
+    if (index >= 0) return meter.slots[index];
+  }
   if (r.at < 0) return Math.floor(pos * r.division) % r.notes.length;
   const step = Math.floor((pos - r.at) * r.division);
   return step >= 0 && step < r.notes.length ? step : -1;
@@ -546,6 +556,8 @@ function modifiers(values, original, raw = "") {
   }
   if (!original && values.sound)
     result += " " + values.sound.trim().replace(/[ \t]+/g, " ");
+  if (!original && values.motion)
+    result += " " + values.motion.trim().replace(/[ \t]+/g, " ");
   return result + raw.slice(end);
 }
 function linkedRows(pattern) {
@@ -780,16 +792,7 @@ function soundControls(r) {
   const hear = button(actions, "Listen", () => {
     if (audition) return silence();
     hear.textContent = "Stop preview";
-    const text =
-      "tempo " +
-      current.tempo +
-      "\n" +
-      r.voice +
-      " [" +
-      r.notes.map((n) => n.text).join(" ") +
-      "]" +
-      modifiers({ ...r, sound: "", at: -1 }) +
-      tail.replace(/(mute|solo)$/, "");
+    const text = auditionLayer(r, tail, r.motion, Number(scoreSeed()[2] || 1));
     listen(
       { text, rows: [r], offset: 0 },
       () => {},
@@ -890,11 +893,394 @@ function soundControls(r) {
   update();
 }
 
+function scoreSeed() {
+  return score.slice(current.pos).match(/^(\d+)(?:[ \t]*seed [ \t]*(\d+))?/);
+}
+function withSeed(text, value) {
+  const header = scoreSeed();
+  if (value === Number(header[2] || 1)) return text;
+  const end = current.pos + header[0].length;
+  return (
+    text.slice(0, end - (header[2]?.length || 0)) +
+    (header[2] ? "" : " seed ") +
+    value +
+    text.slice(end)
+  );
+}
+function auditionLayer(r, sound, motion, seed) {
+  return (
+    "tempo " +
+    current.tempo +
+    " seed " +
+    seed +
+    "\n" +
+    r.voice +
+    " [" +
+    r.notes.map((n) => n.text).join(" ") +
+    "]" +
+    modifiers({ ...r, sound: "", motion: "", at: -1 }) +
+    sound.replace(/(mute|solo)$/, "") +
+    motion
+  );
+}
+
+// Reuse validated C offsets. Keep every unchanged rule, including whitespace,
+// in its original position even when the controls appear in another order.
+function motionControls(index) {
+  const r = rows[index];
+  modal("Automation · " + (r.pattern?.id ?? r.voice));
+  dialog.scrollTop = 0;
+  const original = new Map();
+  for (const match of r.motion.matchAll(
+    /([ \t]+)((?:move|pick|every)\b.*?)(?=[ \t]+(?:move|pick|every)\b|$)/g,
+  )) {
+    const tokens = match[2].split(/[ \t]+/);
+    let key = tokens.shift();
+    if (key === "move") key = tokens.shift();
+    original.set(key, { gap: match[1], raw: match[0], tokens });
+  }
+  const specs = {
+    cutoff: ["Cutoff", "Hz", 20, 20000, 320, 3200, 8],
+    pan: ["Pan", "", -100, 100, -75, 75, 8],
+    room: ["Room", "%", 0, 100, 10, 75, 16],
+    level: ["Level", "%", 0, 100, 25, 100, 4],
+  };
+  const box = append(body, "div", "", "soundPanel automation");
+  const targets = append(box, "div", "", "autoTargets");
+  const lanes = {};
+  let active;
+  const plot = append(box, "div", "", "autoPlot");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 500 100");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  plot.append(svg);
+  const path = document.createElementNS(svg.namespaceURI, "polyline");
+  svg.append(path);
+  const caption = append(box, "div", "", "autoCaption");
+  const form = append(box, "div", "", "settings");
+  function select(parent, name, options) {
+    const sel = append(append(parent, "label", name), "select", "");
+    for (const [key, text] of Object.entries(options))
+      append(sel, "option", text).value = key;
+    return sel;
+  }
+  function num(parent, name, min, max, value) {
+    const input = append(append(parent, "label", name), "input", "");
+    input.type = "number";
+    input.required = true;
+    input.min = min;
+    input.max = max;
+    input.value = value;
+    return input;
+  }
+  const shape = select(form, "Curve", {
+    "": "Off",
+    line: "Linear",
+    ease: "Ease",
+    sine: "Sine loop",
+    triangle: "Triangle loop",
+  });
+  const from = num(form, "From", 0, 100, 0);
+  const to = num(form, "To", 0, 100, 0);
+  const beats = num(form, "Beats", 1, 4096, 8);
+  const tabs = {};
+  for (const [key, [label, , , , a, b, d]] of Object.entries(specs)) {
+    const [start, end, span, kind] = original.get(key)?.tokens ?? [a, b, d, ""];
+    lanes[key] = [+start, +end, +span, kind];
+    tabs[key] = button(targets, label, () => show(key), "autoTarget");
+  }
+  function show(key) {
+    if (
+      active &&
+      shape.value &&
+      ![from, to, beats].every((n) => n.reportValidity())
+    )
+      return;
+    active = key;
+    const [, , min, max] = specs[key];
+    const [a, b, d, kind] = lanes[key];
+    for (const n of [from, to]) {
+      n.min = min;
+      n.max = max;
+    }
+    from.value = a;
+    to.value = b;
+    beats.value = d;
+    shape.value = kind;
+    update();
+  }
+  function draw() {
+    const [title, unit, min, max] = specs[active];
+    const [a, b, d, kind] = lanes[active];
+    const loop = kind === "sine" || kind === "triangle";
+    const points = [];
+    for (let i = 0; i <= 100; i++) {
+      const t = i / 100;
+      const amount =
+        kind === "sine"
+          ? 0.5 - 0.5 * Math.cos(t * 2 * Math.PI)
+          : kind === "triangle"
+            ? 1 - Math.abs(2 * t - 1)
+            : kind === "ease"
+              ? t * t * (3 - 2 * t)
+              : t;
+      const value = a + (b - a) * amount;
+      const height =
+        active === "cutoff"
+          ? Math.log(Math.max(min, value) / min) / Math.log(max / min)
+          : (value - min) / (max - min);
+      points.push(5 + i * 4.9 + "," + (94 - 88 * height));
+    }
+    path.setAttribute("points", points.join(" "));
+    plot.classList.toggle("inactive", !kind);
+    caption.textContent = kind
+      ? title +
+        " · " +
+        a +
+        " → " +
+        b +
+        (loop ? " → " + a : "") +
+        unit +
+        " · " +
+        d +
+        (d === 1 ? " beat" : " beats") +
+        (loop ? " · repeats" : " · holds")
+      : "Choose a curve to automate " + title.toLowerCase() + ".";
+    plot.title = "Drag near the start or peak to change its value.";
+  }
+  let drag;
+  function stretch(event) {
+    const bounds = plot.getBoundingClientRect();
+    const [, , min, max] = specs[active];
+    const fraction = Math.min(
+      1,
+      Math.max(0, ((event.clientY - bounds.top) / bounds.height - 0.06) / 0.88),
+    );
+    drag.value = Math.round(
+      active === "cutoff"
+        ? min * (max / min) ** (1 - fraction)
+        : max - (max - min) * fraction,
+    );
+    update();
+  }
+  plot.onpointerdown = (event) => {
+    if (!shape.value) return;
+    const bounds = plot.getBoundingClientRect(),
+      x = (event.clientX - bounds.left) / bounds.width;
+    const loop = shape.value === "sine" || shape.value === "triangle";
+    drag = loop ? (x < 0.25 || x > 0.75 ? from : to) : x < 0.5 ? from : to;
+    plot.setPointerCapture(event.pointerId);
+    stretch(event);
+  };
+  plot.onpointermove = (event) => {
+    if (drag && plot.hasPointerCapture(event.pointerId)) stretch(event);
+  };
+  plot.onlostpointercapture = () => (drag = null);
+  const variation = append(box, "fieldset", "");
+  append(variation, "legend", "Generative variations");
+  const fields = append(variation, "div", "", "settings");
+  const effect = select(fields, "Transform", {
+    "": "Off",
+    reverse: "Reverse",
+    rotate: "Rotate left",
+    shuffle: "Shuffle",
+    skip: "Skip",
+  });
+  const [period, mode] = original.get("every")?.tokens ?? [2, ""];
+  effect.value = mode;
+  effect.disabled = r.at >= 0;
+  const every = num(fields, "Every N passes", 1, 64, +period);
+  const seed = num(
+    fields,
+    "Seed · whole score",
+    1,
+    999999,
+    Number(scoreSeed()[2] || 1),
+  );
+  const picks = append(
+    append(fields, "label", "Pitch choices · st"),
+    "input",
+    "",
+  );
+  picks.placeholder = "0 7 12";
+  picks.value = original.get("pick")?.tokens.join(" ") ?? "";
+  const presets = append(variation, "div", "", "pitchChoices");
+  for (const [label, list] of [
+    ["As written", ""],
+    ["Octaves", "0 12 -12"],
+    ["Fifths", "0 0 7 12"],
+    ["Minor", "0 3 7 10"],
+  ]) {
+    button(presets, label, () => {
+      picks.value = list;
+      update();
+    });
+  }
+  const passes = append(variation, "div", "", "passList");
+  const preview = append(box, "pre", "", "soundCode");
+  const hint = append(box, "small", "", "soundHint");
+  hint.setAttribute("role", "status");
+  const actions = append(box, "div", "", "soundActions");
+  let next, tail;
+  const hear = button(actions, "Listen", () => {
+    if (audition) return silence();
+    hear.textContent = "Stop preview";
+    listen(
+      {
+        text: auditionLayer(r, r.sound, tail, +seed.value),
+        rows: [r],
+        offset: 0,
+        previewBeats: Math.min(
+          32,
+          Math.max(8, Math.ceil((4 * r.notes.length) / r.division)),
+        ),
+      },
+      () => {},
+      (err) => {
+        hear.textContent = "Listen";
+        if (err) hint.textContent = err;
+      },
+    );
+  });
+  button(actions, "Clear rules", () => {
+    for (const lane of Object.values(lanes)) lane[3] = "";
+    shape.value = effect.value = picks.value = "";
+    update();
+  });
+  const apply = button(
+    actions,
+    "Apply",
+    () => {
+      silence();
+      edit(next);
+      dialog.close();
+    },
+    "primary",
+  );
+  function update() {
+    silence();
+    from.disabled = to.disabled = beats.disabled = !shape.value;
+    every.disabled = !effect.value;
+    lanes[active] = [+from.value, +to.value, +beats.value, shape.value];
+    for (const [key, tab] of Object.entries(tabs)) {
+      tab.setAttribute("aria-pressed", key === active);
+      tab.classList.toggle("automated", !!lanes[key][3]);
+    }
+    draw();
+    const shifts = picks.value
+      .trim()
+      .split(/[ \t]+/)
+      .filter(Boolean);
+    let problem = "";
+    const invalid = Array.from(box.querySelectorAll("input")).find(
+      (el) => !el.checkValidity(),
+    );
+    if (invalid)
+      problem =
+        invalid.parentElement.firstChild.textContent +
+        " must be an integer from " +
+        invalid.min +
+        " to " +
+        invalid.max +
+        ".";
+    if (
+      shifts.length > 8 ||
+      shifts.some((n) => !/^[-+]?\d+$/.test(n) || Math.abs(+n) > 12)
+    )
+      problem =
+        "Choose up to eight shifts from −12 to 12, separated by spaces.";
+    tail = "";
+    for (const key of new Set([
+      ...original.keys(),
+      ...Object.keys(lanes),
+      "every",
+      "pick",
+    ])) {
+      const old = original.get(key);
+      const values =
+        key === "pick"
+          ? shifts.map(Number)
+          : key === "every"
+            ? effect.value
+              ? [+every.value, effect.value]
+              : []
+            : lanes[key][3]
+              ? lanes[key]
+              : [];
+      if (!values.length) continue;
+      if (old && values.length === old.tokens.length) {
+        let i = lanes[key] ? -2 : -1;
+        tail += old.raw.replace(/\S+/g, (token) => {
+          const value = values[i++];
+          if (
+            value === undefined ||
+            (typeof value === "number" && value === +token)
+          )
+            return token;
+          return String(value);
+        });
+      } else
+        tail +=
+          (old?.gap ?? " ") +
+          (lanes[key] ? "move " : "") +
+          key +
+          " " +
+          values.join(" ");
+    }
+    next = withSeed(
+      score.slice(0, r.motionStart) + tail + score.slice(r.motionEnd),
+      +seed.value,
+    );
+    const data = problem ? null : read(next, true);
+    problem ||= data?.error;
+    preview.textContent = tail.trim() || "No automation or variations";
+    apply.disabled = !!problem;
+    hear.disabled = !!problem || !canListen();
+    hint.textContent =
+      problem ||
+      (r.at >= 0
+        ? "Placed once · pass transforms are for loops."
+        : "Pitch preview precedes chance. Apply edits the private draft.");
+    hint.classList.toggle("bad", !!problem);
+    passes.replaceChildren();
+    if (problem) return;
+    const noteName = (n) =>
+      ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"][
+        ((n % 12) + 12) % 12
+      ] +
+      (Math.floor(n / 12) - 1);
+    const show =
+      r.at >= 0 ? [1] : [1, 2, 3, effect.value ? Math.max(4, +every.value) : 4];
+    for (const pass of show) {
+      const notes = [];
+      for (let j = 0; j < r.notes.length; j++) {
+        const step = field(index, (pass - 1) * r.notes.length + j, 16);
+        if (step < 0) break;
+        const note = data.rows[index].notes[step % 64],
+          shift = Math.floor(step / 64) - 12;
+        notes.push(
+          note.tones
+            ? note.tones.map((n) => noteName(n + shift)).join("+")
+            : note.text,
+        );
+      }
+      const line = append(passes, "div", "");
+      append(line, "span", "Pass " + pass);
+      append(line, "code", notes.length ? notes.join(" ") : "Skip");
+      if (effect.value && pass % +every.value === 0) line.className = "changed";
+    }
+  }
+  box.oninput = update;
+  show(Object.keys(lanes).find((k) => lanes[k][3]) ?? "cutoff");
+}
+
 function controls(i) {
   const r = rows[i];
   modal("Layer · " + r.voice);
   sharedNote(body, r);
   button(body, "Sound & effects", () => soundControls(r), "soundOpen");
+  button(body, "Automation", () => motionControls(i), "motionOpen");
   button(body, "Change voice", () => catalogue(i));
   if (!r.pattern || linkedRows(r.pattern).length > 1)
     button(body, r.pattern ? "Make unique" : "Name pattern", () =>
@@ -988,11 +1374,7 @@ function controls(i) {
   seed.min = 1;
   seed.max = 999999;
   seed.required = true;
-  const header = score
-    .slice(current.pos)
-    .match(/^(\d+)(?:[ \t]*seed [ \t]*(\d+))?/);
-  const oldSeed = Number(header[2] || 1);
-  seed.value = oldSeed;
+  seed.value = Number(scoreSeed()[2] || 1);
   const preview = append(body, "pre", "", "patternPreview");
   let notes;
   order.onchange = () => {
@@ -1048,13 +1430,11 @@ function controls(i) {
         text = text.slice(0, n.start) + notes[j] + text.slice(n.end);
       }
     }
-    if (+seed.value !== oldSeed) {
-      const end = current.pos + header[0].length;
-      text =
-        text.slice(0, end - (header[2]?.length || 0)) +
-        (header[2] ? "" : " seed ") +
-        Number(seed.value) +
-        text.slice(end);
+    text = withSeed(text, +seed.value);
+    if (next.at >= 0 && r.motion.includes("every")) {
+      info.textContent =
+        "Remove the pass transform in Automation before placing this layer once.";
+      return;
     }
     if (bytes(text).length > 16385) {
       info.textContent =
@@ -1223,6 +1603,14 @@ function build() {
           : /solo$/.test(r.sound)
             ? "Solo"
             : (r.sound.match(/wave\s+(\w+)/)?.[1] ?? "Sound") + " · FX",
+        "patternTag",
+      );
+    if (r.motion)
+      append(
+        name,
+        "small",
+        r.motion.match(/every\s+\d+\s+(\w+)/)?.[1] ??
+          (r.motion.includes("pick") ? "Pitch choices" : "Automation"),
         "patternTag",
       );
     if (r.fade)
@@ -1457,13 +1845,15 @@ async function listen(info, position, done) {
     };
     // A separate worklet owns this short audition. No transport IDs,
     // take receipts, mission events or Stage messages are generated.
-    const span = Math.min(
-      8,
-      Math.max(
-        4,
-        ...info.rows.map((r) => Math.ceil(r.notes.length / r.division)),
-      ),
-    );
+    const span =
+      info.previewBeats ??
+      Math.min(
+        8,
+        Math.max(
+          4,
+          ...info.rows.map((r) => Math.ceil(r.notes.length / r.division)),
+        ),
+      );
     player.port.postMessage({
       timeline: [
         {
@@ -2638,6 +3028,7 @@ $("files").onclick = () => {
   for (const [title, file] of [
     ["Try Afterglow · linked patterns", "drift"],
     ["Try Night Harbour · sound design", "harbor"],
+    ["Try Tidal Lights · automation", "tides"],
   ])
     button(body, title, async (event) => {
       const button = event.currentTarget;
@@ -2668,7 +3059,7 @@ $("help").onclick = () => {
   append(
     body,
     "pre",
-    "tempo 80 seed 12\nhaze [D3+A3 - - -] vol 65\nglass [A4 . E5] step 1/2 chance 85\n\nRows loop independently unless placed once.\n.  rest    -  hold    x  trigger\nUse C1 to B7, sharps or flats.\nOrder: step 1/2, 1/3 or 1/4, vol 0–100, chance 0–100, transpose -12 to +12 semitones, at bar.beat.\n\nbell [A4] transpose 12 at 6.1\nSounds A5 once on bar 6, beat 1 of the section. A section cue restarts the count. Launching a revision keeps it.\nUp to 12 layers, 64 cells each.\n\npattern drift = glass [A4 . E5]\ndrift\ndrift vol 20 to 80 over 8 transpose 7 at 3.1\n\nDefine patterns below tempo and before layers. Use a name to play it. Linked notes change together. Layers can override the speed, volume, chance or transpose. A volume fade runs once over 1–4096 beats.\n\nSound & effects · add after timing, on playing layers only. All groups are optional, in this order.\n\nwave saw env 10 200 60 800 low 900 25 pan -40 delay 375 35 25 room 30 solo\n\nWave · sine, triangle, saw or square\nEnv · attack and decay in ms, sustain %, release in ms\nLow or high · cutoff Hz, resonance %\nPan · -100 left to 100 right\nDelay · time ms, feedback % (0–85), send % (0 for dry)\nRoom · reverb send %\nMute or solo · silence or isolate on Launch\n\nPlay starts the draft. Ctrl/⌘ + Enter launches on the next beat. Edits stay private until then. Open Timeline to record your changes.",
+    "tempo 80 seed 12\nhaze [D3+A3 - - -] vol 65\nglass [A4 . E5] step 1/2 chance 85\n\nRows loop independently unless placed once.\n.  rest    -  hold    x  trigger\nUse C1 to B7, sharps or flats.\nOrder: step 1/2, 1/3 or 1/4, vol 0–100, chance 0–100, transpose -12 to +12 semitones, at bar.beat.\n\nbell [A4] transpose 12 at 6.1\nSounds A5 once on bar 6, beat 1 of the section. A section cue restarts the count. Launching a revision keeps it.\nUp to 12 layers, 64 cells each.\n\npattern drift = glass [A4 . E5]\ndrift\ndrift vol 20 to 80 over 8 transpose 7 at 3.1\n\nDefine patterns below tempo and before layers. Use a name to play it. Linked notes change together. Layers can override the speed, volume, chance or transpose. A volume fade runs once over 1–4096 beats.\n\nSound & effects · add after timing, on playing layers only. All groups are optional, in this order.\n\nwave saw env 10 200 60 800 low 900 25 pan -40 delay 375 35 25 room 30 solo\n\nWave · sine, triangle, saw or square\nEnv · attack and decay in ms, sustain %, release in ms\nLow or high · cutoff Hz, resonance %\nPan · -100 left to 100 right\nDelay · time ms, feedback % (0–85), send % (0 for dry)\nRoom · reverb send %\nMute or solo · silence or isolate on Launch\n\nAutomation · add to a playing layer after sound settings.\n\nglass [A4 . E5] move pan -70 70 8 sine every 2 reverse pick 0 7 12\n\nMove · target, start, end, beats (1–4096), curve. Use cutoff (Hz), pan, room or level. Line and ease hold the end. Sine and triangle return and repeat.\nEvery · transform each Nth pass with reverse, rotate, shuffle or skip.\nPick · choose one of up to eight semitone shifts per attack (−12 to 12). The score seed makes choices repeatable.\n\nPlay starts the draft. Ctrl/⌘ + Enter launches on the next beat. Edits stay private until then. Open Timeline to record your changes.",
   );
 };
 $("about").onclick = () => {

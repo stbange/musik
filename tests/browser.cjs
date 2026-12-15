@@ -207,6 +207,50 @@ async function test(browser, mobile) {
   await code.fill(initial);
   console.log("Night Harbour, isolated sound preview, delay and solo passed");
 
+  await click("#files");
+  await click('button:has-text("Tidal Lights")');
+  await page.waitForSelector('.patternTag:has-text("shuffle")');
+  await click(second + " .name");
+  await click(".motionOpen");
+  assert.equal(await page.locator(".passList div").count(), 4);
+  assert.equal(
+    await page.locator(".passList .changed code").first().textContent(),
+    "G4 . A4 - . . D6 B5",
+  );
+  await page
+    .getByRole("combobox", { name: "Curve", exact: true })
+    .selectOption("triangle");
+  await page.getByLabel("To", { exact: true }).fill("45");
+  await click('button:text-is("Octaves")');
+  await click('button:text-is("Listen")');
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await click('button:text-is("Stop preview")');
+  await click(".soundActions .primary");
+  assert.match(
+    await code.inputValue(),
+    /move pan -75 45 8 triangle every 2 shuffle pick 0 12 -12/,
+  );
+  await click("#play");
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await click(second + " .name");
+  await click(".motionOpen");
+  await page
+    .getByRole("combobox", { name: "Transform", exact: true })
+    .selectOption("skip");
+  assert.equal(
+    await page.locator(".passList .changed code").first().textContent(),
+    "Skip",
+  );
+  await click(".soundActions .primary");
+  await page.waitForSelector('#status:has-text("Private draft")');
+  await click("#launch");
+  await page.waitForSelector('#status:has-text("Playing")');
+  await click("#play");
+  await code.fill(initial);
+  console.log(
+    "Tidal Lights, pass preview, isolated variations, curves and Launch passed",
+  );
+
   await click(".row:nth-child(2) .name");
   await page
     .getByRole("combobox", { name: "Transpose", exact: true })

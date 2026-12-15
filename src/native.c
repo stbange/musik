@@ -17,6 +17,7 @@ static SDL_AudioStream *stream;
 static SDL_Window *desk;
 static SDL_Renderer *renderer;
 static char text[MAX_TEXT + 1], previous[MAX_TEXT + 1], status[128];
+static int inspector = -1;
 static int cursor, last_cursor, revision;
 static bool running, visible, black, still;
 static const char *error;
@@ -46,6 +47,7 @@ static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
 // tokens for the projector, so a draft, file path or comment can't appear.
 typedef struct {
   int length, division, at;
+  bool varied;
   int start[STEPS], width[STEPS];
   char line[STEPS * 16 + 256]; // four pitches per cell, voice and modifiers
 } Caption;
@@ -54,6 +56,7 @@ typedef struct {
   Caption rows[TRACKS];
 } Display;
 static Display displays[2];
+static int playSlots[TRACKS];
 static SDL_Surface *panel;
 static SDL_Renderer *ink;
 static bool hide_code;
@@ -75,6 +78,7 @@ static void prepare_display(Display *d) {
     c->division = r->division;
     c->length = r->length;
     c->at = r->at;
+    c->varied = r->every != 0;
     int n =
         SDL_snprintf(c->line, sizeof c->line, "%s  [", bank[r->preset].name);
     for (int j = 0; j < r->length; j++) {
@@ -105,9 +109,10 @@ static void prepare_display(Display *d) {
     if (r->at >= 0)
       n += SDL_snprintf(c->line + n, sizeof c->line - n, " at %d.%d",
                         r->at / 4 + 1, r->at % 4 + 1);
-    if (r->soundEnd > r->soundStart)
+    int last = r->motionEnd > r->motionStart ? r->motionEnd : r->soundEnd;
+    if (last > r->soundStart)
       SDL_snprintf(c->line + n, sizeof c->line - n, " %.*s",
-                   r->soundEnd - r->soundStart, text + r->soundStart);
+                   last - r->soundStart, text + r->soundStart);
   }
 }
 
@@ -151,6 +156,8 @@ static void captions(int w, int h, int id, int beat, double pos, int triggers) {
     int slot = c->at < 0     ? (int)(pos * c->division) % c->length
                : pos < c->at ? -1
                              : (int)((pos - c->at) * c->division);
+    if (c->varied)
+      slot = playSlots[i];
     bool active = slot >= 0 && slot < c->length;
     int shift =
         active ? SDL_max(0, c->start[slot] + c->width[slot] - chars) : 0;
@@ -184,7 +191,8 @@ static void launch(void) {
     return;
   SDL_LockAudioStream(stream);
   Display *pending = &displays[displays[0].id == state(0)];
-  commit(++revision, !running, 0);
+  bool starting = !running;
+  commit(++revision, starting, 0);
   if (!running)
     training_since = revision;
   else {
@@ -199,7 +207,9 @@ static void launch(void) {
   running = true;
   SDL_UnlockAudioStream(stream);
   prepare_display(pending);
-  SDL_ResumeAudioStreamDevice(stream);
+  // Revisions keep the stream running. Do not reacquire the device lock.
+  if (starting)
+    SDL_ResumeAudioStreamDevice(stream);
 }
 static void halt(void) {
   SDL_PauseAudioStreamDevice(stream);
@@ -410,6 +420,154 @@ static void label(int x, int y, int c, const char *s) {
   color(c);
   SDL_RenderDebugText(renderer, x, y, s);
 }
+// Long sound and motion suffixes stay reachable on the current line.
+static int column_skip(void) {
+  int n = 0;
+  for (int i = cursor; i > 0 && text[i - 1] != '\n'; i--)
+    if ((text[i - 1] & 0xc0) != 0x80)
+      n++;
+  return SDL_max(0, n - 72);
+}
+// The inspector edits one token of a validated rule at a time. Text input
+// still accepts arbitrary intervals and custom pitch lists.
+static const char *targets[] = {"cutoff", "pan", "level", "room"};
+static const char *shapes[] = {"Off", "line", "ease", "sine", "triangle"};
+static const char *transforms[] = {"Off", "reverse", "rotate", "shuffle",
+                                   "skip"};
+static const char *choices[] = {"", "0 12 -12", "0 0 7 12", "0 3 7 10"};
+static const Lane defaults[] = {
+    {320, 3200, 8, 0}, {-75, 75, 8, 0}, {25, 100, 4, 0}, {10, 75, 16, 0}};
+static void control(int x, int y, int width, const char *name, int value) {
+  SDL_FRect rect = {(float)x, (float)y - 4, (float)width - 4, 17};
+  color(0x25283e);
+  SDL_RenderFillRect(renderer, &rect);
+  char caption[80];
+  if (value != INT32_MIN)
+    SDL_snprintf(caption, sizeof caption, "%s %d", name, value);
+  label(x + 5, y, 0x78edce, value == INT32_MIN ? name : caption);
+}
+static void draw_motion(void) {
+  Track *t = &draft.rows[inspector];
+  label(15, 215, 0xffcb84, "< Grid");
+  label(107, 215, 0xa7adc8,
+        "AUTOMATION   |   Click +   Right click -   Type exact values");
+  for (int i = 0; i < LANES; i++) {
+    int y = 235 + 19 * i;
+    Lane m = t->lanes[i];
+    label(15, y, 0xacc7fa, targets[i]);
+    control(110, y, 118, shapes[m.shape], INT32_MIN);
+    if (!m.shape)
+      continue;
+    control(228, y, 128, "From", m.from);
+    control(356, y, 128, "To", m.to);
+    control(484, y, 128, "Beats", m.beats);
+  }
+  label(15, 311, 0xacc7fa, "Pass");
+  if (t->at < 0) {
+    control(110, 311, 118, transforms[t->transform], INT32_MIN);
+    if (t->every)
+      control(228, 311, 128, "Every", t->every);
+  } else
+    label(115, 311, 0xa7adc8, "Placed once");
+  control(356, 311, 256, "Score seed", draft.seed);
+  label(15, 330, 0xacc7fa, "Pitch");
+  char buf[64] = "As written";
+  int n = 0;
+  for (int i = 0; i < t->choices; i++)
+    n += SDL_snprintf(buf + n, sizeof buf - n, "%d ", t->picks[i]);
+  control(110, 330, 502, buf, INT32_MIN);
+}
+static void adjust_motion(int x, int y, int dir) {
+  if (y < 231) {
+    inspector = -1;
+    return;
+  }
+  if (x < 110 || x >= 612 || y >= 345)
+    return;
+  Track *t = &draft.rows[inspector];
+  int row = (y - 231) / 19;
+  int col = x < 228 ? 0 : 1 + (x - 228) / 128;
+  char buf[90] = "";
+  if (row == PASS_RULE && col >= 2) {
+    int start = draft.seedPos ? draft.seedPos : draft.tempoPos;
+    int end = start + strspn(text + start, "0123456789");
+    SDL_snprintf(buf, sizeof buf, "%s%d", draft.seedPos ? "" : " seed ",
+                 SDL_clamp(draft.seed + dir, 1, 999999));
+    replace(draft.seedPos ? start : end, end, buf);
+    return;
+  }
+  int start = t->ruleStart[row], end = t->ruleEnd[row], token = 0;
+  if (row == PITCH_RULE) {
+    int k = 0;
+    if (start) {
+      int first = start + 4;
+      first += strspn(text + first, " \t");
+      for (int i = 1; i < 4; i++)
+        if ((int)strlen(choices[i]) == end - first &&
+            !strncmp(choices[i], text + first, end - first))
+          k = i;
+    }
+    k = (k + 4 + dir) % 4;
+    if (k)
+      SDL_snprintf(buf, sizeof buf, "%spick %s", start ? "" : " ", choices[k]);
+  } else if (row == PASS_RULE) {
+    if (t->at >= 0)
+      return;
+    if (!t->every)
+      SDL_snprintf(buf, sizeof buf, " every 2 %s", transforms[dir > 0 ? 1 : 4]);
+    else if (col) {
+      token = 1;
+      SDL_snprintf(buf, sizeof buf, "%d", SDL_clamp(t->every + dir, 1, 64));
+    } else {
+      int mode = (t->transform + 5 + dir) % 5;
+      if (mode) {
+        token = 2;
+        SDL_strlcpy(buf, transforms[mode], sizeof buf);
+      }
+    }
+  } else {
+    Lane m = t->lanes[row];
+    if (!m.shape) {
+      if (col)
+        return;
+      m = defaults[row];
+      SDL_snprintf(buf, sizeof buf, " move %s %d %d %d %s", targets[row],
+                   m.from, m.to, m.beats, shapes[dir > 0 ? 1 : 4]);
+    } else if (!col) {
+      int shape = (m.shape + 5 + dir) % 5;
+      if (shape) {
+        token = 5;
+        SDL_strlcpy(buf, shapes[shape], sizeof buf);
+      }
+    } else {
+      token = col + 1;
+      int delta = row == CUTOFF ? 100 : 5,
+          min = row == CUTOFF ? 20
+                : row == PAN  ? -100
+                              : 0,
+          max = row == CUTOFF ? 20000 : 100;
+      int value = col == 3 ? SDL_clamp(m.beats + dir, 1, 4096)
+                           : SDL_clamp((col == 1 ? m.from : m.to) + dir * delta,
+                                       min, max);
+      SDL_snprintf(buf, sizeof buf, "%d", value);
+    }
+  }
+  if (!start) {
+    end = t->motionEnd;
+    while (end > 0 && strchr(" \t", text[end - 1]))
+      end--;
+    start = end;
+  } else if (token) {
+    for (int i = 0; i < token; i++) {
+      start += strcspn(text + start, " \t");
+      start += strspn(text + start, " \t");
+    }
+    end = start + strcspn(text + start, " \t\r\n#");
+  } else if (!*buf)
+    start--;
+  replace(start, end, buf);
+}
+
 static void drawdesk(int beat, double local, int id, int queued) {
   color(0x111320);
   SDL_RenderClear(renderer);
@@ -431,6 +589,7 @@ static void drawdesk(int beat, double local, int id, int queued) {
     if (text[i] == '\n')
       lines++;
   int first = lines > 7 ? lines - 7 : 0;
+  int selected = 85 + 15 * (lines - first), skip = column_skip();
   for (int i = 0;; i++) {
     if (first) {
       if (text[i] == '\n')
@@ -450,47 +609,60 @@ static void drawdesk(int beat, double local, int id, int queued) {
       x = 15;
       y += 15;
     } else if ((text[i] & 0xc0) != 0x80) {
+      if (y == selected && skip > 0) {
+        skip--;
+        continue;
+      }
       char ch[2] = {text[i], 0};
       if (x < 614)
         label(x, y, 0xe9ebff, ch);
       x += 8;
     }
   }
-  label(15, 215, *error ? 0xff826e : 0x78edce,
-        *error ? error
-               : "PATTERNS    |   Click a cell to cycle notes   Right click "
-                 "for rest");
-  if (!*error)
-    for (int i = 0; i < draft.count && i < 6; i++) {
-      Track *t = &draft.rows[i];
-      y = 236 + 22 * i;
-      if (t->link) {
-        int pos = field(-1, t->link - 1, 3);
-        int width = (int)strcspn(text + pos, " \t=");
-        SDL_snprintf(buf, sizeof buf, "@%.*s", SDL_min(13, width), text + pos);
-      } else if (t->at >= 0)
-        SDL_snprintf(buf, sizeof buf, "%.6s @%d.%d", bank[t->preset].name,
-                     1 + t->at / 4, 1 + t->at % 4);
-      else if (t->transpose)
-        SDL_snprintf(buf, sizeof buf, "%.9s %+d", bank[t->preset].name,
-                     t->transpose);
-      else
-        SDL_snprintf(buf, sizeof buf, "%.14s", bank[t->preset].name);
-      label(15, y, 0xacc7fa, buf);
-      int slot = t->at < 0       ? (int)(local * t->division) % t->length
-                 : local < t->at ? -1
-                                 : (int)((local - t->at) * t->division);
-      for (int j = 0; j < t->length && j < 13; j++) {
-        x = 133 + j * 37;
-        SDL_FRect r = {(float)x, (float)y - 5, 34, 18};
-        color(running && slot == j ? 0x516886 : 0x25283e);
-        SDL_RenderFillRect(renderer, &r);
-        Cell *c = &t->cells[j];
-        SDL_snprintf(buf, sizeof buf, "%.*s", SDL_min(4, c->to - c->from),
-                     text + c->from);
-        label(x + 3, y, i % 2 ? 0xffbd96 : 0x78edce, buf);
+  if (*error || inspector >= draft.count)
+    inspector = -1;
+  if (inspector >= 0)
+    draw_motion();
+  else {
+    label(15, 215, *error ? 0xff826e : 0x78edce,
+          *error ? error
+                 : "PATTERNS   |   Name: automation     Cell: pitch     Right "
+                   "click: rest");
+    if (!*error)
+      for (int i = 0; i < draft.count && i < 6; i++) {
+        Track *t = &draft.rows[i];
+        y = 236 + 22 * i;
+        if (t->link) {
+          int pos = field(-1, t->link - 1, 3);
+          int width = (int)strcspn(text + pos, " \t=");
+          SDL_snprintf(buf, sizeof buf, "@%.*s", SDL_min(13, width),
+                       text + pos);
+        } else if (t->at >= 0)
+          SDL_snprintf(buf, sizeof buf, "%.6s @%d.%d", bank[t->preset].name,
+                       1 + t->at / 4, 1 + t->at % 4);
+        else if (t->transpose)
+          SDL_snprintf(buf, sizeof buf, "%.9s %+d", bank[t->preset].name,
+                       t->transpose);
+        else
+          SDL_snprintf(buf, sizeof buf, "%.14s", bank[t->preset].name);
+        label(15, y, 0xacc7fa, buf);
+        int slot = t->at < 0       ? (int)(local * t->division) % t->length
+                   : local < t->at ? -1
+                                   : (int)((local - t->at) * t->division);
+        if (t->every)
+          slot = playSlots[i];
+        for (int j = 0; j < t->length && j < 13; j++) {
+          x = 133 + j * 37;
+          SDL_FRect r = {(float)x, (float)y - 5, 34, 18};
+          color(running && slot == j ? 0x516886 : 0x25283e);
+          SDL_RenderFillRect(renderer, &r);
+          Cell *c = &t->cells[j];
+          SDL_snprintf(buf, sizeof buf, "%.*s", SDL_min(4, c->to - c->from),
+                       text + c->from);
+          label(x + 3, y, i % 2 ? 0xffbd96 : 0x78edce, buf);
+        }
       }
-    }
+  }
   if (level) {
     int flag = 1 << (level - 1);
     SDL_LockAudioStream(stream);
@@ -520,23 +692,35 @@ static void drawdesk(int beat, double local, int id, int queued) {
 static void click(SDL_MouseButtonEvent e) {
   int x = e.x, y = e.y;
   if (y >= 80 && y < 205) {
+    inspector = -1;
     int line = 0;
     for (int i = 0; i < cursor; i++)
       if (text[i] == '\n')
         line++;
     int goal = SDL_max(0, line - 7) + (y - 80) / 15;
+    int skip = goal == line ? column_skip() : 0;
     cursor = 0;
     while (goal && text[cursor])
       if (text[cursor++] == '\n')
         goal--;
-    for (int i = 0; i < (x - 12) / 8 && text[cursor] && text[cursor] != '\n';
-         i++)
+    for (int i = 0;
+         i < skip + (x - 12) / 8 && text[cursor] && text[cursor] != '\n'; i++)
       cursor = boundary(cursor, 1);
   }
-  if (*error || x < 133 || y < 231)
+  if (!*error && inspector >= 0 && inspector < draft.count && y >= 210) {
+    adjust_motion(x, y, e.button == SDL_BUTTON_RIGHT ? -1 : 1);
+    return;
+  }
+  if (*error || y < 231)
     return;
   int i = (y - 231) / 22, j = (x - 133) / 37;
-  if (i >= draft.count || i >= 6 || j >= draft.rows[i].length || j >= 13)
+  if (i >= draft.count || i >= 6)
+    return;
+  if (x < 133) {
+    inspector = i;
+    return;
+  }
+  if (j >= draft.rows[i].length || j >= 13)
     return;
   Cell c = draft.rows[i].cells[j];
   const char *notes[] = {".",  "D3", "F3", "A3", "C4", "E4",
@@ -639,6 +823,8 @@ int main(int argc, char **argv) {
     int beat = state(2), id = state(0), queue = state(1);
     events = state(4);
     int triggers = state(7);
+    for (int i = 0; i < TRACKS; i++)
+      playSlots[i] = state(8 + i);
     double pos = state(3) + phase(), energy = pulse();
     double period[2] = {4, 3};
     for (int i = 0, k = 0; id && i < active.count && k < 2; i++) {

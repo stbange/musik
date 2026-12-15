@@ -21,7 +21,17 @@ typedef struct {
   int cutoff, resonance, pan, time, feedback, mix, room;
   bool high, fixedPan, mute, solo;
 } Sound;
+enum { CUTOFF, PAN, LEVEL, ROOM, LANES };
+enum { PASS_RULE = LANES, PITCH_RULE, RULES };
+enum { LINE = 1, EASE, SINE, TRIANGLE };
+enum { REVERSE = 1, ROTATE, SHUFFLE, SKIP };
 typedef struct {
+  int from, to, beats, shape;
+} Lane;
+typedef struct {
+  Lane lanes[LANES];
+  int ruleStart[RULES], ruleEnd[RULES];
+  int motionStart, motionEnd, every, transform, choices, picks[8];
   Sound sound;
   int soundStart, soundEnd;
   int preset, length, division, gain, chance, start, end, name, close;
@@ -31,7 +41,7 @@ typedef struct {
   Cell cells[STEPS];
 } Track;
 typedef struct {
-  int tempo, tempoPos, count, seed;
+  int tempo, tempoPos, count, seed, seedPos;
   Track rows[TRACKS];
 } Score;
 extern Preset bank[PRESETS];
@@ -44,6 +54,9 @@ API const char *parse(const char *source);
 // Row keys 11 through 13 are the one-based definition index (0 for a
 // literal), volume ramp duration in beats and destination volume.
 // Row keys 14 and 15 delimit sound modifiers, excluding comments.
+// Row keys 16 and 17 delimit the automation and variation suffix.
+// Cell key 16 takes an absolute layer step and returns the source slot
+// plus 64 * (chosen shift + 12), or -1 for a skipped pass.
 // Cell keys 0 and 1 return source offsets. Keys 2 through 5 return
 // transposed MIDI pitches in written chord order, or -1 for a missing tone.
 API int field(int row, int cell, int key);
@@ -56,10 +69,12 @@ API void stop(void);
 API float *render(int n);
 // state(6) gives the rows attacked in the last render. state(7) keeps
 // the trigger indication until each row reaches its next cell.
+// state(8 + row) returns the playing source cell after transformations.
 API int state(int key);
 API double phase(void);
 API double pulse(void);
 API char *input(void);
 int attack_slot(int row);
+int attack_shift(int row);
 API int meeting_ticks(void);
 API int evidence(void);

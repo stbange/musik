@@ -42,7 +42,7 @@ int evidence(void) {
     Track *r = &active.rows[i];
     Cell *c = &r->cells[slot];
     if (slot == 2 && !strcmp(bank[r->preset].name, "glass") &&
-        c->note[0] + r->transpose == 76)
+        c->note[0] + r->transpose + attack_shift(i) == 76)
       flags |= 1;
     if (r->gain == 50)
       flags |= 32;

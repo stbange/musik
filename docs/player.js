@@ -118,6 +118,7 @@ class Player extends AudioWorkletProcessor {
         events: e.state(4),
         attacks,
         triggers: e.state(7),
+        slots: Array.from({ length: 12 }, (_, i) => e.state(8 + i)),
         pulse: e.pulse(),
         evidence: attacks ? e.evidence() : 0,
         meeting: e.meeting_ticks(),

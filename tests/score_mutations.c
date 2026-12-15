@@ -14,7 +14,8 @@ int main(void) {
     return 2;
   const char *score =
       "tempo 137 seed 71\r\npattern drift = glass [A4 . E5] step 1/3 vol 0 to "
-      "80 over 4\r\ndrift\r\ndrift transpose 7\r\nhaze [D3+F#3 - - -] vol 99 "
+      "80 over 4\r\ndrift\r\ndrift transpose 7 move cutoff 50 900 4 sine every "
+      "3 shuffle pick 0 -7 12\r\nhaze [D3+F#3 - - -] vol 99 "
       "\t # "
       "tail\r\nglass [A4 . E5] step 1/3 chance 75 transpose -7 at 6.1 "
       "wave sine env 12 20 40 400 high 400 80 pan +50 delay 375 45 60 room 40 "

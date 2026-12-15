@@ -110,3 +110,34 @@ The engine SHALL support per-layer oscillator, amplitude envelope, resonant low-
 - **WHEN** a performer launches a solo, a mute or a change to an effect
 - **THEN** muted and excluded layers generate no new attacks, outgoing notes fade and repeating the take from the same starting state reproduces both channels
 - **AND** a song change fades the previous song without recirculating its delay or reverb into the new song
+
+### Requirement: Evolve a layer in musical time
+A playing layer SHALL support independent beat-based automation of cutoff, pan, level and room send. Linear and eased ramps SHALL hold their final value. Sine and triangle cycles SHALL return to their starting value after a full period. The source and browser controls SHALL preserve untouched tokens, comments and linked uses.
+
+#### Scenario: Open a filter and move a sustained chord
+- **GIVEN** `haze [D3+A3 - - -] move cutoff 300 2400 8 ease move pan -80 80 4 sine`
+- **WHEN** two beats have elapsed
+- **THEN** pan reaches 80 while the filter is still opening, including on held notes
+- **AND** at beat offset eight the cutoff stays at 2400 Hz while pan returns to −80
+
+#### Scenario: Seek or revise
+- **WHEN** a layer placed at bar three begins a four-beat ramp and the performer seeks to bar three beat three
+- **THEN** new notes start halfway through the ramp and a revision joins the same musical position
+- **AND** sounding voices retain the automation captured at their attack
+
+#### Scenario: Repair a private draft
+- **WHEN** two lanes target the same control, a period is zero or an interval exceeds one octave
+- **THEN** the performer gets a line error, the live score continues and correcting the draft re-enables Launch
+
+### Requirement: Generate repeatable variations
+The engine SHALL resolve seeded semitone choices and conditional whole-group transformations from the local step number. The same seed, position and rules SHALL give identical choices during preview, live playback and take replay. The visible playhead SHALL follow the original cell selected by the engine.
+
+#### Scenario: Vary the second pass
+- **GIVEN** `glass [A4+C5 - . D5] every 2 reverse pick 0 7 12`
+- **WHEN** the phrase plays three times
+- **THEN** the second pass starts with D5, then rests, then plays the held chord, before the original order returns
+- **AND** each chosen shift applies to the whole attack and the written pitches stay intact
+
+#### Scenario: Replay a shuffle
+- **WHEN** a performer changes a seed, launches, saves the take and reopens it
+- **THEN** the attacks, selected source cells and rendered stereo samples match continuous playback at the same sample rate

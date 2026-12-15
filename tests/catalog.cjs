@@ -86,13 +86,14 @@ console.log("All 994 sounds have metadata and produced a signal");
 // Cost is reported for the current host. Scheduling and device latency
 // need a separate hardware run.
 for (const [name, text] of [
+  ["Tidal Lights", get("tides.musik")],
   ["Night Harbour", get("harbor.musik")],
   [
     "12 layers",
     "tempo 240\n" +
       Array(12)
         .fill(
-          "haze [C3+G3+C4+E4] step 1/4 vol 30 wave saw env 20 300 70 550 low 1300 35 delay 375 45 30 room 40",
+          "haze [C3+G3+C4+E4] step 1/4 vol 30 wave saw env 20 300 70 550 low 1300 35 delay 375 45 30 room 40 move cutoff 300 4200 8 sine move pan -70 70 4 triangle move room 0 95 16 ease move level 15 95 8 sine every 2 shuffle pick 0 7 12",
         )
         .join("\n"),
   ],

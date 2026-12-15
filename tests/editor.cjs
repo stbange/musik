@@ -1158,6 +1158,8 @@ function scoreTrace(grid) {
       r.chance,
       r.transpose,
       r.at,
+      r.sound,
+      r.motion,
       ...r.notes.map((n) => n.text),
     ];
   });
@@ -1177,6 +1179,7 @@ function linkedCorpus(run) {
   );
   corpus.push(
     file("assets/start.musik").toString(),
+    file("assets/tides.musik").toString(),
     ...JSON.parse(file("assets/dusk.musik.json")).sections,
   );
   for (const song of JSON.parse(file("assets/night-set.json")))
@@ -1499,19 +1502,28 @@ async function patternTests() {
     .toString()
     .replace(
       "vol 60",
-      "vol 60 wave square env 20 300 65 800 low 900 25 pan -30 delay 375 35 30 room 40",
+      "vol 60 wave square env 20 300 65 800 low 900 25 pan -30 delay 375 35 30 room 40 move cutoff 300 2300 8 sine move room 0 80 4 ease move pan -70 70 6 triangle every 2 shuffle pick 0 7 12",
     );
   recorded.run("edit(" + JSON.stringify(example) + ")");
   await recorded.run("start()");
   recorded.get("record").click();
   const audio = [],
     events = [];
-  const trace = (e) => [e.state(2), e.state(3), e.state(4), e.state(6)];
+  const trace = (e) => [
+    e.state(2),
+    e.state(3),
+    e.state(4),
+    e.state(6),
+    e.state(8),
+    e.state(9),
+    e.state(10),
+    e.state(11),
+  ];
   const liveEngine = recorded.run("node.processor.e");
   for (let i = 0; i < 4700; i++) {
     if (i === 210)
       recorded.run(
-        'edit(score.replace("over 16","over 8").replace("E5 .","G5 .").replace("low 900","high 1200").replace("35 30","45 50"))',
+        'edit(score.replace("over 16","over 8").replace("seed 19","seed 33").replace("E5 .","G5 .").replace("low 900","high 1200").replace("35 30","45 50"))',
       );
     if (i === 310) recorded.get("launch").click();
     audio.push(recorded.tick(1, true));
@@ -1537,6 +1549,136 @@ async function patternTests() {
 
   console.log(
     "Named and independent patterns, fades, private launches and single-pass timeline changes passed",
+  );
+}
+
+async function automationTests() {
+  const t = testContext();
+  await ready(t);
+  const { get, run, tick, click, document, window } = t;
+  const one = (selector) => document.querySelector(selector);
+  const open = (row = 2) => {
+    one(".row:nth-child(" + row + ") .name").click();
+    click("Automation");
+  };
+  const input = (name) =>
+    Array.from(document.querySelectorAll(".automation label")).find(
+      (l) => l.firstChild.textContent === name,
+    ).lastElementChild;
+  const set = (name, value) => {
+    const el = input(name);
+    assert(!el.disabled, name);
+    el.value = value;
+    el.dispatchEvent(new window.Event("input", { bubbles: true }));
+  };
+  const prefix =
+    "# Łódź\r\ntempo 80 seed 0029\r\npattern p = glass [A4+C5 - . D5]\r\np\r\np vol 055";
+  const rules =
+    "\tpick  0 +07 -12  move  pan -070 +80 08 sine\tevery  2 reverse";
+  const comment = "  # move level 1 1 1 ease · ł\r\n";
+  const raw = prefix + rules + comment;
+  run("edit(" + JSON.stringify(raw) + ")");
+  open();
+  assert.equal(input("From").value, "-70");
+  assert.equal(one(".passList .changed span").textContent, "Pass 2");
+  click("Apply");
+  assert.equal(run("score"), raw);
+  open();
+  set("Beats", 4097);
+  assert(one(".soundActions .primary").disabled);
+  click("Room");
+  assert.equal(input("From").value, "-70");
+  set("Beats", 6);
+  set("Pitch choices · st", "0 1.5");
+  assert(one(".soundHint.bad").textContent.includes("eight"));
+  assert(!one(".passList div"));
+  set("Pitch choices · st", "0 7 -12");
+  click("Room");
+  set("Curve", "line");
+  const plot = one(".autoPlot");
+  plot.getBoundingClientRect = () => ({
+    top: 0,
+    left: 0,
+    width: 100,
+    height: 100,
+  });
+  plot.setPointerCapture = () => {};
+  plot.hasPointerCapture = () => true;
+  plot.onpointerdown({ clientX: 0, clientY: 120 });
+  plot.onpointermove({ clientY: 50 });
+  plot.onlostpointercapture();
+  plot.onpointerdown({ clientX: 80, clientY: -20 });
+  assert.equal(input("From").value, "50");
+  assert.equal(input("To").value, "100");
+  click("Listen");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert(tick(6).some((x) => x !== 0));
+  click("Stop preview");
+  assert.equal(run("score"), raw);
+  click("Apply");
+  const revised = raw
+    .replace("-070 +80 08 sine", "-070 +80 6 sine")
+    .replace("reverse", "reverse move room 50 100 16 line");
+  assert.equal(run("score"), revised);
+  assert.equal(run("rows[0].motion"), "");
+  assert(!run("modifiers(rows[1])").includes("ł"));
+  get("undo").click();
+  assert.equal(run("score"), raw);
+  open();
+  click("Clear rules");
+  click("Apply");
+  assert.equal(run("score"), prefix + comment);
+  open();
+  set("Curve", "triangle");
+  one(".autoPlot").getBoundingClientRect = plot.getBoundingClientRect;
+  one(".autoPlot").setPointerCapture = () => {};
+  one(".autoPlot").onpointerdown({ clientX: 50, clientY: 50 });
+  assert.equal(input("To").value, "632");
+  click("Level");
+  set("Curve", "ease");
+  set("Beats", 1);
+  set("Transform", "skip");
+  set("Every N passes", 6);
+  assert.equal(one(".passList .changed").textContent, "Pass 6Skip");
+  set("Seed · whole score", 74);
+  click("Minor");
+  click("Apply");
+  assert.equal(
+    run("score"),
+    prefix.replace("0029", "74") +
+      " move cutoff 320 632 8 triangle move level 25 100 1 ease every 6 skip pick 0 3 7 10" +
+      comment,
+  );
+  one(".row:nth-child(2) .name").click();
+  const play = Array.from(document.querySelectorAll(".settings select")).find(
+    (s) => s.parentElement.firstChild.textContent === "Play",
+  );
+  play.value = "Once";
+  click("Apply");
+  assert(get("body").textContent.includes("Remove the pass transform"));
+  get("dismiss").click();
+  run('edit("tempo 80\\nglass [C4] at 1.2 move level 0 70 4 line")');
+  open(1);
+  assert(input("Transform").disabled);
+  assert.equal(document.querySelectorAll(".passList div").length, 1);
+  click("Apply");
+  get("files").click();
+  click("Try Tidal Lights · automation");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(run("score"), file("assets/tides.musik").toString());
+  await run("start()");
+  tick();
+  open();
+  assert(one(".soundActions button").disabled);
+  set("Transform", "rotate");
+  click("Apply");
+  assert(run("live.text.includes('shuffle') && score.includes('rotate')"));
+  get("launch").click();
+  tick(300);
+  assert(run("live.text.includes('rotate')"));
+  get("play").click();
+  console.log(
+    "Automation curves, draggable endpoints, pass preview, layered edits and Launch passed",
   );
 }
 
@@ -1639,6 +1781,7 @@ async function soundTests() {
 }
 
 async function tests() {
+  await automationTests();
   await soundTests();
   await patternTests();
   await recoveryTests();
@@ -1787,6 +1930,14 @@ async function tests() {
       (1 + (i % 17)) +
       "." +
       ((i % 4) + 1) +
+      whitespace() +
+      "move pan -70 70 " +
+      (1 + (i % 4096)) +
+      whitespace() +
+      ["line", "ease", "sine", "triangle"][i % 4] +
+      whitespace() +
+      "pick 0 7 " +
+      ((i % 25) - 12) +
       whitespace() +
       "# coda " +
       (i % 3 ? ending : "");

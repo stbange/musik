@@ -1,0 +1,5 @@
+# Tidal Lights · open Automation on Glass to see four passes
+tempo 80 seed 29
+haze [D3+A3 - - - F3+C4 - - -] vol 55 wave saw env 350 600 65 1200 low 400 20 move cutoff 280 2400 16 sine move level 45 100 8 ease
+glass [A4 - . E5 . D5 G4 .] step 1/2 vol 55 delay 375 35 25 move pan -75 75 8 sine every 2 shuffle pick 0 0 7 12
+opal [D5 . . A4 . .] vol 40 move room 10 85 12 triangle every 3 reverse

@@ -39,6 +39,15 @@ silk [A3+E4 - - - G3+D4 - - -] vol 55 room 40
 opal [A4 . E5 . B4 .] pan 30 delay 375 35 25 room 30
 ```
 
+## Evolve a loop while you play
+
+1. Open **Project → Try Tidal Lights · automation**. Click **Glass → Automation**. This eight-cell pattern takes four beats. Compare passes one and two. Every second pass shuffles the phrase, and the dash travels with its note.
+2. While stopped, press **Listen** to audition Glass alone. Switch **Transform** to **Reverse** and try **Octaves**. Change **Seed** to hear another repeatable set of choices. The seed affects all layers, including their chance decisions.
+3. Choose **Pan** and drag the middle of the sine curve down. The ends set the starting position. Set **Beats** to 16 to make one round trip take four bars. **Apply** writes the draft. Press **Play** to hear the full arrangement.
+4. During playback, open **Haze → Automation → Cutoff** and raise **To**. **Apply** keeps the change private. Press **Launch** to bring it in on the next beat. The held chord finishes its original sweep. Listen to the next chord for the change.
+
+The pass list shows pitch and order before chance and muting. It shows the first three passes and either pass four or the first affected pass if that comes later. Isolated previews start at the beginning of the layer and last up to 32 beats. Use **Timeline** to capture your launches and replay the same variations.
+
 ## Play two versions of one melody
 
 Open **Project → Try Afterglow · linked patterns**. This changes only the draft. Press **Play** from stopped to hear the full fade. A faster layer rises over 16 beats, and the bell lands at bar five. If you're already playing, **Launch** keeps the current beat, so the fade may already be over. Undo restores the previous draft.
@@ -164,6 +173,27 @@ The engine shares 64 voices across the layers. New notes use the launched oscill
 
 In **Timeline**, a saved section starts with a one-bar block or enough whole bars to fit its one-time parts, up to 100,000 beats. Open **Pattern fit** under any clip. Solid segments are full cycles or placed phrases. Stripes mark partial cycles. **Start beat** chooses the first beat of the source to play and **Passes** changes its repeat count. Trimming a clip can put an entrance outside playback. The timeline flags the silent part and keeps its source for later edits.
 
+### Automation and generative variations
+
+Append rules to a playing layer after timing and sound settings. They can appear in any order. Each target, `every` and `pick` can occur once per layer. Two uses of a named pattern can have different rules.
+
+```text
+tempo 80 seed 29
+haze [D3+A3 - - - F3+C4 - - -] vol 55 move cutoff 280 2400 16 sine move level 45 100 8 ease
+glass [A4 - . E5 . D5 G4 .] step 1/2 vol 55 move pan -75 75 8 sine every 2 shuffle pick 0 0 7 12
+```
+
+| Example | What changes |
+| --- | --- |
+| `move cutoff 280 2400 16 sine` | Open the filter from 280 to 2400 Hz over eight beats and close it over eight more. Use 20–20000 Hz. Defaults to low-pass and follows the filter type and resonance if specified. |
+| `move pan -75 75 8 triangle` | Move between two stereo positions and back at a constant speed. Replaces fixed pan. Use −100 to 100. |
+| `move room 10 85 12 line` | Raise the reverb send linearly over 12 beats and hold it at 85%. Replaces the fixed send. Use 0–100%. |
+| `move level 45 100 8 ease` | Ease from 45% to 100% of the layer's volume or current fade level. Use 0–100%. |
+| `every 2 shuffle` | Shuffle on passes 2, 4, 6 and so on. Alternatives are `reverse`, `rotate` (one group left) and `skip` (no new attacks). Use 1–64 on loops. Chords, notes and their holds move together. Rests occupy their own groups. |
+| `pick 0 0 7 12` | Choose a shift in semitones for each attack, on top of any transpose. A chord gets one shift. Repeat numbers to increase their weight. Supply one to eight integers from −12 to 12. |
+
+All four targets accept all four curves. The duration is 1–4096 beats. `line` and `ease` settle at the destination. `sine` and `triangle` repeat a full round trip. The clock starts at the beginning of the section or the layer's `at` position and continues across phrase repeats. A revision or trimmed clip joins the curve at its musical position. The score seed (1–999999, default 1) and local step determine pitch choices, so matching layers can move together. A shuffle uses the pass number. Replaying a section from its beginning repeats its variations.
+
 ## Play a miniature set
 
 Use **Project → Open Dusk & Bloom**. Export your work first because loading a project replaces your sections, set list and take. Press **Replay** to hear a 54-second ambient set. Its order is editable in Timeline.
@@ -282,7 +312,7 @@ The native build currently supports editing plain loop scores, playback, keyboar
 
 On an extended desktop, press **F2** to show or hide the OpenGL audience window. Use **F6** for blackout and restore, **F7** for reduced motion and **F8** to hide or show live code. The stage window accepts only those four keys.
 
-Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions, fades and sound modifiers in Source on desktop. Try opening `assets/harbor.musik` for an example with effects. The graphical naming, transformation and fade controls are available in the browser. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, set list, persistent progress and missions 10–12 are available in the browser.
+Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions, fades and sound modifiers in Source on desktop. Try opening `assets/harbor.musik` for an example with effects. Open `assets/tides.musik` for automation. Click a layer name to edit curves, pass transforms, pitch presets and the score seed. Click to advance a control, right-click to go back and click **< Grid** to return. Use Source for precise values and custom pitch lists. The draggable curve, pass preview, isolated audition, graphical naming and volume fade controls are available in the browser. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, set list, persistent progress and missions 10–12 are available in the browser.
 
 Download a platform artifact from [Verify Musik](https://github.com/stbange/musik/actions/workflows/verify.yml) when available. Extract the entire folder and run `musik` or `musik.exe`. On Linux and macOS use `chmod +x musik` if extraction lost the executable permission. Desktop builds are unsigned.
 

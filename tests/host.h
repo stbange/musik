@@ -184,15 +184,60 @@ static bool host_checks(void) {
   REQUIRE(red == 255 && green == 181 && blue == 139 && alpha == 255);
   replace(0, strlen(text),
           "tempo 80\npattern drift = glass [D5] vol 100 to 10 over "
-          "4\ndrift\ndrift transpose 7 low 900 20 room 60 # private");
+          "4\ndrift\ndrift transpose 7 low 900 20 room 60 every 2 reverse pick "
+          "0 0 7 12 # private");
   REQUIRE(!*error);
   drawdesk(0, 0, revision, 0);
   click((SDL_MouseButtonEvent){.x = 138, .y = 259});
   REQUIRE(strstr(text, "glass [E5]") && !*error);
   prepare_display(&displays[0]);
-  REQUIRE(!strcmp(
-      displays[0].rows[1].line,
-      "glass  [E5] vol 100 to 10 over 4 transpose 7 low 900 20 room 60"));
+  REQUIRE(!strcmp(displays[0].rows[1].line,
+                  "glass  [E5] vol 100 to 10 over 4 transpose 7 low 900 20 "
+                  "room 60 every 2 reverse pick 0 0 7 12"));
+  // Edit a linked use without disturbing its comments or definition.
+  click((SDL_MouseButtonEvent){.x = 40, .y = 259});
+  REQUIRE(inspector == 1);
+  drawdesk(0, 0, revision, 0);
+  adjust_motion(120, 235, 1);
+  adjust_motion(240, 235, 1);
+  adjust_motion(370, 235, -1);
+  adjust_motion(510, 235, -1);
+  adjust_motion(120, 235, 1);
+  adjust_motion(120, 311, 1);
+  adjust_motion(240, 311, 1);
+  adjust_motion(380, 311, 1);
+  adjust_motion(380, 311, 1);
+  adjust_motion(120, 330, 1);
+  REQUIRE(!*error && draft.seed == 3 &&
+          strstr(text, "every 3 rotate pick 0 3 7 10 move cutoff 420 3100 7 "
+                       "ease # private"));
+  press(SDLK_END, false);
+  REQUIRE(column_skip() > 0);
+  drawdesk(0, 0, revision, 0);
+  adjust_motion(120, 235, -1);
+  adjust_motion(120, 235, -1);
+  adjust_motion(120, 311, -1);
+  adjust_motion(120, 311, -1);
+  adjust_motion(120, 330, 1);
+  REQUIRE(!*error && strstr(text, "room 60 # private"));
+  adjust_motion(120, 311, -1);
+  adjust_motion(120, 330, -1);
+  REQUIRE(!*error &&
+          strstr(text, "room 60 every 2 skip pick 0 3 7 10 # private"));
+  click((SDL_MouseButtonEvent){.x = 35, .y = 215});
+  REQUIRE(inspector == -1);
+  press(SDLK_END, false);
+  int offset = column_skip();
+  click((SDL_MouseButtonEvent){.x = 20, .y = 130});
+  REQUIRE(offset > 0 &&
+          cursor == (int)(strstr(text, "drift transpose") - text) + offset + 1);
+  replace(0, strlen(text), "tempo 80\nglass [D5] at 2.1");
+  click((SDL_MouseButtonEvent){.x = 40, .y = 235});
+  adjust_motion(120, 311, 1);
+  adjust_motion(120, 254, 1);
+  drawdesk(0, 0, revision, 0);
+  REQUIRE(!*error && strstr(text, "at 2.1 move pan -75 75 8 line"));
+  adjust_motion(40, 215, 1);
   replace(0, strlen(text), initial);
   REQUIRE(!*error);
   return true;

@@ -154,6 +154,103 @@ static int lookup(const char *s, const char *name, int length) {
   return -1;
 }
 
+// Fixed-size rules keep the audio thread independent of loop history.
+static bool word(const char **p, const char *name) {
+  const char *s = spaces(*p);
+  size_t n = strlen(name);
+  // Always follows a layer or token. Earlier parsing may have consumed the gap.
+  if (!strchr(" \t", s[-1]) || strncmp(s, name, n) ||
+      (s[n] && !strchr(" \t\r\n#", s[n])))
+    return false;
+  *p = s + n;
+  return true;
+}
+static int signed_number(const char **p) {
+  const char *s = spaces(*p);
+  if (s == *p)
+    return INT32_MIN;
+  int sign = *s == '-' ? -1 : 1;
+  if (*s == '-' || *s == '+')
+    s++;
+  if (*s < '0' || *s > '9')
+    return INT32_MIN;
+  int value = number(&s);
+  if (value < 0)
+    return INT32_MIN;
+  *p = s;
+  return sign * value;
+}
+static const char *evolution(Track *t, const char **p, const char *source) {
+  for (;;) {
+    int start = spaces(*p) - source, rule;
+    if (word(p, "move")) {
+      int id = word(p, "cutoff")  ? CUTOFF
+               : word(p, "pan")   ? PAN
+               : word(p, "level") ? LEVEL
+               : word(p, "room")  ? ROOM
+                                  : -1;
+      if (id < 0)
+        return "Move cutoff, pan, level or room";
+      rule = id;
+      Lane *m = &t->lanes[id];
+      if (m->beats)
+        return "Use each move target once";
+      m->from = signed_number(p);
+      m->to = signed_number(p);
+      int lo = id == CUTOFF ? 20
+               : id == PAN  ? -100
+                            : 0,
+          hi = id == CUTOFF ? 20000 : 100;
+      if (!between(m->from, lo, hi) || !between(m->to, lo, hi))
+        return id == CUTOFF ? "Cutoff range is 20–20000 Hz"
+               : id == PAN  ? "Pan range is -100 to 100"
+                            : "Level and room range is 0–100%";
+      m->beats = number(p);
+      if (!between(m->beats, 1, 4096))
+        return "Move over 1–4096 beats";
+      m->shape = word(p, "line")       ? LINE
+                 : word(p, "ease")     ? EASE
+                 : word(p, "sine")     ? SINE
+                 : word(p, "triangle") ? TRIANGLE
+                                       : 0;
+      if (!m->shape)
+        return "Choose line, ease, sine or triangle";
+    } else if (word(p, "every")) {
+      rule = PASS_RULE;
+      if (t->every || t->at >= 0)
+        return "Use every once on a looping layer";
+      t->every = number(p);
+      if (!between(t->every, 1, 64))
+        return "Choose a pass interval from 1 to 64";
+      t->transform = word(p, "reverse")   ? REVERSE
+                     : word(p, "rotate")  ? ROTATE
+                     : word(p, "shuffle") ? SHUFFLE
+                     : word(p, "skip")    ? SKIP
+                                          : 0;
+      if (!t->transform)
+        return "Choose reverse, rotate, shuffle or skip";
+    } else if (word(p, "pick")) {
+      rule = PITCH_RULE;
+      if (t->choices)
+        return "Use one pick list per layer";
+      for (;;) {
+        const char *start = spaces(*p);
+        if (!*start || !strchr("0123456789+-", *start))
+          break;
+        int n = signed_number(p);
+        if (t->choices == 8 || !between(n, -12, 12))
+          return "Pick up to 8 shifts from -12 to 12";
+        t->picks[t->choices++] = n;
+      }
+      if (!t->choices)
+        return "Try pick 0 7 12";
+    } else
+      return NULL;
+    t->ruleStart[rule] = start;
+    t->ruleEnd[rule] = *p - source;
+  }
+}
+
 const char *parse(const char *s) {
   valid = false;
   definitions = 0;
@@ -177,6 +274,7 @@ const char *parse(const char *s) {
         p = spaces(p);
         if (!strncmp(p, "seed ", 5)) {
           p += 5;
+          draft.seedPos = spaces(p) - s;
           draft.seed = number(&p);
           if (!between(draft.seed, 1, 999999))
             FAIL("Use seed 1–999999");
@@ -414,6 +512,14 @@ const char *parse(const char *s) {
           t->soundEnd--;
         if (define && t->soundEnd > t->soundStart)
           FAIL("Put sound controls on the playing layer");
+        p = spaces(p);
+        t->motionStart = p - s;
+        const char *problem = evolution(t, &p, s);
+        if (problem)
+          FAIL(problem);
+        t->motionEnd = p - s;
+        if (define && t->motionEnd > t->motionStart)
+          FAIL("Put motion on the playing layer");
         t->end = p - s + strcspn(p, "\r\n");
       }
     }
@@ -433,6 +539,52 @@ const char *parse(const char *s) {
   valid = true;
   return "";
 }
+static uint32_t mix_bits(uint32_t x) {
+  x = (x ^ (x >> 16)) * 0x7feb352du;
+  return x ^ (x >> 15);
+}
+// Reorder complete groups, retaining chord spelling, rests and holds.
+// Seek directly to any pass without consuming mutable random state.
+static int source_slot(const Track *t, unsigned pos, unsigned seed) {
+  unsigned pass = pos / t->length + 1;
+  int slot = pos % t->length;
+  if (!t->every || pass % t->every)
+    return slot;
+  if (t->transform == SKIP)
+    return -1;
+  int start[STEPS + 1], order[STEPS], count = 0;
+  for (int j = 0; j < t->length; j++)
+    if (t->cells[j].count >= 0) {
+      order[count] = count;
+      start[count++] = j;
+    }
+  start[count] = t->length;
+  if (t->transform == SHUFFLE) {
+    for (int i = count - 1; i > 0; i--) {
+      int j = mix_bits(seed * 331u + pass * 0x85ebca6bu + i * 101u) % (i + 1);
+      int tmp = order[i];
+      order[i] = order[j];
+      order[j] = tmp;
+    }
+  }
+  for (int k = 0; k < count; k++) {
+    int i = t->transform == REVERSE  ? count - 1 - k
+            : t->transform == ROTATE ? (k + 1) % count
+                                     : order[k];
+    int width = start[i + 1] - start[i];
+    if (slot < width)
+      return start[i] + slot;
+    slot -= width;
+  }
+  return -1;
+}
+static int shift_at(const Track *t, unsigned pos, unsigned seed) {
+  if (!t->choices)
+    return 0;
+  unsigned index =
+      mix_bits(seed * 0x85ebca6bu + pos * 0x9e3779b9u) % t->choices;
+  return t->picks[index];
+}
 int field(int row, int cell, int key) {
   if (row < 0 && key == 3)
     return cell < 0 ? definitions : cell < definitions ? patterns[cell].id : -1;
@@ -444,8 +596,17 @@ int field(int row, int cell, int key) {
   if (cell < 0)
     return ((int[]){t->start, t->end, t->name, t->preset, t->length, t->close,
                     t->division, t->gain, t->chance, t->transpose, t->at,
-                    t->link, t->fade, t->target, t->soundStart,
-                    t->soundEnd})[between(key, 0, 15) ? key : 0];
+                    t->link, t->fade, t->target, t->soundStart, t->soundEnd,
+                    t->motionStart,
+                    t->motionEnd})[between(key, 0, 17) ? key : 0];
+  if (key == 16) {
+    if (!valid)
+      return -1;
+    int slot = source_slot(t, cell, draft.seed);
+    if (slot < 0 || (t->at >= 0 && cell >= t->length))
+      return -1;
+    return slot + STEPS * (shift_at(t, cell, draft.seed) + 12);
+  }
   if (cell >= t->length)
     return -1;
   Cell *c = &t->cells[cell];
@@ -458,6 +619,11 @@ int field(int row, int cell, int key) {
 
 enum { VOICES = 64, DELAY = 192000, TICKS = 12 };
 typedef struct {
+  Lane lanes[LANES];
+  int64_t elapsed;
+  int tempo;
+  float damping;
+  bool high;
   double cursor, stride;
   float p, q, r, step, gain, pan, envelope, decay, rise;
   int age, hold, owner, release;
@@ -474,7 +640,8 @@ static Voice voices[VOICES];
 static float echo[2][DELAY], out[BLOCK * 2];
 static Score next;
 static int version, queued, reset, offset, head, beat, local, sub, events;
-static int attacks, triggers, struck[TRACKS];
+static int attacks, triggers, struck[TRACKS], slots[TRACKS], shifts[TRACKS];
+int attack_shift(int row) { return attack_slot(row) < 0 ? 0 : shifts[row]; }
 int attack_slot(int row) {
   return row >= 0 && row < TRACKS && (attacks & (1 << row)) ? struck[row] : -1;
 }
@@ -514,7 +681,7 @@ static void route(const Score *s, bool transition) {
     tap->feedback = fx->feedback * .01f;
     if (length)
       sends[sendCount++] = i;
-    useRoom |= enabled && fx->room;
+    useRoom |= enabled && (fx->room || s->rows[i].lanes[ROOM].beats);
   }
   if (transition || !roomActive)
     reset_room();
@@ -578,6 +745,8 @@ void commit(int id, int restart, int origin) {
   offset = origin;
 }
 int state(int key) {
+  if (between(key, 8, 8 + TRACKS - 1))
+    return playing && key - 8 < active.count ? slots[key - 8] : -1;
   return ((int[]){version, queued, beat, local, events, active.tempo, attacks,
                   triggers})[between(key, 0, 7) ? key : 0];
 }
@@ -612,7 +781,7 @@ int frames_left(void) {
 extern void trace_event(int frame, int note);
 static int trace_frame;
 #endif
-static void onset(Track *t, int slot, int index, int owner) {
+static void onset(Track *t, int slot, int index, int owner, int shift) {
   Cell *c = &t->cells[slot];
   Preset *a = &bank[t->preset];
   int duration = 1;
@@ -627,7 +796,7 @@ static void onset(Track *t, int slot, int index, int owner) {
         (candidate->release == v->release && candidate->envelope < v->envelope))
       v = candidate;
   }
-  int pitchNumber = c->note[index] + t->transpose;
+  int pitchNumber = c->note[index] + t->transpose + shift;
   float freq = 440.f * exp2f((pitchNumber - 69) / 12.f);
   *v = (Voice){.a = a,
                .step = freq / rate,
@@ -657,7 +826,14 @@ static void onset(Track *t, int slot, int index, int owner) {
     v->sustain = fx->sustain * .01f;
     v->tail = fx->release * rate / 1000;
   }
-  if (fx->cutoff) {
+  memcpy(v->lanes, t->lanes, sizeof v->lanes);
+  v->tempo = active.tempo;
+  v->elapsed =
+      (int64_t)(local - (t->at < 0 ? 0 : t->at)) * rate * 60 + clockUnits;
+  if (t->lanes[CUTOFF].beats) {
+    v->high = fx->high;
+    v->damping = 2.f / (1.414214f + .065f * fx->resonance);
+  } else if (fx->cutoff) {
     // Limit the cutoff below Nyquist even on an 8 kHz output.
     float w = 6.283185307f * fminf(.45f, (float)fx->cutoff / rate);
     float c = cosf(w), alpha = sinf(w) / (1.414214f + .065f * fx->resonance);
@@ -720,27 +896,30 @@ static void tick(void) {
     if (sub % (TICKS / t->division))
       continue;
     triggers &= ~(1 << i);
-    if (t->sound.mute || local < t->at)
+    slots[i] = -1;
+    if (local < t->at)
       continue;
     int elapsed = local - (t->at < 0 ? 0 : t->at);
-    if (t->fade && elapsed >= t->fade ? !t->target : !t->gain && !t->target)
-      continue;
+
     unsigned pos = (unsigned)elapsed * t->division + sub * t->division / TICKS;
     if (t->at >= 0 && pos >= (unsigned)t->length)
       continue;
-    uint32_t h = pos * 0x9e3779b9u + active.seed * 331u + i * 101u;
-    h = (h ^ (h >> 16)) * 0x7feb352du;
-    h ^= h >> 15;
+    int slot = slots[i] = source_slot(t, pos, active.seed);
+    if (slot < 0 || t->sound.mute)
+      continue;
+    if (t->fade && elapsed >= t->fade ? !t->target : !t->gain && !t->target)
+      continue;
+    uint32_t h = mix_bits(pos * 0x9e3779b9u + active.seed * 331u + i * 101u);
     if (h % 100 >= (unsigned)t->chance)
       continue;
-    int slot = pos % t->length;
+    int shift = shifts[i] = shift_at(t, pos, active.seed);
     if (t->cells[slot].count > 0) {
       struck[i] = slot;
       attacks |= 1 << i;
       triggers |= 1 << i;
     }
     for (int j = 0; j < t->cells[slot].count; j++)
-      onset(t, slot, j, i);
+      onset(t, slot, j, i, shift);
   }
   sub++;
 }
@@ -826,6 +1005,35 @@ static float preset(Voice *v) {
     result = .6f * wave(v->p) + .4f * wave(v->r);
   return result;
 }
+// Time is stored in the same integer units as the beat clock. Each voice
+// retains its own curves and rate through revisions and release tails.
+static float value_at(const Lane *m, int64_t elapsed) {
+  int64_t span = (int64_t)m->beats * rate * 60;
+  if (m->shape == SINE || m->shape == TRIANGLE)
+    elapsed %= span;
+  else if (elapsed >= span)
+    return (float)m->to;
+  float t = (float)((double)elapsed / span);
+  if (m->shape == SINE)
+    t = .5f - .5f * cosf(6.283185307f * t);
+  if (m->shape == TRIANGLE)
+    t = 1 - fabsf(2 * t - 1);
+  if (m->shape == EASE)
+    t = t * t * (3 - 2 * t);
+  return m->from + (m->to - m->from) * t;
+}
+// A state-variable filter keeps its integrator state as cutoff changes.
+static float sweep(Voice *v, float x) {
+  float hz = value_at(&v->lanes[CUTOFF], v->elapsed);
+  float g = tanf(3.14159265f * fminf(.45f, hz / rate));
+  float high =
+      (x - (v->damping + g) * v->z1 - v->z2) / (1 + g * (g + v->damping));
+  float band = g * high + v->z1;
+  float low = g * band + v->z2;
+  v->z1 = band + g * high;
+  v->z2 = low + g * band;
+  return v->high ? high : low;
+}
 static float sound(Voice *v) {
   v->age++;
   if (v->adsr) {
@@ -846,7 +1054,9 @@ static float sound(Voice *v) {
     }
   }
   float result = v->wave ? oscillator(v) : preset(v);
-  if (v->b0) {
+  if (v->lanes[CUTOFF].beats)
+    result = sweep(v, result);
+  else if (v->b0) {
     float x = result;
     result = v->b0 * x + v->z1;
     v->z1 = v->b1 * x - v->a1 * result + v->z2;
@@ -861,6 +1071,13 @@ static float sound(Voice *v) {
       gain += (v->target - gain) * ((float)(v->age - 1) / v->fadeFrames);
     }
   }
+  if (v->lanes[PAN].beats)
+    v->pan = (100 + value_at(&v->lanes[PAN], v->elapsed)) * .005f;
+  if (v->lanes[ROOM].beats)
+    v->room = value_at(&v->lanes[ROOM], v->elapsed) * .01f;
+  if (v->lanes[LEVEL].beats)
+    gain *= value_at(&v->lanes[LEVEL], v->elapsed) * .01f;
+  v->elapsed += v->tempo;
   return result * v->envelope * gain;
 }
 float *render(int n) {

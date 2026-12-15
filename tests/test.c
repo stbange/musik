@@ -347,6 +347,138 @@ static void test_samples(void) {
   stop();
 }
 
+static void automation(void) {
+  stop();
+  CHECK(setup("tone 0 1 0 1 0 0 1 0", 8000) == 1);
+  const char *invalid[] = {"move gain 0 10 1 line",
+                           "move cutoff 19 50 2 sine",
+                           "move pan -101 20 1 line",
+                           "move room 1 101 4 ease",
+                           "move level 0 60 0 line",
+                           "move level 0 60 4097 ease",
+                           "move level 20 40 4 drift",
+                           "move room 0 20 8 sine move room 0 10 2 line",
+                           "move pan + 20 4 ease",
+                           "move pan 0 10 2sine",
+                           "move level 0 99999999999 4 ease",
+                           "pick",
+                           "pick 0 1 2 3 4 5 6 7 8",
+                           "pick -13",
+                           "pick 12 pick 0",
+                           "pick 0+2",
+                           "every 0 reverse",
+                           "every 65 skip",
+                           "every 2 repeat",
+                           "every 2 skip every 4 rotate",
+                           "at 1.1 every 1 skip"};
+  for (size_t i = 0; i < sizeof invalid / sizeof *invalid; i++) {
+    snprintf(file, sizeof file, "tempo 240\ntone [A4] %s", invalid[i]);
+    CHECK(*parse(file));
+  }
+  CHECK(*parse("tempo 240\npattern p = tone [A4] pick 0\np"));
+  CHECK(*parse("tempo 240\ntone [A4]move room 0 70 4 sine"));
+  CHECK(!*parse(
+      "tempo 240 seed 7\ntone [A4+C5 - . D5] every 2 reverse pick 0 7 12"));
+  int slots[] = {0, 1, 2, 3, 3, 2, 0, 1};
+  commit(1, SECTION, 0);
+  for (int j = 0; j < 8; j++) {
+    int step = field(0, j, 16), shift = step / STEPS - 12;
+    CHECK(step % STEPS == slots[j] &&
+          (shift == 0 || shift == 7 || shift == 12));
+    frames(1);
+    CHECK(state(8) == slots[j] && state(9) == -1);
+    if (slots[j] == 0 || slots[j] == 3) {
+      CHECK(state(6) == 1 && attack_slot(0) == slots[j] &&
+            attack_shift(0) == shift);
+    } else
+      CHECK(!state(6));
+    frames(1999);
+  }
+  CHECK(state(4) == 6 && !attack_shift(TRACKS));
+  stop();
+  CHECK(!*parse("tempo 240\ntone [A4 - . D5] every 1 rotate"));
+  for (int j = 0; j < 4; j++)
+    CHECK(field(0, j, 16) % STEPS == (j + 2) % 4);
+  CHECK(!*parse("tempo 240\ntone [A4 - . D5] every 2 skip"));
+  CHECK(field(0, 4, 16) == -1);
+  commit(1, SECTION, 4);
+  frames(8000);
+  CHECK(state(8) == -1 && !state(4));
+  frames(1);
+  CHECK(state(8) == 0 && state(4) == 1);
+  stop();
+  int results[64];
+  for (int k = 0; k < 3; k++) {
+    snprintf(
+        file, sizeof file,
+        "tempo 240 seed %d\ntone [A4 - . E4] pick -12 0 +7 every 1 shuffle",
+        k == 1 ? 11 : 7);
+    CHECK(!*parse(file));
+    int seen = 0, changed = 0;
+    for (int j = 0; j < 64; j++) {
+      int step = field(0, j, 16);
+      if (!k)
+        results[j] = step;
+      changed += results[j] != step;
+      seen |= 1 << (step % STEPS);
+      if (step % STEPS == 0)
+        CHECK(field(0, j + 1, 16) % STEPS == 1);
+      if (j % 4 == 3) {
+        CHECK(seen == 15);
+        seen = 0;
+      }
+    }
+    CHECK(!!changed == (k == 1));
+  }
+  // Sample-exact stereo and gain across the wrap of a held note.
+  float ref[BLOCK * 2];
+  CHECK(!*parse("tempo 240\ntone [A4 - - -] pan 0"));
+  commit(1, SECTION, 0);
+  memcpy(ref, render(BLOCK), sizeof ref);
+  stop();
+  CHECK(!*parse("tempo 240\ntone [A4 - - -] move pan -100 100 1 triangle move "
+                "level 20 100 1 line"));
+  commit(1, SECTION, 0);
+  float *block = render(BLOCK);
+  for (int i = 0; i < BLOCK; i++) {
+    float t = i / 2000.f, pan = 1 - fabsf(2 * (t - floorf(t)) - 1);
+    float v = 2 * linear(ref[i * 2]) * (.2f + .8f * fminf(1, t));
+    CHECK(fabsf(linear(block[i * 2]) - v * (1 - pan)) < .00001f);
+    CHECK(fabsf(linear(block[i * 2 + 1]) - v * pan) < .00001f);
+  }
+  stop();
+  // Seek two beats into a placement. A revision must leave its held voice
+  // alone.
+  CHECK(!*parse("tempo 240\ntone [. . A4 -] at 2.1 move pan -100 100 8 sine "
+                "move level 0 100 4 ease"));
+  commit(1, SECTION, 6);
+  CHECK(!*parse("tempo 240\ntone [. . A4 -] at 2.1 pan -100"));
+  for (int k = 0; k < 2; k++) {
+    if (k)
+      commit(2, REVISION, 0);
+    block = render(2000);
+    for (int i = 0; i < 2000; i++) {
+      float t = (4000 + k * 2000 + i) / 8000.f,
+            pan = .5f - .5f * cosf(3.14159265f * t);
+      float l = linear(block[2 * i]), r = linear(block[2 * i + 1]);
+      CHECK(fabsf((l + r) * pan - r) < .00001f);
+      if (!k)
+        CHECK(fabsf(l + r - 2 * linear(ref[2 * i]) * t * t * (3 - 2 * t)) <
+              .00001f);
+    }
+  }
+  CHECK(state(0) == 2);
+  stop();
+  CHECK(energy("move cutoff 20 30 4 line") <
+        .05f * energy("move cutoff 1000 20000 1 sine"));
+  CHECK(energy("high 800 50 move cutoff 3000 3500 1 ease") <
+        .05f * energy("high 800 50 move cutoff 20 100 1 triangle"));
+  play_sound("wave saw env 0 1 0 1 move room 80 0 1 line");
+  block = render(2000);
+  CHECK(block[472] == 0 && block[474] != 0);
+  stop();
+}
+
 int main(void) {
   CHECK(!*lesson(1, 1, 1));
   CHECK(!lessons(NULL));
@@ -376,6 +508,7 @@ int main(void) {
   patterns_and_fades();
   test_sound();
   test_samples();
+  automation();
   CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
   song_changes();
   const char *bad[] = {"",

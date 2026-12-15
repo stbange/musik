@@ -1685,3 +1685,119 @@ dialog:has(.library) {
     padding-inline: 9px;
   }
 }
+.motionOpen {
+  color: #cbb8ff;
+  border-color: #655489;
+  background: #29243c;
+}
+.autoTargets,
+.pitchChoices {
+  display: flex;
+  gap: 4px;
+}
+.autoTargets .autoTarget {
+  flex: 1;
+  color: var(--sub);
+  border: 1px solid var(--line);
+  padding: 8px;
+}
+.autoTarget.automated::before {
+  content: "◆ ";
+  font-size: 10px;
+  color: var(--mint);
+}
+.autoTargets .autoTarget[aria-pressed="true"] {
+  background: #223b3b;
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.autoPlot {
+  background:
+    linear-gradient(#2c314460 1px, transparent 1px) 0 0 / 100% 25%,
+    linear-gradient(90deg, #31364b 1px, transparent 1px) 0 0 / 12.5% 100%,
+    #10131f;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.autoPlot svg {
+  display: block;
+  width: 100%;
+  height: 100px;
+}
+.autoPlot polyline {
+  stroke: var(--mint);
+  stroke-width: 2.5;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.autoPlot.inactive {
+  opacity: 0.3;
+  cursor: default;
+  touch-action: auto;
+}
+.autoCaption {
+  font: 13px var(--mono);
+  color: var(--mint);
+  margin: 7px 0 12px;
+}
+.automation fieldset {
+  margin-top: 14px;
+}
+.automation .settings {
+  gap: 8px;
+}
+.automation .settings label {
+  font-size: 13px;
+}
+.pitchChoices {
+  margin: 6px 0;
+  flex-wrap: wrap;
+}
+#body .pitchChoices button {
+  font-size: 13px;
+  color: #cbb8ff;
+  margin: 0;
+  padding: 5px 10px;
+}
+.passList {
+  font: 13px var(--mono);
+  line-height: 1.55;
+  overflow: auto;
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+.passList div {
+  white-space: pre;
+}
+.passList span {
+  display: inline-block;
+  width: 75px;
+  color: var(--sub);
+}
+.passList code {
+  font: inherit;
+}
+.passList .changed,
+.passList .changed span {
+  color: var(--pink);
+}
+dialog:has(.automation) {
+  scroll-padding: 66px 0 72px;
+}
+@media (max-width: 530px) {
+  .automation .autoTarget {
+    padding: 3px;
+    font-size: 13px;
+  }
+  #body .pitchChoices button {
+    flex: 1;
+    padding: 2px 6px;
+  }
+  .autoPlot svg {
+    height: 80px;
+  }
+}

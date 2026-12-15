@@ -18,12 +18,12 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 ## 2. C · Evolving ambient material
 
 - [x] 2.1 Extend the grammar and movable grids with named patterns, subdivisions, rests, holds, chords and transposition. Compare bytes, controls and event lists for 10,000 seeded round trips and the full score corpus.
-  - `tests/editor.cjs` compares controls, source bytes and ordered score events across 10,000 generated linked cases and 1,001 shipped scores. The separate Afterglow exercise checks capture and rendered playback.
+  - `tests/editor.cjs` compares controls, source bytes and ordered score events across 10,000 generated linked cases and 1,004 shipped scores. The separate Afterglow exercise checks capture and rendered playback.
 - [ ] 2.2 Implement rational steps and bounded reference expansion. Verify triplets at 137 BPM, rejected recursion, oversized repeats, cropped endings and exact phase after a new length is launched.
 - [x] 2.3 Add polyphonic preset voices, envelope controls, gain, mute, solo, filtering, delay and reverb. Render impulse and sustained-note fixtures, checking tails, peak bounds and real-time cost.
   - [Night Harbour](../../../README.md#shape-a-sound) demonstrates the controls. `tests/test.c` measures envelope levels, filter response, isolated delay taps, room decay and song boundaries. `tests/catalog.cjs` reports offline WebAssembly render times and peaks for the example and a 12-layer stress score. Live device profiling remains in the first-loop checklist.
-- [ ] 2.4 Add slow parameter ramps and reproducible seeded changes in both editors. Verify ramp endpoints and equal event lists across save, load and replay.
-  - Volume fades and the score seed have source and browser controls. The native host shares the parser and renderer. Frame tests cover held notes and seeks. Further automation targets and native graphical controls remain open.
+- [x] 2.4 Add slow parameter ramps and reproducible seeded changes in both editors. Verify ramp endpoints and equal event lists across save, load and replay.
+  - [Tidal Lights](../../../README.md#evolve-a-loop-while-you-play) demonstrates automation and pass rules. The browser and SDL editors change the same source. Frame tests check held voices, curve values and seeks. The browser test records a seed change, reopens the project and compares attacks, source cells and stereo output across 4,700 worklet blocks.
 - [ ] 2.5 Author missions 2–7 in Lua. Run each with two solutions, a missed cue, retry and an exit to free play. Verify [performance training](specs/performance-training/spec.md) and document the controls.
   - The preview covers these cases for its current missions in `tests/editor.cjs`. See [Practice a live change](../../../README.md#practice-a-live-change). The full curriculum still needs target playback, a parameter glide and a seed replay comparison.
 - [ ] 2.6 Complete the ambient pack and measure production effort. Validate the first 16 instruments, 64 rhythms, 32 melodies, eight chord sequences and three songs with automated renders, listening review and credits.
