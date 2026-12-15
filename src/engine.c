@@ -81,8 +81,25 @@ static int pitch(const char **at) {
     snprintf(error, sizeof(error), "Line %d · %s", line, msg);                 \
     return error;                                                              \
   } while (0)
+// Declarations are literals only. Resolve references before handing the
+// bounded score to the audio thread, retaining byte offsets into the source.
+enum { PATTERNS = 32 };
+static struct {
+  int id, length;
+  Track row;
+} patterns[PATTERNS];
+static int definitions;
+static int lookup(const char *s, const char *name, int length) {
+  for (int i = 0; i < definitions; i++)
+    if (patterns[i].length == length &&
+        !strncmp(name, s + patterns[i].id, length))
+      return i;
+  return -1;
+}
+
 const char *parse(const char *s) {
   valid = false;
+  definitions = 0;
   int line = 1;
   if (strlen(s) > MAX_TEXT)
     FAIL("Score exceeds 16 KiB");
@@ -108,64 +125,99 @@ const char *parse(const char *s) {
             FAIL("Use seed 1–999999");
         }
       } else {
-        if (draft.count == TRACKS)
-          FAIL("Maximum 12 layers");
-        Track *t = &draft.rows[draft.count++];
-        t->division = 1;
-        t->at = -1;
-        t->gain = t->chance = 100;
-        t->start = start - s;
-        t->name = p - s;
-        int len = strspn(p, "abcdefghijklmnopqrstuvwxyz0123456789_");
-        int k = 0;
-        while (k < total && (strlen(bank[k].name) != (size_t)len ||
-                             strncmp(p, bank[k].name, len)))
-          k++;
-        if (k == total)
-          FAIL("Unknown voice · choose one from Library");
-        t->preset = k;
-        p = spaces(p + len);
-        if (*p != '[')
-          FAIL("Expected [ before notes");
-        p = spaces(p + 1);
-        while (*p != ']') {
-          if (!*p || *p == '\n' || *p == '\r' || *p == '#')
-            FAIL("Close this phrase with ]");
-          if (t->length == STEPS)
-            FAIL("Maximum 64 cells");
-          Cell *c = &t->cells[t->length];
-          c->from = p - s;
-          if (*p == '.' || *p == '-') {
-            if (*p == '-') {
-              if (!t->length || !(c - 1)->count)
-                FAIL("A hold needs a preceding note");
-              c->count = -1;
-            }
-            p++;
-          } else if (*p == 'x') {
-            c->note[0] = 60;
-            c->count = 1;
-            p++;
-          } else {
-            for (;;) {
-              int n = pitch(&p);
-              if (!n || c->count == 4)
-                FAIL("Use D4, C#3, A3+C4, . or -");
-              c->note[c->count++] = n;
-              if (*p != '+')
-                break;
-              p++;
-            }
-          }
-          c->to = p - s;
-          t->length++;
-          if (*p != ']' && spaces(p) == p && *p && *p != '\n' && *p != '\r')
-            FAIL("Separate notes with spaces");
-          p = spaces(p);
+        const char *alphabet = "abcdefghijklmnopqrstuvwxyz0123456789_";
+        bool define = !strncmp(p, "pattern ", 8) || !strncmp(p, "pattern\t", 8);
+        Track *t;
+        if (define) {
+          if (draft.count)
+            FAIL("Put pattern definitions before the playing layers");
+          if (definitions == PATTERNS)
+            FAIL("Maximum 32 pattern definitions");
+          p = spaces(p + 8);
+          int n = strspn(p, alphabet);
+          if (*p < 'a' || *p > 'z' || n > 32 ||
+              (n == 7 && !strncmp(p, "pattern", 7)) ||
+              (n == 5 && !strncmp(p, "tempo", 5)))
+            FAIL("Choose a lowercase pattern name, e.g. drift");
+          if (lookup(s, p, n) >= 0)
+            FAIL("Pattern name already defined");
+          patterns[definitions].id = p - s;
+          patterns[definitions].length = n;
+          t = &patterns[definitions++].row;
+          p = spaces(p + n);
+          if (*p != '=')
+            FAIL("Expected = after the pattern name");
+          p = spaces(p + 1);
+        } else {
+          if (draft.count == TRACKS)
+            FAIL("Maximum 12 layers");
+          t = &draft.rows[draft.count++];
         }
-        if (!t->length)
-          FAIL("Add a note or rest");
-        t->close = p++ - s;
+        int len = strspn(p, alphabet);
+        const char *after = spaces(p + len);
+        if (*after != '[') {
+          if (define)
+            FAIL("Define a pattern with a voice and [notes]");
+          int i = lookup(s, p, len);
+          if (i < 0)
+            FAIL("Unknown pattern · define it first or add [notes]");
+          *t = patterns[i].row;
+          t->link = i + 1;
+          p = after;
+        } else {
+          *t = (Track){.division = 1,
+                       .at = -1,
+                       .gain = 100,
+                       .chance = 100,
+                       .name = p - s};
+          int k = 0;
+          while (k < total && (strlen(bank[k].name) != (size_t)len ||
+                               strncmp(p, bank[k].name, len)))
+            k++;
+          if (k == total)
+            FAIL("Unknown voice · choose one from Library");
+          t->preset = k;
+          p = spaces(after + 1);
+          while (*p != ']') {
+            if (!*p || *p == '\n' || *p == '\r' || *p == '#')
+              FAIL("Close this phrase with ]");
+            if (t->length == STEPS)
+              FAIL("Maximum 64 cells");
+            Cell *c = &t->cells[t->length];
+            c->from = p - s;
+            if (*p == '.' || *p == '-') {
+              if (*p == '-') {
+                if (!t->length || !(c - 1)->count)
+                  FAIL("A hold needs a preceding note");
+                c->count = -1;
+              }
+              p++;
+            } else if (*p == 'x') {
+              c->note[0] = 60;
+              c->count = 1;
+              p++;
+            } else {
+              for (;;) {
+                int n = pitch(&p);
+                if (!n || c->count == 4)
+                  FAIL("Use D4, C#3, A3+C4, . or -");
+                c->note[c->count++] = n;
+                if (*p != '+')
+                  break;
+                p++;
+              }
+            }
+            c->to = p - s;
+            t->length++;
+            if (*p != ']' && spaces(p) == p && *p && *p != '\n' && *p != '\r')
+              FAIL("Separate notes with spaces");
+            p = spaces(p);
+          }
+          if (!t->length)
+            FAIL("Add a note or rest");
+          t->close = p++ - s;
+        }
+        t->start = start - s;
         p = spaces(p);
         if (!strncmp(p, "step 1/", 7)) {
           p += 7;
@@ -179,6 +231,19 @@ const char *parse(const char *s) {
           t->gain = number(&p);
           if (!between(t->gain, 0, 100))
             FAIL("Volume must be 0–100");
+          t->fade = t->target = 0;
+          p = spaces(p);
+          if (!strncmp(p, "to ", 3)) {
+            p += 3;
+            t->target = number(&p);
+            p = spaces(p);
+            if (!between(t->target, 0, 100) || strncmp(p, "over ", 5))
+              FAIL("Try vol 20 to 80 over 8");
+            p += 5;
+            t->fade = number(&p);
+            if (!between(t->fade, 1, 4096))
+              FAIL("Fade over 1–4096 beats");
+          }
         }
         p = spaces(p);
         if (!strncmp(p, "chance ", 7)) {
@@ -200,6 +265,8 @@ const char *parse(const char *s) {
         }
         p = spaces(p);
         if (!strncmp(p, "at ", 3)) {
+          if (define)
+            FAIL("Place the pattern use with at bar.beat");
           p += 3;
           int bar = number(&p);
           if (!between(bar, 1, 25000) || *p != '.')
@@ -230,6 +297,8 @@ const char *parse(const char *s) {
   return "";
 }
 int field(int row, int cell, int key) {
+  if (row < 0 && key == 3)
+    return cell < 0 ? definitions : cell < definitions ? patterns[cell].id : -1;
   if (row < 0)
     return key == 0 ? draft.count : key == 1 ? draft.tempo : draft.tempoPos;
   if (row >= draft.count)
@@ -237,8 +306,9 @@ int field(int row, int cell, int key) {
   Track *t = &draft.rows[row];
   if (cell < 0)
     return ((int[]){t->start, t->end, t->name, t->preset, t->length, t->close,
-                    t->division, t->gain, t->chance, t->transpose,
-                    t->at})[between(key, 0, 10) ? key : 0];
+                    t->division, t->gain, t->chance, t->transpose, t->at,
+                    t->link, t->fade,
+                    t->target})[between(key, 0, 13) ? key : 0];
   if (cell >= t->length)
     return -1;
   Cell *c = &t->cells[cell];
@@ -253,6 +323,8 @@ enum { VOICES = 64, DELAY = 192000, TICKS = 12 };
 typedef struct {
   float p, q, r, step, gain, pan, envelope, decay, rise;
   int age, hold, owner, release;
+  int fadeFrames;
+  float target;
   Preset *a;
 } Voice;
 static Voice voices[VOICES];
@@ -348,6 +420,15 @@ static void onset(Track *t, int slot, int index, int owner) {
                .pan = .5f + .18f * sinf(1.7f * owner + slot * 2.7f),
                .envelope = a->attack == 0 ? 1.f : .0001f,
                .owner = owner};
+  if (t->fade) {
+    // A seek or late launch joins the fade at its musical position. Each
+    // voice keeps its own trajectory through holds and section releases.
+    double elapsed = local - (t->at < 0 ? 0 : t->at) + (double)sub / TICKS;
+    double left = fmax(0., t->fade - elapsed);
+    v->target = t->target * .0028f * a->gain / sqrtf(c->count);
+    v->gain = v->target + (v->gain - v->target) * (float)(left / t->fade);
+    v->fadeFrames = (int)ceil(left * 60 * rate / active.tempo);
+  }
 #ifdef MUSIK_TRACE
   trace_event(trace_frame, pitchNumber);
 #endif
@@ -378,10 +459,12 @@ static void tick(void) {
     if (sub % (TICKS / t->division))
       continue;
     triggers &= ~(1 << i);
-    if (!t->gain || local < t->at)
+    if (local < t->at)
       continue;
-    unsigned pos = (unsigned)(local - (t->at < 0 ? 0 : t->at)) * t->division +
-                   sub * t->division / TICKS;
+    int elapsed = local - (t->at < 0 ? 0 : t->at);
+    if (t->fade && elapsed >= t->fade ? !t->target : !t->gain && !t->target)
+      continue;
+    unsigned pos = (unsigned)elapsed * t->division + sub * t->division / TICKS;
     if (t->at >= 0 && pos >= (unsigned)t->length)
       continue;
     uint32_t h = pos * 0x9e3779b9u + active.seed * 331u + i * 101u;
@@ -433,7 +516,16 @@ static float sound(Voice *v) {
     result = wave(v->p * .17f + .5f * wave(.3f * v->envelope));
   if (a->kind == 4)
     result = .6f * wave(v->p) + .4f * wave(v->r);
-  return result * v->envelope * v->gain;
+  float gain = v->gain;
+  if (v->fadeFrames) {
+    if (v->age > v->fadeFrames) {
+      v->fadeFrames = 0;
+      gain = v->gain = v->target;
+    } else {
+      gain += (v->target - gain) * ((float)(v->age - 1) / v->fadeFrames);
+    }
+  }
+  return result * v->envelope * gain;
 }
 float *render(int n) {
   if (!between(n, 1, BLOCK))

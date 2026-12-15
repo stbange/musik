@@ -100,6 +100,71 @@ async function test(browser, mobile) {
   else await page.keyboard.press("Escape");
   await page.waitForFunction(() => window.activePlayers.size === 0);
   assert.equal(await code.inputValue(), initial);
+  // Name an existing layer, make a linked variation and detach it.
+  await click(".row:nth-child(2) .name");
+  await click('button:text("Name pattern")');
+  await page.getByLabel("Pattern name", { exact: true }).fill("drift");
+  await click('button:text("Create pattern")');
+  assert.match(await code.inputValue(), /pattern drift = glass\s+\[A4 . D5\]/);
+  await click("#links");
+  await click('button:text("+ Link drift")');
+  const second = ".row:nth-child(2)";
+  const third = ".row:nth-child(3)";
+  const lastCell = " .cells button:nth-child(3)";
+  await click(third + lastCell);
+  await page.waitForSelector('.linkNote:has-text("2 layers")');
+  await click('button:text-is("E5")');
+  assert.equal(await page.locator(second + lastCell).innerText(), "E5");
+  await click(third + " .name");
+  await page.getByLabel("Volume shape").selectOption("Fade");
+  await page.getByLabel("End volume").selectOption("25");
+  await page.getByLabel("Fade beats").fill("12");
+  await page
+    .getByRole("combobox", { name: "Transpose", exact: true })
+    .selectOption("7");
+  await click('button:text-is("Apply")');
+  const linkedText = await code.inputValue();
+  assert.match(linkedText, /drift vol 100 to 25 over 12 transpose 7$/);
+  await click(third + " .name");
+  await click('button:text("Make unique")');
+  await click('button:text("Create copy")');
+  await click(third + lastCell);
+  await click('button:text-is("F5")');
+  assert.equal(await page.locator(second + lastCell).innerText(), "E5");
+  assert.equal(await page.locator(third + lastCell).innerText(), "F5");
+  await click("#undo");
+  await click("#undo");
+  assert.equal(await code.inputValue(), linkedText);
+  await click(second + " .name");
+  await page.getByLabel("Note order").selectOption("Reverse");
+  await page.getByLabel("Seed · whole score").fill("77");
+  await page.waitForSelector('.patternPreview:has-text("[E5 . A4]")');
+  await click('button:text-is("Apply")');
+  assert.match(await code.inputValue(), /tempo 80 seed 77/);
+  assert.equal(await page.locator(third + lastCell).innerText(), "A4");
+  await click("#undo");
+  assert.equal(await code.inputValue(), linkedText);
+  await click("#files");
+  await click('button:has-text("Try Afterglow")');
+  await page.waitForSelector('.patternTag:has-text("16 beats")');
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await click("#play");
+  await page.waitForFunction(() => window.signalLevel?.() > 0.001);
+  await code.fill((await code.inputValue()).replace("over 16", "over 8"));
+  await page.waitForSelector('#status:has-text("Private draft")');
+  await click("#launch");
+  await page.waitForSelector('#status:has-text("Playing")');
+  await click("#play");
+  await code.fill(initial);
+  assert.equal(await page.locator(".row").count(), 2);
+  console.log(
+    "Linked notes, fade, detached edit, undo and Afterglow playback passed",
+  );
+
   await click(".row:nth-child(2) .name");
   await page
     .getByRole("combobox", { name: "Transpose", exact: true })
@@ -350,6 +415,15 @@ async function test(browser, mobile) {
   assert.equal(await order.inputValue(), original);
   await page.getByText("Split", { exact: true }).nth(1).click();
   assert.equal(await page.locator(".clip").count(), 4);
+  await page.getByText("Undo order", { exact: true }).click();
+  assert.equal(await order.inputValue(), original);
+  await clip.locator(".sectionLinks summary").click();
+  await clip.getByLabel("Pass to detach").fill("2");
+  await clip.getByText("Make unique", { exact: true }).click();
+  assert.equal(
+    await order.inputValue(),
+    "song dusk for 3 bars, bloom for 6 bars, p1 for 6 bars, dusk for 3 bars",
+  );
   await page.getByText("Undo order", { exact: true }).click();
   assert.equal(await order.inputValue(), original);
   await order.fill("song bloom from 21 for 1 beats, dusk for 1 beats");

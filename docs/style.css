@@ -357,7 +357,12 @@ dialog {
 .cells .focus {
   outline: 2px solid var(--c);
 }
+.panel:has(#editor) {
+  display: flex;
+  flex-direction: column;
+}
 #editor {
+  flex: 1 0 auto;
   display: flex;
   height: 154px;
   background: #131623;
@@ -993,6 +998,7 @@ body.dark #previewBlack {
   border-color: var(--mint);
 }
 .cells button {
+  flex-shrink: 0;
   white-space: nowrap;
 }
 .trim {
@@ -1529,4 +1535,68 @@ dialog:has(.library) {
 }
 #retrySave {
   min-width: 108px;
+}
+
+.name small.patternTag,
+#links,
+#body .linkNote {
+  text-transform: none;
+  color: var(--mint);
+}
+.row.linkedFocus {
+  background: #72eed30a;
+  box-shadow: inset 3px 0 var(--mint);
+}
+.patternName {
+  display: block;
+  color: var(--sub);
+}
+.patternName input {
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+  font: 16px var(--mono);
+  color: var(--mint);
+}
+.patternEntry,
+#body .patternPreview {
+  padding: 12px;
+  border-radius: 8px;
+  background: #10121d;
+  border: 1px solid var(--line);
+}
+#body .patternPreview {
+  max-height: 28vh;
+  overflow: auto;
+}
+.patternEntry pre {
+  margin: 0 0 8px;
+}
+.sectionLinks {
+  margin: 8px 4px;
+  font-size: 14px;
+}
+.sectionLinks summary {
+  color: var(--clip);
+  cursor: pointer;
+}
+.sectionLinks .trim {
+  margin-top: 8px;
+}
+.sectionLinks .trim input[type="text"] {
+  width: 170px;
+}
+
+.transformBox {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 820px) {
+  .editors:has(#links:not([hidden])) #editor {
+    height: 232px;
+  }
+}
+@media (min-width: 1001px) {
+  .editors:has(#links:not([hidden])) .name {
+    width: 124px;
+  }
 }

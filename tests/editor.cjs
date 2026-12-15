@@ -734,6 +734,10 @@ async function setListTests() {
   const issue = (first) =>
     list.prepare(song("Test", first), run("read"), run("voices")).error;
   assert.match(issue(bad), /Missing voice lost_voice/);
+  assert.match(
+    issue(clip("tempo 80\npattern x = lost_voice [A4]\nx")),
+    /Missing voice lost_voice/,
+  );
   assert.match(issue(clip("tempo 30\nhaze [C5]")), /Tempo/);
   assert.match(issue({ ...a, part: " test for 1 beats * 129" }), /128 passes/);
   assert.match(
@@ -1130,7 +1134,408 @@ async function recoveryTests() {
   );
 }
 
+// Compare the grid and the ordered score events at twelfth-beat resolution.
+// Keep rests, holds and spelling in the controls, and compare sounding pitches
+// separately. The worklet tests cover the seeded playback decisions.
+function scoreTrace(grid) {
+  const events = [];
+  const controls = Array.from(grid.rows, (r, i) => {
+    r.notes.forEach((n, j) => {
+      if (n.pitch >= 0)
+        events.push([
+          12 * Math.max(0, r.at) + (12 * j) / r.division,
+          i,
+          ...(n.tones ?? [n.pitch]),
+        ]);
+    });
+    return [
+      r.voice,
+      r.division,
+      r.volume,
+      r.fade,
+      r.target,
+      r.chance,
+      r.transpose,
+      r.at,
+      ...r.notes.map((n) => n.text),
+    ];
+  });
+  events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return [grid.tempo, controls, events];
+}
+function linkedCorpus(run) {
+  const read = run("read");
+  const sounds = run("Library").index(
+    JSON.parse(file("assets/collections.json")),
+    run("voices"),
+    JSON.parse(file("assets/library.json")),
+    read,
+  );
+  const corpus = Array.from(sounds, (s) =>
+    s.type === "Scene" ? s.text : "tempo 80\n" + s.text,
+  );
+  corpus.push(
+    file("assets/start.musik").toString(),
+    ...JSON.parse(file("assets/dusk.musik.json")).sections,
+  );
+  for (const song of JSON.parse(file("assets/night-set.json")))
+    for (const clip of song.clips) corpus.push(clip.text);
+  for (const raw of corpus) {
+    const original = read(raw, true);
+    const rows = original.rows;
+    const prefix = raw.slice(0, rows[0].start);
+    const defs = Array.from(
+      rows,
+      (r, i) => "pattern p" + i + " = " + raw.slice(r.name, r.close + 1) + "\n",
+    ).join("");
+    let uses = raw;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      uses = uses.slice(0, r.name) + "p" + i + uses.slice(r.close + 1);
+    }
+    const named = prefix + defs + uses.slice(prefix.length);
+    const scan = read(named, true);
+    assert.deepEqual(scoreTrace(scan), scoreTrace(original));
+    let restored = named;
+    for (const r of [...scan.rows].reverse()) {
+      restored =
+        restored.slice(0, r.use) +
+        named.slice(r.name, r.close + 1) +
+        restored.slice(r.use + r.pattern.id.length);
+    }
+    assert.equal(prefix + restored.slice(prefix.length + defs.length), raw);
+  }
+  console.log(
+    corpus.length,
+    "shipped scores match after naming every layer and restoring the original bytes",
+  );
+}
+
+async function patternTests() {
+  const t = testContext();
+  await ready(t);
+  const { get, run, tick, click, document } = t;
+  const one = (s) => document.querySelector(s);
+  const all = (s) => Array.from(document.querySelectorAll(s));
+  const set = (el, value) => {
+    el.value = value;
+    el.oninput?.();
+    el.onchange?.();
+  };
+  const edit = (text) => run("edit(" + JSON.stringify(text) + ")");
+  const score = () => run("score");
+  const draft =
+    "# Łódź · 水\r\ntempo 80 seed 12\r\n  glass \t[C#4 . D5] vol 055  # tail\r\nhaze [D3 - - -]";
+  edit(draft);
+  one(".name").click();
+  click("Name pattern");
+  set(one(".patternName input"), "3bad");
+  click("Create pattern");
+  assert.equal(score(), draft);
+  set(one(".patternName input"), "drift");
+  const first =
+    "# Łódź · 水\r\ntempo 80 seed 12\r\npattern drift = glass \t[C#4 . D5]\r\n  drift vol 055  # tail\r\nhaze [D3 - - -]";
+  assert.equal(one(".patternPreview").textContent, first);
+  click("Create pattern");
+  assert.equal(score(), first);
+  assert(!get("links").hidden);
+  assert.equal(get("paint").textContent, first.replaceAll("\r", "") + "\n");
+  get("undo").click();
+  assert.equal(score(), draft);
+  get("redo").click();
+  one(".name").click();
+  click("Add linked layer");
+  const twice = score();
+  assert.equal((twice.match(/drift vol/g) || []).length, 2);
+  assert.equal(all(".patternTag").length, 2);
+  all(".row")[1].querySelector(".cells button:nth-child(3)").click();
+  assert.equal(all(".linkedFocus").length, 2);
+  assert.equal(all(".cells .focus").length, 2);
+  assert.match(one(".linkNote").textContent, /all 2 layers/);
+  click("E5");
+  assert.equal(score(), twice.replace("D5", "E5"));
+  assert.equal(run("rows[0].notes[2].text+rows[1].notes[2].text"), "E5E5");
+  get("undo").click();
+  all(".name")[1].click();
+  click("Make unique");
+  set(one(".patternName input"), "drift");
+  assert.match(one("#body .bad").textContent, /already/);
+  set(one(".patternName input"), "answer");
+  click("Create copy");
+  const detached = score();
+  assert(detached.includes("pattern answer = glass \t[C#4 . D5]\r\n"));
+  all(".row")[1].querySelector(".cells button:nth-child(3)").click();
+  click("E5");
+  assert.equal(run("rows[0].notes[2].text+rows[1].notes[2].text"), "D5E5");
+  get("undo").click();
+  assert.equal(score(), detached);
+  get("undo").click();
+  assert.equal(score(), twice);
+  get("links").click();
+  click("Rename");
+  set(one(".patternName input"), "new_drift");
+  click("Rename all");
+  assert.equal(score(), twice.replaceAll("drift", "new_drift"));
+  get("undo").click();
+  get("links").click();
+  click("+ Link drift");
+  assert.equal(score(), twice + "\r\ndrift");
+  all(".name")[3].click();
+  click("↑ Move up");
+  assert.equal(run("rows[2].pattern.id"), "drift");
+  assert.equal(
+    get("source").value.slice(
+      get("source").selectionStart,
+      get("source").selectionEnd,
+    ),
+    "drift",
+  );
+  get("undo").click();
+  get("undo").click();
+  get("undo").click();
+  assert.equal(score(), first);
+  one(".name").click();
+  click("Remove");
+  get("links").click();
+  click("Remove unused");
+  assert(!score().includes("drift"));
+  get("undo").click();
+  get("undo").click();
+  assert.equal(score(), first);
+  const linked =
+    "tempo 80\npattern x = glass [A4 - E5] step 1/2 vol 20 to 70 over 8 transpose 7\nx\nx  vol  055  to  0 over  4 at 4.1 # local";
+  edit(linked);
+  one(".name").click();
+  click("Apply");
+  assert.equal(score(), linked);
+  one(".name").click();
+  let selects = all("#body select");
+  set(selects[0], "1");
+  set(selects[1], "100");
+  set(selects[3], "0");
+  set(selects[6], "Steady");
+  click("Apply");
+  assert.equal(
+    score(),
+    linked.replace("\nx\n", "\nx step 1/1 vol 100 transpose 0\n"),
+  );
+  assert.equal(run("rows[0].fade"), 0);
+  get("undo").click();
+  all(".name")[1].click();
+  set(all("#body select")[2], "65");
+  click("Apply");
+  assert.equal(score(), linked.replace("4 at 4.", "4 chance 65 at 4."));
+  get("undo").click();
+  await run("catalogue(1)");
+  click("bell");
+  assert.equal(
+    one(".lib-detail pre").textContent,
+    "tempo 80\nbell [A4 - E5] step 1/2 vol 55 to 0 over 4 transpose 7 at 4.1",
+  );
+  click("Apply voice");
+  assert.equal(score(), linked.replace("glass", "bell"));
+  assert(run('rows.every(r=>r.voice==="bell")'));
+  edit(draft);
+  one(".name").click();
+  selects = all("#body select");
+  set(selects[6], "Fade");
+  set(selects[7], "80");
+  const beats = one(".fadeBeats");
+  beats.value = 4097;
+  click("Apply");
+  assert.equal(score(), draft);
+  beats.value = 12;
+  click("Apply");
+  assert.equal(score(), draft.replace("055", "55 to 80 over 12"));
+  get("files").click();
+  click("Try Afterglow · linked patterns");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(score(), file("assets/drift.musik").toString());
+  assert.equal(run("rows[2].fade"), 16);
+  get("undo").click();
+  assert.equal(score(), draft.replace("055", "55 to 80 over 12"));
+  const shape =
+    "tempo 80 \tseed  092 # 塔\r\npattern sky = glass [A4+C5\t -   .\tD5 - -]\r\nsky\r\nsky vol 40";
+  edit(shape);
+  const rotate = (how) => {
+    all(".name")[1].click();
+    set(one(".transformBox select"), how);
+  };
+  rotate("Reverse");
+  assert(one(".patternPreview").textContent.includes("D5 - - . A4+C5 -"));
+  const seed = one(".transformBox input");
+  seed.value = 0;
+  click("Apply");
+  assert.equal(score(), shape);
+  seed.value = 14;
+  click("Apply");
+  assert.equal(
+    score(),
+    shape
+      .replace("092", "14")
+      .replace("A4+C5\t -   .\tD5 - -", "D5\t -   -\t. A4+C5 -"),
+  );
+  get("undo").click();
+  assert.equal(score(), shape);
+  rotate("Rotate left");
+  click("Apply");
+  assert.equal(
+    score(),
+    shape.replace("A4+C5\t -   .\tD5 - -", ".\t D5   -\t- A4+C5 -"),
+  );
+  rotate("Rotate right");
+  click("Apply");
+  assert.equal(score(), shape);
+  edit(linked);
+  rotate("Reverse");
+  one(".transformBox input").value = 8;
+  click("Apply");
+  assert.equal(
+    score(),
+    linked.replace("80", "80 seed 8").replace("A4 - E5", "E5 A4 -"),
+  );
+  edit("tempo 80\nglass [A4]vol 20");
+  one(".name").click();
+  click("Name pattern");
+  set(one(".patternName input"), "star");
+  click("Create pattern");
+  assert.equal(score(), "tempo 80\npattern star = glass [A4]\nstar vol 20");
+
+  // Each compiled use has its own phase and overrides, but one source token.
+  edit(linked);
+  const frames = [];
+  connectStage(t, frames);
+  await run("start()");
+  tick(20);
+  run("frame(200)");
+  assert(run("rows[0].notes[0].token===rows[1].notes[0].token"));
+  assert(one("#paint .sounding"));
+  assert(!frames.at(-1).text.includes("local"));
+  assert(frames.at(-1).text.includes("vol 20 to 70 over 8"));
+  get("record").click();
+  const revised = linked.replace("E5", "F5");
+  edit(revised);
+  assert(!frames.at(-1).text.includes("F5"));
+  get("launch").click();
+  edit(revised.replace("pattern x", "pattern invalid"));
+  assert(get("launch").disabled);
+  tick(280);
+  assert(frames.at(-1).text.includes("F5"));
+  assert(!frames.at(-1).text.includes("invalid"));
+  get("record").click();
+  assert.equal(run("take[0].text"), linked);
+  assert.equal(run("take[1].text"), revised);
+  get("dismiss").click();
+  get("play").click();
+  const demo = JSON.parse(file("assets/dusk.musik.json"));
+  run("loadProject(" + JSON.stringify(demo) + ")");
+  get("takes").click();
+  const before = one(".song").value;
+  const bloom = demo.take[1].text;
+  const pass = all(".sectionLinks input").find(
+    (el) => el.type === "number" && el.max === "2",
+  );
+  const group = pass.closest(".sectionLinks");
+  const detach = group.querySelectorAll("button")[1];
+  pass.value = 3;
+  detach.click();
+  assert.equal(one(".song").value, before);
+  pass.value = 2;
+  detach.click();
+  assert.equal(
+    one(".song").value,
+    "song dusk for 3 bars, bloom for 6 bars, p1 for 6 bars, dusk for 3 bars",
+  );
+  assert.equal(run("take[2].text"), bloom);
+  assert.equal(run("Order.expand(take).reduce((a,t)=>a+t.span,0)"), 72);
+  get("dismiss").click();
+  edit(bloom.replace("A5", "C6"));
+  get("takes").click();
+  all(".clip")[2]
+    .querySelectorAll("button")
+    .forEach((el) => {
+      if (el.textContent === "Use draft") el.click();
+    });
+  assert.equal(run("take[1].text"), bloom);
+  assert.equal(run("take[2].text"), bloom.replace("A5", "C6"));
+  click("Undo order");
+  click("Undo order");
+  assert.equal(one(".song").value, before);
+  const id = one(".sectionLinks input");
+  set(id, "bloom");
+  assert(one(".sectionLinks button").disabled);
+  set(id, "bad-name");
+  assert(one(".sectionLinks button").disabled);
+  set(id, "night");
+  click("Rename section");
+  assert.equal(one(".song").value, before.replaceAll("dusk", "night"));
+  click("Undo order");
+  assert.equal(one(".song").value, before);
+  const repeated = {
+    part: "  !echo from 8 for 4 beats * 5  ",
+    span: 4,
+    offset: 7,
+    text: first,
+  };
+  const order = run("Order");
+  assert.throws(() => order.unique(repeated, 6, "new_echo"));
+  for (let n = 1; n <= 5; n++) {
+    const split = order.unique(repeated, n, "new_echo");
+    const expanded = order.expand(split);
+    assert.equal(expanded.length, 5);
+    expanded.forEach((c, j) => {
+      assert.equal(c.text, first);
+      assert.equal(c.offset, 7);
+      assert(order.term(c.part).entry);
+      assert.equal(order.term(c.part).name, j + 1 === n ? "new_echo" : "echo");
+    });
+  }
+  // Compare a live seeded fade, a private change and a beat launch with a
+  // second, freshly booted worklet replaying the persisted arrangement.
+  const recorded = testContext();
+  await ready(recorded);
+  const example = file("assets/drift.musik").toString();
+  recorded.run("edit(" + JSON.stringify(example) + ")");
+  await recorded.run("start()");
+  recorded.get("record").click();
+  const audio = [],
+    events = [];
+  const trace = (e) => [e.state(2), e.state(3), e.state(4), e.state(6)];
+  const liveEngine = recorded.run("node.processor.e");
+  for (let i = 0; i < 4700; i++) {
+    if (i === 210)
+      recorded.run(
+        'edit(score.replace("over 16","over 8").replace("E5 .","G5 ."))',
+      );
+    if (i === 310) recorded.get("launch").click();
+    audio.push(recorded.tick(1, true));
+    events.push(trace(liveEngine));
+  }
+  recorded.get("record").click();
+  const replay = testContext();
+  replay.localStorage.setItem(
+    "musik-1",
+    recorded.localStorage.getItem("musik-1"),
+  );
+  await ready(replay);
+  assert.equal(replay.run("take.length"), 2);
+  assert.equal(replay.run("take[1].offset"), 2);
+  replay.get("takes").click();
+  replay.click("▶ Replay");
+  await new Promise((resolve) => setImmediate(resolve));
+  const replayEngine = replay.run("node.processor.e");
+  for (const [i, block] of audio.entries()) {
+    assert.deepEqual(replay.tick(1, true), block);
+    assert.deepEqual(trace(replayEngine), events[i]);
+  }
+
+  console.log(
+    "Named and independent patterns, fades, private launches and single-pass timeline changes passed",
+  );
+}
+
 async function tests() {
+  await patternTests();
   await recoveryTests();
   await setListTests();
   await checkDisplay();
@@ -1240,6 +1645,7 @@ async function tests() {
   assert(fitText("bell [A4 . D4] at 1.1", 1, 2).includes("Starts before clip"));
   hit("files");
   click("Restore first loop");
+  linkedCorpus(run);
   let seed = 137;
   function whitespace() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -1279,6 +1685,53 @@ async function tests() {
       whitespace() +
       "# coda " +
       (i % 3 ? ending : "");
+    const named = text
+      .replace(
+        "glass",
+        "pattern wind_" + i + whitespace() + "=" + whitespace() + "glass",
+      )
+      .replace(
+        "]",
+        "] vol 0 to " +
+          (i % 101) +
+          " over " +
+          ((i % 4096) + 1) +
+          ending +
+          "wind_" +
+          i +
+          ending +
+          "wind_" +
+          i,
+      );
+    const shared = projectGrid(named, true);
+    assert.equal(shared.rows.length, 2);
+    const { start, end } = shared.rows[1].notes[2];
+    const variation = named.slice(0, start) + "F#5" + named.slice(end);
+    const rescan = projectGrid(variation);
+    assert(
+      rescan.rows.every(
+        (r) =>
+          r.notes[2].text === "F#5" &&
+          r.fade === (i % 4096) + 1 &&
+          r.target === i % 101,
+      ),
+    );
+    const back =
+      variation.slice(0, start) +
+      "D5" +
+      variation.slice(rescan.rows[0].notes[2].end);
+    assert.equal(back, named);
+    const [a, b] = shared.rows;
+    const expanded =
+      named.slice(0, a.pattern.line) +
+      named.slice(a.name, a.pattern.end) +
+      ending +
+      named.slice(a.name, a.pattern.end) +
+      named.slice(b.use + b.pattern.id.length);
+    assert.deepEqual(
+      scoreTrace(projectGrid(expanded, true)),
+      scoreTrace(projectGrid(back, true)),
+    );
     const grid = projectGrid(text);
     assert.equal(grid.tempo, 80);
     assert.equal(grid.rows[0].transpose, (i % 25) - 12);
@@ -1294,7 +1747,7 @@ async function tests() {
       text,
     );
   }
-  console.log("10,000 localized edits round-tripped");
+  console.log("10,000 literal and 10,000 linked edits round-tripped");
   run("edit(" + JSON.stringify(raw) + ")");
   input(el.value.replace("D5", "E5"));
   assert.equal(draft(), raw.replace("D5", "E5"));

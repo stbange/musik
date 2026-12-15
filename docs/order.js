@@ -151,6 +151,21 @@ const Order = (() => {
       { text: t.text, part: phrase(name, offset, span), offset, span },
     ];
   }
+  // Split around one occurrence. All timing, song markers and untouched
+  // spelling remain attached to their original pass.
+  function unique(t, pass, name) {
+    const { count } = term(t.part);
+    if (!Number.isInteger(pass) || pass < 1 || pass > count)
+      throw Error("Choose a pass in this block.");
+    const slice = (n) =>
+      n === 1
+        ? { ...t, part: t.part.replace(/\s*\*\s*\d+(\s*)$/, "$1") }
+        : repeat(t, n);
+    const clips = [detach(slice(1), name, t.text)];
+    if (pass > 1) clips.unshift(slice(pass - 1));
+    if (pass < count) clips.push(slice(count - pass));
+    return clips;
+  }
   function boundary(t) {
     const part = t.part.replace(
       /^(\s+)(!?)/,
@@ -180,5 +195,6 @@ const Order = (() => {
     split,
     boundary,
     detach,
+    unique,
   };
 })();

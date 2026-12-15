@@ -45,7 +45,12 @@ const SetList = (() => {
           if (data.error) {
             const missing = t.text
               .split(/\r?\n/)
-              .map((line) => line.match(/^\s*([a-z0-9_]+)\s*\[/)?.[1])
+              .map(
+                (line) =>
+                  line.match(
+                    /^\s*(?:pattern\s+\w+\s*=\s*)?([a-z0-9_]+)\s*\[/,
+                  )?.[1],
+              )
               .find((name) => name && !voices.includes(name));
             throw Error(
               "Section " +

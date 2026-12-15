@@ -68,6 +68,88 @@ static void song_changes(void) {
   }
   stop();
 }
+static void patterns_and_fades(void) {
+  const char *s =
+      "tempo 137 seed 47\r\npattern drift = glass [A4 . D5] step 1/3 vol 0 to "
+      "80 over 8 # motif\r\ndrift\r\ndrift step 1/2 vol 55 transpose 7 at 3.2";
+  CHECK(!*parse(s));
+  CHECK(field(-1, -1, 3) == 1 && !strncmp(s + field(-1, 0, 3), "drift", 5));
+  CHECK(field(-1, 1, 3) == -1 && draft.count == 2);
+  CHECK(field(0, -1, 11) == 1 && field(1, -1, 11) == 1);
+  CHECK(field(0, -1, 12) == 8 && field(0, -1, 13) == 80);
+  CHECK(field(1, -1, 12) == 0 && field(1, -1, 13) == 0);
+  CHECK(field(0, 2, 0) == field(1, 2, 0) &&
+        !strncmp(s + field(1, 2, 0), "D5", 2));
+  CHECK(field(0, -1, 6) == 3 && field(1, -1, 6) == 2 && field(1, -1, 7) == 55);
+  CHECK(field(0, 2, 2) == 74 && field(1, 2, 2) == 81 && field(1, -1, 10) == 9);
+  CHECK(field(0, -1, 0) > field(0, -1, 5) && field(1, -1, 1) == (int)strlen(s));
+  const char *bad[] = {
+      "pattern 3a = glass [D4]\n3a",
+      "pattern tempo = bell [D4]\ntempo",
+      "pattern pattern = bell [D4]\npattern",
+      "pattern very_long_long_long_name_longer_than_32 = bell [A4]",
+      "pattern x bell [A4]",
+      "pattern x = x\nx",
+      "pattern a = b\npattern b = a\na",
+      "pattern a = bell [D4]\npattern a = haze [D3]\na",
+      "pattern a = haze [D3] at 1.1\na",
+      "pattern a = bell [D4]",
+      "bell [D4]\npattern a = bell [D4]\na",
+      "drift",
+      "bell [D4] vol 85 to 101 over 2",
+      "bell [D4] vol 6 to 10",
+      "bell [D4] vol 10 to 80 over 0",
+      "bell [D4] vol 20 to 90 over 4097"};
+  for (int i = 0; i < (int)(sizeof bad / sizeof *bad); i++) {
+    snprintf(file, sizeof file, "tempo 80\n%s", bad[i]);
+    CHECK(*parse(file));
+  }
+  strcpy(file, "tempo 80\n");
+  for (int i = 0; i < 33; i++)
+    sprintf(file + strlen(file), "pattern a%d = glass [A4]\n", i);
+  CHECK(*parse(file));
+  CHECK(!*parse("tempo 80\npattern\ta=bell[A4]\npattern ab=haze[D4]\nab\na"));
+  CHECK(field(0, -1, 11) == 2 && field(1, -1, 11) == 1);
+  // A pair of linked layers must render like their literal expansion.
+  float ref[BLOCK * 2];
+  stop();
+  CHECK(!*parse(s));
+  commit(1, SECTION, 9);
+  memcpy(ref, render(BLOCK), sizeof ref);
+  stop();
+  CHECK(!*parse("tempo 137 seed 47\nglass [A4 . D5] step 1/3 vol 80\nglass [A4 "
+                ". D5] step 1/2 vol 55 transpose 7 at 3.2"));
+  commit(2, SECTION, 9);
+  CHECK(!memcmp(ref, render(BLOCK), sizeof ref));
+
+  // No sends. Undo the soft limiter to check every frame of a held note.
+  CHECK(setup("tone 0 1 0 1 0 0 1 0", 8000) == 1);
+  CHECK(!*parse("tempo 240\ntone [D4 -]"));
+  commit(1, SECTION, 0);
+  memcpy(ref, render(BLOCK), sizeof ref);
+  for (int rise = 0; rise <= 1; rise++) {
+    stop();
+    CHECK(!*parse(rise ? "tempo 240\ntone [D4 -] vol 0 to 100 over 1 at 2.1"
+                       : "tempo 240\ntone [D4 -] vol 100 to 0 over 1"));
+    commit(1, SECTION, rise ? 4 : 0);
+    float *out = render(BLOCK);
+    for (int k = 0; k < 2 * BLOCK; k++) {
+      float factor = fminf(1, (k / 2) / 2000.f);
+      float dry = ref[k] / (1 - fabsf(ref[k]));
+      float sample = out[k] / (1 - fabsf(out[k]));
+      CHECK(fabsf(sample - dry * (rise ? factor : 1 - factor)) < .000001f);
+    }
+    frames(2000);
+    CHECK(state(4) == 1);
+  }
+  stop();
+  CHECK(!*parse("tempo 240\ntone [D4] vol 100 to 0 over 2"));
+  commit(1, SECTION, 1);
+  frames(2001);
+  CHECK(state(4) == 1 && !state(7));
+  stop();
+}
+
 int main(void) {
   CHECK(!*lesson(1, 1, 1));
   CHECK(!lessons(NULL));
@@ -93,6 +175,8 @@ int main(void) {
   CHECK(!*lesson(13, 0, 0));
   CHECK(!setup("bad", 48000) && !setup("", 0));
   CHECK(!setup("x 0 1 1 1 0 0 1 0\nx 0 1 1 1 0 0 1 0", 48000));
+  CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
+  patterns_and_fades();
   CHECK(setup(load("docs/assets/voices.txt"), 48000) == 128);
   song_changes();
   const char *bad[] = {"",

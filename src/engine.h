@@ -19,6 +19,8 @@ typedef struct {
 typedef struct {
   int preset, length, division, gain, chance, start, end, name, close;
   int transpose, at; // at is zero-based in beats, -1 loops.
+  // Linked layers point at the definition for voice and cell edits.
+  int link, fade, target;
   Cell cells[STEPS];
 } Track;
 typedef struct {
@@ -30,6 +32,9 @@ extern Score draft, active;
 extern int total;
 API int setup(const char *text, int hz);
 API const char *parse(const char *source);
+// field(-1, -1, 3) counts definitions, field(-1, i, 3) locates name i.
+// Row keys 11 through 13 are the one-based definition index (0 for a
+// literal), volume ramp duration in beats and destination volume.
 // Cell keys 0 and 1 return source offsets. Keys 2 through 5 return
 // transposed MIDI pitches in written chord order, or -1 for a missing tone.
 API int field(int row, int cell, int key);

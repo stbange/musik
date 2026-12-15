@@ -256,6 +256,15 @@ function read(raw, showPitches = false) {
   if (error) return { error };
   const data = enc.encode(raw);
   const offset = (p) => dec.decode(data.subarray(0, p)).length;
+  const patterns = [];
+  for (let i = 0; i < field(-1, -1, 3); i++) {
+    const start = offset(field(-1, i, 3));
+    const id = raw.slice(start).match(/^\w+/)[0];
+    const line =
+      1 + Math.max(raw.lastIndexOf("\n", start), raw.lastIndexOf("\r", start));
+    const end = start + raw.slice(start).match(/^[^\r\n]*/)[0].length;
+    patterns.push({ start, id, line, end });
+  }
   const rows = [];
   for (let i = 0; i < field(-1, -1, 0); i++) {
     const f = (k) => field(i, -1, k),
@@ -275,8 +284,13 @@ function read(raw, showPitches = false) {
       }
       notes.push(note);
     }
+    const start = at(0);
     rows.push({
-      start: at(0),
+      start,
+      use: start + raw.slice(start).match(/^[ \t]*/)[0].length,
+      pattern: patterns[f(11) - 1],
+      fade: f(12),
+      target: f(13),
       end: at(1),
       name: at(2),
       voice: voices[f(3)],
@@ -289,7 +303,12 @@ function read(raw, showPitches = false) {
       at: f(10),
     });
   }
-  return { rows, tempo: field(-1, 0, 1), pos: offset(field(-1, 0, 2)) };
+  return {
+    rows,
+    patterns,
+    tempo: field(-1, 0, 1),
+    pos: offset(field(-1, 0, 2)),
+  };
 }
 function paint() {
   const dest = $("paint");
@@ -302,41 +321,44 @@ function paint() {
     source.onscroll();
     return;
   }
-  let r = 0;
   const lines = source.value.split("\n");
-  lines.forEach((s, i) => {
-    const parts = s.match(/^(\s*)([a-z0-9_]+)?(.*)$/s);
-    const key = parts[2] || "";
-    append(dest, "span", parts[1]);
-    const color = colors[r % colors.length];
-    const isRow = voices.includes(key);
-    const row = isRow && rows[r];
-    const first = append(dest, "b", key);
-    if (isRow) {
-      first.style.color = color;
-      r++;
-    }
-    const rest = parts[3],
-      pos = rest.search(/(^|\s)#/);
-    const text = pos < 0 ? rest : rest.slice(0, pos);
+  let start = 0;
+  lines.forEach((s) => {
+    const end = start + s.length;
+    const uses = rows.filter((r) => r.name >= start && r.name < end);
+    const ref = rows.find((r) => r.pattern && r.start === start);
+    const row = uses[0] ?? ref;
     if (row) {
-      // Use the parser's UTF-16 offsets so a chord stays a single target.
-      const base = row.name + key.length;
-      let from = 0;
-      for (const note of row.notes) {
-        append(dest, "span", text.slice(from, note.start - base));
-        note.token = append(dest, "span", note.text);
-        note.token.style.color = color;
-        from = note.end - base;
+      const color = colors[rows.indexOf(row) % colors.length];
+      const key = ref ? ref.pattern.id : row.voice;
+      const name = (ref ? ref.use : row.name) - start;
+      append(dest, "span", s.slice(0, name));
+      const first = append(dest, "b", key);
+      first.style.color = color;
+      if (ref) ref.token = first;
+      let pos = name + key.length;
+      if (!ref)
+        row.notes.forEach((n, j) => {
+          append(dest, "span", s.slice(pos, n.start - start));
+          const token = append(dest, "span", n.text);
+          token.style.color = color;
+          uses.forEach((r) => (r.notes[j].token = token));
+          pos = n.end - start;
+        });
+      const tail = s.slice(pos),
+        comment = tail.indexOf("#");
+      if (comment < 0) append(dest, "span", tail);
+      else {
+        append(dest, "span", tail.slice(0, comment));
+        append(dest, "em", tail.slice(comment));
       }
-      append(dest, "span", text.slice(from));
-    } else
-      for (const token of text.split(/(\[|\]|[A-G][#b]?[1-7])/g)) {
-        const n = append(dest, "span", token);
-        if (isRow && /^[A-G]/.test(token)) n.style.color = color;
-      }
-    if (pos >= 0) append(dest, "em", rest.slice(pos));
+    } else {
+      const comment = s.search(/^\s*#|[ \t]#/);
+      append(dest, "span", comment < 0 ? s : s.slice(0, comment));
+      if (comment >= 0) append(dest, "em", s.slice(comment));
+    }
     dest.append("\n");
+    start = end + (score.startsWith("\r\n", end) ? 2 : 1);
   });
   $("numbers").textContent = lines.map((_, i) => i + 1).join("\n");
   source.onscroll();
@@ -422,11 +444,21 @@ function rawIndex(i) {
 }
 function highlight() {
   const at = rawIndex(source.selectionStart);
-  rows.forEach((r) =>
+  const selected = rows.find(
+    (r) =>
+      r.pattern &&
+      ((at >= r.use && at < r.use + r.pattern.id.length) ||
+        (at >= r.pattern.line && at <= r.pattern.end)),
+  )?.pattern;
+  for (const r of rows) {
+    r.block.classList.toggle(
+      "linkedFocus",
+      !!selected && r.pattern === selected,
+    );
     r.notes.forEach((n) =>
       n.el.classList.toggle("focus", at >= n.start && at < n.end),
-    ),
-  );
+    );
+  }
 }
 source.onclick = source.onkeyup = highlight;
 $("tempo").onchange = () => {
@@ -448,7 +480,7 @@ function move(i, j) {
   dialog.close();
   const moved = rows[j];
   source.setSelectionRange(
-    score.slice(0, moved.name).replace(/\r\n?/g, "\n").length,
+    score.slice(0, moved.use).replace(/\r\n?/g, "\n").length,
     score.slice(0, moved.end).replace(/\r\n?/g, "\n").length,
   );
   grid.querySelectorAll(".name")[j].focus();
@@ -471,7 +503,7 @@ function modifiers(values, original, raw = "") {
   let end = 0;
   const code = raw.split("#", 1)[0];
   for (const m of code.matchAll(
-    /([ \t]*)(step 1\/|vol |chance |transpose |at )([ \t]*[+-]?[ \t]*\d+(?:\.[ \t]*\d+)?)/g,
+    /([ \t]*)(step 1\/|vol |chance |transpose |at )([ \t]*[+-]?[ \t]*\d+(?:\.[ \t]*\d+)?(?:[ \t]*to [ \t]*\d+[ \t]*over [ \t]*\d+)?)/g,
   )) {
     parts.set(m[2], m);
     end = m.index + m[0].length;
@@ -485,23 +517,160 @@ function modifiers(values, original, raw = "") {
     ["at", "at ", -1],
   ]) {
     const old = parts.get(prefix);
-    if (old && values[key] === original?.[key]) result += old[0];
-    else if (values[key] !== base)
+    const volume = key === "volume";
+    const same =
+      values[key] === original?.[key] &&
+      (!volume ||
+        (values.fade === original.fade && values.target === original.target));
+    if (same) result += old?.[0] ?? "";
+    else if (
+      values[key] !== base ||
+      (volume && values.fade) ||
+      (original?.pattern && key !== "at")
+    ) {
       result +=
         (old?.[1] ?? " ") +
         prefix +
         (key === "at" ? barBeat(values.at) : values[key]);
+      if (volume && values.fade)
+        result += " to " + values.target + " over " + values.fade;
+    }
   }
   return result + raw.slice(end);
 }
+function linkedRows(pattern) {
+  return rows.filter((r) => r.pattern === pattern);
+}
+function sharedNote(parent, r) {
+  if (!r.pattern) return;
+  const uses = linkedRows(r.pattern).length;
+  append(
+    parent,
+    "p",
+    r.pattern.id +
+      " · " +
+      (uses === 1
+        ? "One use."
+        : "Notes and voice change together on all " +
+          uses +
+          " layers. Use Make unique to edit just one."),
+    "linkNote",
+  );
+}
+// Reuse, rename or copy in a single undo step. Validate the preview before
+// touching the draft, including the byte limit after expanding a definition.
+function namePattern(row, rename) {
+  const pattern = rename ?? row.pattern;
+  modal(rename ? "Rename pattern" : pattern ? "Make unique" : "Name pattern");
+  const label = append(body, "label", "Pattern name", "patternName");
+  const input = append(label, "input", "");
+  input.maxLength = 32;
+  input.autocapitalize = "off";
+  input.spellcheck = false;
+  const base = (pattern?.id ?? row.voice).slice(0, 29);
+  let name = base,
+    n = 2;
+  while (current.patterns.some((p) => p.id === name)) name = base + "_" + n++;
+  input.value = rename ? pattern.id : name;
+  append(
+    body,
+    "p",
+    rename
+      ? "Rename the definition and all its uses in this score."
+      : pattern
+        ? "Copy the definition for just this layer. Other uses stay linked."
+        : "Share this voice and its notes. Timing, volume and pitch settings stay on the layer.",
+  );
+  const preview = append(body, "pre", "", "patternPreview");
+  const warning = append(body, "p", "", "bad");
+  let next;
+  const saveName = button(
+    body,
+    rename ? "Rename all" : pattern ? "Create copy" : "Create pattern",
+    () => {
+      edit(next);
+      dialog.close();
+    },
+  );
+  input.oninput = () => {
+    const id = input.value;
+    warning.textContent =
+      !/^[a-z][a-z0-9_]{0,31}$/.test(id) || ["pattern", "tempo"].includes(id)
+        ? "Start with a lowercase letter. Use letters, digits and underscores, up to 32 characters."
+        : current.patterns.some((p) => p.id === id && p !== rename)
+          ? "Name already in use."
+          : "";
+    if (rename) {
+      next = score;
+      for (const pos of [
+        pattern.start,
+        ...linkedRows(pattern).map((r) => r.use),
+      ].reverse())
+        next = next.slice(0, pos) + id + next.slice(pos + pattern.id.length);
+    } else {
+      const replacementEnd = pattern
+        ? row.use + pattern.id.length
+        : row.close + 1;
+      const bodyText = pattern
+        ? score.slice(pattern.start + pattern.id.length, pattern.end)
+        : " = " + score.slice(row.name, row.close + 1);
+      const insert = rows[0].start;
+      next =
+        score.slice(0, insert) +
+        "pattern " +
+        id +
+        bodyText +
+        newline() +
+        score.slice(insert, row.use) +
+        id +
+        (/^[a-z]/.test(score.slice(replacementEnd)) ? " " : "") +
+        score.slice(replacementEnd);
+    }
+    if (!warning.textContent) warning.textContent = read(next).error || "";
+    saveName.disabled = !!warning.textContent || next === score;
+    preview.textContent = next;
+  };
+  input.oninput();
+  input.select();
+}
+$("links").onclick = () => {
+  modal("Named patterns");
+  append(
+    body,
+    "p",
+    "Add a linked layer, then change its speed, pitch or start beat. Edit a note to change every linked layer.",
+  );
+  for (const p of current.patterns) {
+    const uses = linkedRows(p).length;
+    const box = append(body, "div", "", "patternEntry");
+    append(box, "pre", score.slice(p.start, p.end));
+    button(box, "+ Link " + p.id, () =>
+      patch(
+        score.length,
+        score.length,
+        (/[\r\n]$/.test(score) ? "" : newline()) + p.id,
+      ),
+    ).disabled =
+      rows.length >= 12 || bytes(score + newline() + p.id).length > 16385;
+    button(box, "Rename", () => namePattern(null, p));
+    if (!uses) button(box, "Remove unused", () => patch(p.line, p.end, ""));
+    else append(box, "small", uses + " linked");
+  }
+};
+
 function controls(i) {
   const r = rows[i];
   modal("Layer · " + r.voice);
+  sharedNote(body, r);
   button(body, "Change voice", () => catalogue(i));
+  if (!r.pattern || linkedRows(r.pattern).length > 1)
+    button(body, r.pattern ? "Make unique" : "Name pattern", () =>
+      namePattern(r),
+    ).disabled = current.patterns.length >= 32;
   if (i) button(body, "↑ Move up", () => move(i, i - 1));
   if (i < rows.length - 1) button(body, "↓ Move down", () => move(i, i + 1));
   if (rows.length < 12)
-    button(body, "Duplicate", () =>
+    button(body, r.pattern ? "Add linked layer" : "Duplicate", () =>
       patch(r.end, r.end, newline() + score.slice(r.start, r.end)),
     );
   if (rows.length > 1) button(body, "Remove", () => patch(r.start, r.end, ""));
@@ -516,7 +685,7 @@ function controls(i) {
     sel.value = value;
     return sel;
   }
-  const percentages = [100, 80, 65, 50, 25, 0];
+  const percentages = Array.from({ length: 101 }, (_, i) => 100 - i);
   const speed = choice(fields, "Speed", [1, 2, 3, 4], r.division, "×");
   const volume = choice(fields, "Volume", percentages, r.volume, "%");
   const chance = choice(fields, "Chance", percentages, r.chance, "%");
@@ -548,6 +717,69 @@ function controls(i) {
     [1, 2, 3, 4],
     1 + (Math.max(0, r.at) % 4),
   );
+  const fadeBox = append(body, "div", "", "settings placement");
+  const mode = choice(
+    fadeBox,
+    "Volume shape",
+    ["Steady", "Fade"],
+    r.fade ? "Fade" : "Steady",
+  );
+  const target = choice(
+    fadeBox,
+    "End volume",
+    percentages,
+    r.fade ? r.target : 0,
+    "%",
+  );
+  const duration = append(append(fadeBox, "label", "Fade beats"), "input", "");
+  duration.className = "fadeBeats";
+  duration.type = "number";
+  duration.required = true;
+  duration.min = 1;
+  duration.max = 4096;
+  duration.value = r.fade || 8;
+  mode.onchange = () => {
+    target.disabled = duration.disabled = mode.value === "Steady";
+  };
+  mode.onchange();
+  const transformBox = append(body, "div", "", "settings transformBox");
+  const order = choice(
+    transformBox,
+    "Note order",
+    ["Keep", "Reverse", "Rotate left", "Rotate right"],
+    "Keep",
+  );
+  const seedLabel = append(transformBox, "label", "Seed · whole score");
+  const seed = append(seedLabel, "input", "");
+  seed.type = "number";
+  seed.min = 1;
+  seed.max = 999999;
+  seed.required = true;
+  const header = score
+    .slice(current.pos)
+    .match(/^(\d+)(?:[ \t]*seed [ \t]*(\d+))?/);
+  const oldSeed = Number(header[2] || 1);
+  seed.value = oldSeed;
+  const preview = append(body, "pre", "", "patternPreview");
+  let notes;
+  order.onchange = () => {
+    // Move whole attacks (including all their holds). Keep the original
+    // whitespace in each slot even when the new note has a different width.
+    const groups = [];
+    for (const n of r.notes) {
+      if (n.text === "-") groups.at(-1).push(n.text);
+      else groups.push([n.text]);
+    }
+    if (order.value === "Reverse") groups.reverse();
+    if (order.value === "Rotate left") groups.push(groups.shift());
+    if (order.value === "Rotate right") groups.unshift(groups.pop());
+    notes = groups.flat();
+    preview.hidden = order.value === "Keep";
+    preview.textContent =
+      (r.pattern?.id ?? r.voice) + " [" + notes.join(" ") + "]";
+  };
+  order.onchange();
+
   const info = append(body, "p", "", "timing");
   function describe() {
     const loop = once.value === "Loop";
@@ -563,18 +795,41 @@ function controls(i) {
   describe();
   button(body, "Apply", () => {
     if (!bar.disabled && !bar.reportValidity()) return;
+    if (!duration.disabled && !duration.reportValidity()) return;
+    if (!seed.reportValidity()) return;
     const next = {
+      fade: duration.disabled ? 0 : +duration.value,
+      target: target.disabled ? 0 : +target.value,
       division: +speed.value,
       volume: +volume.value,
       chance: +chance.value,
       transpose: +transpose.value,
       at: once.value === "Loop" ? -1 : 4 * (+bar.value - 1) + (+beat.value - 1),
     };
-    patch(
-      r.close + 1,
-      r.end,
-      modifiers(next, r, score.slice(r.close + 1, r.end)),
-    );
+    const from = r.pattern ? r.use + r.pattern.id.length : r.close + 1;
+    const tail = modifiers(next, r, score.slice(from, r.end));
+    let text = score.slice(0, from) + tail + score.slice(r.end);
+    if (order.value !== "Keep") {
+      for (let j = notes.length - 1; j >= 0; j--) {
+        const n = r.notes[j];
+        text = text.slice(0, n.start) + notes[j] + text.slice(n.end);
+      }
+    }
+    if (+seed.value !== oldSeed) {
+      const end = current.pos + header[0].length;
+      text =
+        text.slice(0, end - (header[2]?.length || 0)) +
+        (header[2] ? "" : " seed ") +
+        Number(seed.value) +
+        text.slice(end);
+    }
+    if (bytes(text).length > 16385) {
+      info.textContent =
+        "The score would exceed 16 KiB. Shorten it before applying.";
+      return;
+    }
+    edit(text);
+    dialog.close();
   });
 }
 function choose(r, j) {
@@ -592,6 +847,7 @@ function choose(r, j) {
   source.setSelectionRange(normal, normal + e - s);
   highlight();
   modal(r.voice + " · Cell " + (j + 1));
+  sharedNote(body, r);
   let octave = +(n?.text.match(/\d/)?.[0] || 4);
   const select = append(body, "select", "");
   select.setAttribute("aria-label", "Octave");
@@ -678,6 +934,7 @@ function choose(r, j) {
     button(body, "Insert rest after", () => patch(end, end, " ."));
 }
 function build() {
+  $("links").hidden = !!error || !current.patterns.length;
   if (!error) grid.replaceChildren();
   if (error) {
     grid.querySelector("p")?.remove();
@@ -699,6 +956,7 @@ function build() {
   }
   rows.forEach((r, i) => {
     const row = append(grid, "div", "", "row");
+    r.block = row;
     row.style.setProperty("--c", colors[i % colors.length]);
     const handle = button(row, "⠿", () => controls(i), "handle");
     handle.setAttribute("aria-label", "Move " + r.voice);
@@ -714,6 +972,22 @@ function build() {
       if (drag != null) move(drag, i);
     };
     const name = button(row, r.voice, () => controls(i), "name");
+    if (r.pattern) {
+      const count = linkedRows(r.pattern).length;
+      append(
+        name,
+        "small",
+        r.pattern.id + " · " + count + (count === 1 ? " use" : " uses"),
+        "patternTag",
+      );
+    }
+    if (r.fade)
+      append(
+        name,
+        "small",
+        r.volume + "→" + r.target + "% · " + r.fade + " beats",
+        "patternTag",
+      );
     append(name, "small", r.notes.length + " cells · " + r.division + "×");
     if (r.at >= 0 || r.transpose)
       append(
@@ -1511,8 +1785,65 @@ function timeline() {
           ...take.slice(i + 1),
         ]);
       }).title = "Move earlier";
+    const links = append(box, "details", "", "sectionLinks");
+    append(
+      links,
+      "summary",
+      "Section · " + name + (uses > 1 || count > 1 ? " · linked" : ""),
+    );
+    const group = append(links, "div", "", "trim");
+    const id = append(append(group, "label", "Section name"), "input", "");
+    id.type = "text";
+    id.value = name;
+    id.maxLength = 32;
+    id.autocapitalize = "off";
+    const rename = button(group, "Rename section", () => {
+      orderEdit(
+        take.map((c) =>
+          Order.term(c.part).name === name
+            ? Order.detach(c, id.value, c.text)
+            : c,
+        ),
+      );
+    });
+    const issue = append(links, "span", "", "bad");
+    id.oninput = () => {
+      issue.textContent = !/^[a-z][a-z0-9_]{0,31}$/.test(id.value)
+        ? "Use a lowercase name, e.g. dusk."
+        : names.has(id.value) && id.value !== name
+          ? "Section name already in use."
+          : "";
+      rename.disabled = !!issue.textContent || id.value === name;
+    };
+    id.oninput();
+    if (count > 1 || uses > 1) {
+      const unique = append(links, "div", "", "trim");
+      const pass = append(
+        append(unique, "label", "Pass to detach"),
+        "input",
+        "",
+      );
+      pass.type = "number";
+      pass.min = 1;
+      pass.max = count;
+      pass.required = true;
+      pass.value = count;
+      button(unique, "Make unique", () => {
+        if (!pass.reportValidity()) return;
+        replace(...Order.unique(t, +pass.value, Order.fresh(take)));
+      });
+      append(
+        links,
+        "p",
+        "Make one pass independent, keeping its timing and sound. Open its phrase to edit, then choose Use draft on the new clip.",
+      );
+    }
     button(editRow, "Use draft", () =>
-      replace(Order.detach(t, Order.fresh(take), score)),
+      replace(
+        uses > 1
+          ? Order.detach(t, Order.fresh(take), score)
+          : { ...t, text: score },
+      ),
     ).disabled = !!error;
     if (uses > 1) {
       button(editRow, "Update all " + name, () =>
@@ -1531,7 +1862,7 @@ function timeline() {
   append(
     controls,
     "p",
-    "Repeat links another pass. Split separates the last pass or cuts a single clip in half. Use draft makes that block independent. A start of 1 is the first beat of the phrase. Song start (!) fades the previous song and seeks to the chosen start.",
+    "Repeat links another pass. Open Section to rename it or make one pass unique. Split separates the last pass or cuts a single clip in half. Use draft changes every pass of this block. A start of 1 is the first beat of the phrase. Song start (!) fades the previous song and seeks to the chosen start.",
   );
 }
 
@@ -1553,7 +1884,10 @@ async function catalogue(target) {
       ? header +
         "\n" +
         entry.name +
-        score.slice(row.name + row.voice.length, row.end)
+        (row.pattern
+          ? score.slice(row.name + row.voice.length, row.close + 1) +
+            modifiers(row)
+          : score.slice(row.name + row.voice.length, row.end))
       : entry.type === "Scene"
         ? entry.text
         : header + "\n" + entry.text;
@@ -2057,6 +2391,25 @@ $("files").onclick = () => {
       append(body, "p", "Could not load the demo. Try reloading the studio.");
     }
   }).disabled = recording || !!recovered;
+  button(body, "Try Afterglow · linked patterns", async (event) => {
+    const button = event.currentTarget;
+    const before = score;
+    try {
+      const example = await asset("assets/drift.musik");
+      if (!button.isConnected || !dialog.open || before !== score) return;
+      if (read(example).error) throw Error();
+      edit(example);
+      dialog.close();
+    } catch {
+      if (button.isConnected)
+        append(
+          body,
+          "p",
+          "Could not load Afterglow. Your draft is unchanged.",
+          "bad",
+        );
+    }
+  });
   button(body, "Restore first loop", () => {
     edit(starter);
     dialog.close();
@@ -2067,7 +2420,7 @@ $("help").onclick = () => {
   append(
     body,
     "pre",
-    "tempo 80 seed 12\nhaze [D3+A3 - - -] vol 65\nglass [A4 . E5] step 1/2 chance 85\n\nRows loop independently unless placed once.\n.  rest    -  hold    x  trigger\nUse C1 to B7, sharps or flats.\nOrder: step 1/2, 1/3 or 1/4, vol 0–100, chance 0–100, transpose -12 to +12 semitones, at bar.beat.\n\nbell [A4] transpose 12 at 6.1\nSounds A5 once on bar 6, beat 1 of the section. A section cue restarts the count. Launching a revision keeps it.\nUp to 12 layers, 64 cells each.\n\nPlay starts the draft. Ctrl/⌘ + Enter launches on the next beat. Edits stay private until then. Open Timeline to record your changes.",
+    "tempo 80 seed 12\nhaze [D3+A3 - - -] vol 65\nglass [A4 . E5] step 1/2 chance 85\n\nRows loop independently unless placed once.\n.  rest    -  hold    x  trigger\nUse C1 to B7, sharps or flats.\nOrder: step 1/2, 1/3 or 1/4, vol 0–100, chance 0–100, transpose -12 to +12 semitones, at bar.beat.\n\nbell [A4] transpose 12 at 6.1\nSounds A5 once on bar 6, beat 1 of the section. A section cue restarts the count. Launching a revision keeps it.\nUp to 12 layers, 64 cells each.\n\npattern drift = glass [A4 . E5]\ndrift\ndrift vol 20 to 80 over 8 transpose 7 at 3.1\n\nDefine patterns below tempo and before layers. Use a name to play it. Linked notes change together. Layers can override the speed, volume, chance or transpose. A volume fade runs once over 1–4096 beats.\n\nPlay starts the draft. Ctrl/⌘ + Enter launches on the next beat. Edits stay private until then. Open Timeline to record your changes.",
   );
 };
 $("about").onclick = () => {
@@ -2398,6 +2751,10 @@ function frame(now) {
   Array.from($("lights").children).forEach((el, i) =>
     el.classList.toggle("on", i === (meter?.beat || 0) % 4),
   );
+  // A shared note stays lit while any of its uses sounds.
+  for (const r of rows)
+    if (r.pattern)
+      for (const v of r.notes) v.token?.classList.remove("sounding");
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     const n = live?.rows[i];
@@ -2410,7 +2767,10 @@ function frame(now) {
       const triggered = active && !!(meter.triggers & (1 << i));
       v.el.classList.toggle("on", active);
       v.el.classList.toggle("sounding", triggered);
-      v.token?.classList.toggle("sounding", triggered);
+      if (!r.pattern || triggered)
+        v.token?.classList.toggle("sounding", triggered);
+      if (r.token && (slot === j || (slot < 0 && j === 0)))
+        r.token.classList.toggle("sounding", triggered);
     });
   }
   if (sky && !document.body.classList.contains("dark")) {

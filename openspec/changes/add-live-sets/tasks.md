@@ -17,10 +17,12 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 
 ## 2. C · Evolving ambient material
 
-- [ ] 2.1 Extend the grammar and movable grids with named patterns, subdivisions, rests, holds, chords and transposition. Compare bytes, controls and event lists for 10,000 seeded round trips and the full score corpus.
+- [x] 2.1 Extend the grammar and movable grids with named patterns, subdivisions, rests, holds, chords and transposition. Compare bytes, controls and event lists for 10,000 seeded round trips and the full score corpus.
+  - `tests/editor.cjs` compares controls, source bytes and ordered score events across 10,000 generated linked cases and 1,001 shipped scores. The separate Afterglow exercise checks capture and rendered playback.
 - [ ] 2.2 Implement rational steps and bounded reference expansion. Verify triplets at 137 BPM, rejected recursion, oversized repeats, cropped endings and exact phase after a new length is launched.
 - [ ] 2.3 Add polyphonic preset voices, envelope controls, gain, mute, solo, filtering, delay and reverb. Render impulse and sustained-note fixtures, checking tails, peak bounds and real-time cost.
 - [ ] 2.4 Add slow parameter ramps and reproducible seeded changes in both editors. Verify ramp endpoints and equal event lists across save, load and replay.
+  - Volume fades and the score seed have source and browser controls. The native host shares the parser and renderer. Frame tests cover held notes and seeks. Further automation targets and native graphical controls remain open.
 - [ ] 2.5 Author missions 2–7 in Lua. Run each with two solutions, a missed cue, retry and an exit to free play. Verify [performance training](specs/performance-training/spec.md) and document the controls.
   - The preview covers these cases for its current missions in `tests/editor.cjs`. See [Practice a live change](../../../README.md#practice-a-live-change). The full curriculum still needs target playback, a parameter glide and a seed replay comparison.
 - [ ] 2.6 Complete the ambient pack and measure production effort. Validate the first 16 instruments, 64 rhythms, 32 melodies, eight chord sequences and three songs with automated renders, listening review and credits.
@@ -28,7 +30,8 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 ## 3. D · Song structure and recording
 
 - [x] 3.1 Implement section durations, simultaneous layers, single placements and repeat handles. Confirm 18 bars at 80 BPM last 54 seconds and the flares start at bars 9 and 15.
-- [ ] 3.2 Implement linked editing, Make unique and structural undo. Verify the untouched bloom stays identical and undo restores all bytes including comments.
+- [x] 3.2 Implement linked editing, Make unique and structural undo. Verify the untouched bloom stays identical and undo restores all bytes including comments.
+  - The browser checks detach pass two of Bloom. The editor tests change one pitch, compare the other pass and undo the replacement and split. Pattern controls support the same operation on a single layer.
 - [x] 3.3 Add section cues and phase-aware revision launches. Compare the next-beat activation of a new section with the uninterrupted local phase of an edit.
 - [ ] 3.4 Journal acknowledged starts, revisions, seed state, tempo, offsets and end positions. Replay the [20-beat take](specs/arrangement-capture/spec.md) and compare event positions, pitches and parameters.
 - [ ] 3.5 Add timeline move, trim, repeat and split gestures plus keyboard and touch equivalents. Compare resulting source, timeline and replay after reopening on another target.

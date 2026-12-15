@@ -13,7 +13,9 @@ int main(void) {
   if (setup(bankdata, 48000) != 128)
     return 2;
   const char *score =
-      "tempo 137 seed 71\r\nhaze [D3+F#3 - - -] vol 99 \t # "
+      "tempo 137 seed 71\r\npattern drift = glass [A4 . E5] step 1/3 vol 0 to "
+      "80 over 4\r\ndrift\r\ndrift transpose 7\r\nhaze [D3+F#3 - - -] vol 99 "
+      "\t # "
       "tail\r\nglass [A4 . E5] step 1/3 chance 75 transpose -7 at 6.1\r\n";
   const int len = strlen(score);
   unsigned seed = 1223, accepted = 0;
@@ -31,7 +33,7 @@ int main(void) {
         if (t->length > STEPS || t->start < 0 || t->end > (int)strlen(s))
           return 3;
         for (int j = 0; j < t->length; j++)
-          if (t->cells[j].from < t->start || t->cells[j].to > t->end)
+          if (t->cells[j].from < t->name || t->cells[j].to > t->end)
             return 4;
       }
       accepted++;

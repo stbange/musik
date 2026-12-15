@@ -1,0 +1,7 @@
+# Afterglow · try changing E5 in either linked row.
+tempo 80 seed 19
+pattern drift = glass [A4 . E5 . D5 .]
+haze [D3+A3 - - - F3+C4 - - -] vol 55
+drift vol 60
+drift step 1/2 vol 0 to 40 over 16 chance 65 transpose 7
+bell [D6 -] vol 30 at 5.1

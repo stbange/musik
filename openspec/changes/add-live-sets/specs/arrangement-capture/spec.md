@@ -40,6 +40,25 @@ A section SHALL declare its duration in bars or beats. Concurrent patterns SHALL
 ### Requirement: Edit a repeat intentionally
 Every musical construct SHALL be editable as text and blocks without losing untouched source, timing, repeats or references. The performer SHALL be able to edit all linked uses or detach just one in one undoable operation. Reversible editing SHALL preserve invalid drafts.
 
+#### Scenario: Share a melody at different speeds
+- **GIVEN** `pattern drift = glass [A4 . E5]` followed by `drift` and `drift step 1/2 transpose 7`
+- **WHEN** the player edits E5 to F5 in the second grid
+- **THEN** both grids display F5, the source changes in one cell and each use retains its own speed and pitch shift
+- **AND** the audience hears the previous notes until a launch reaches the beat
+- **AND** an undefined name, duplicate declaration or recursive reference prevents Launch and preserves the draft
+
+#### Scenario: Reverse the response independently
+- **GIVEN** two uses of a pattern containing `[A4+C5 - . D5]`
+- **WHEN** the player makes the second use unique and reverses its notes
+- **THEN** the second definition contains `[D5 . A4+C5 -]` and the first is unchanged
+- **AND** undoing both edits restores all original bytes including comments and line endings
+
+#### Scenario: Reopen a take with a volume fade
+- **GIVEN** a named layer with `vol 0 to 40 over 16 chance 65` and an explicit seed
+- **WHEN** a private revision changes the fade duration to eight beats and is launched on the third beat
+- **THEN** new attacks join the revised fade two beats into its duration and held notes retain the trajectory they started with
+- **AND** reopening and replaying the continuous take preserves the attack sequence and stereo samples with the same bank and sample rate
+
 #### Scenario: Vary the second chorus
 - **WHEN** the performer detaches the second bloom from a repeated pair and changes one pitch
 - **THEN** the first bloom is unchanged, the source contains an explicit second definition and the timeline reflects the new reference

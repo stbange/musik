@@ -91,8 +91,11 @@ static void prepare_display(Display *d) {
     if (r->division != 1)
       n += SDL_snprintf(c->line + n, sizeof c->line - n, " step 1/%d",
                         r->division);
-    if (r->gain != 100)
+    if (r->gain != 100 || r->fade)
       n += SDL_snprintf(c->line + n, sizeof c->line - n, " vol %d", r->gain);
+    if (r->fade)
+      n += SDL_snprintf(c->line + n, sizeof c->line - n, " to %d over %d",
+                        r->target, r->fade);
     if (r->chance != 100)
       n += SDL_snprintf(c->line + n, sizeof c->line - n, " chance %d",
                         r->chance);
@@ -433,7 +436,11 @@ static void drawdesk(int beat, double local, int id, int queued) {
     for (int i = 0; i < draft.count && i < 6; i++) {
       Track *t = &draft.rows[i];
       y = 236 + 22 * i;
-      if (t->at >= 0)
+      if (t->link) {
+        int pos = field(-1, t->link - 1, 3);
+        int width = (int)strcspn(text + pos, " \t=");
+        SDL_snprintf(buf, sizeof buf, "@%.*s", SDL_min(13, width), text + pos);
+      } else if (t->at >= 0)
         SDL_snprintf(buf, sizeof buf, "%.6s @%d.%d", bank[t->preset].name,
                      1 + t->at / 4, 1 + t->at % 4);
       else if (t->transpose)

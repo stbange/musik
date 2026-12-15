@@ -20,6 +20,32 @@ glass  [A4 . D5]
 
 Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library selections open a preview. Choose **Layer** to add a phrase or **Keep as draft** to replace the current score.
 
+## Play two versions of one melody
+
+Open **Project → Try Afterglow · linked patterns**. This changes only the draft. Press **Play** from stopped to hear the full fade. A faster layer rises over 16 beats, and the bell lands at bar five. If you're already playing, **Launch** keeps the current beat, so the fade may already be over. Undo restores the previous draft.
+
+```text
+tempo 80 seed 19
+pattern drift = glass [A4 . E5 . D5 .]
+haze [D3+A3 - - - F3+C4 - - -] vol 55
+drift vol 60
+drift step 1/2 vol 0 to 40 over 16 chance 65 transpose 7
+bell [D6 -] vol 30 at 5.1
+```
+
+1. Click **E5** in either Glass row and choose **F5**. Both grids change and the source changes in one place. Listen before pressing **Launch**.
+2. Click the second **Glass** label, choose **Make unique**, check the proposed name and choose **Create copy**. Edit a note in the new row. The original melody stays intact.
+3. In the new row's controls, change **Note order** to **Reverse** or **Rotate left**. Review the notes and choose **Apply**. A chord travels with its holds. **Seed** affects chance decisions across this whole score. Launch when ready.
+
+To build your own, click a layer name and choose **Name pattern**. **Add linked layer** copies the current layer settings. **Links** adds another use with the definition's defaults, renames all references or removes unused definitions. Voice and note edits affect every use in this score. Per-layer settings override the definition.
+
+Put up to 32 definitions after the tempo and before the playing layers. Names begin with a lowercase letter, use lowercase letters, digits and underscores, and have a 32-character limit. Reserve `tempo` and `pattern`. A definition contains one instrument and a literal grid. Only its uses sound, and only the uses accept `at`. The usual 12-layer and 16 KiB limits apply. Definitions are local to a score. Saving a section captures its own copy.
+
+### Vary a single pass in Timeline
+
+Open **Project → Open Dusk & Bloom** after exporting any work you want to keep. In **Timeline**, expand **Section · bloom**, choose pass 2 and press **Make unique**. The second pass gets a fresh name and keeps its six bars. Click that clip's instrument list to open the phrase, edit a note and choose **Use draft** on the new clip. **Undo order** twice reverses the replacement and the split. To give a section a memorable name, use **Rename section**. It updates every matching reference in the song order.
+
+
 ## Perform a set in the browser
 
 1. Choose **Set list → Add night set**. Wait for **Audio loaded** and check that all three songs are playable. No music starts during this check.
@@ -96,6 +122,7 @@ Write optional modifiers in this order after the closing bracket.
 | --- | --- |
 | `step 1/3` | Three cells per beat. Divisors 1 through 4 are supported. |
 | `vol 55` | Layer volume from 0 to 100. |
+| `vol 10 to 80 over 8` | Fade linearly over 1–4096 beats, starting at section beat one or the layer's placement. The final level holds across loops. New attacks after a launch use the current fade position. Already sounding notes continue their original fade. |
 | `chance 80` | Chance of playing a cell, in percent. Set a repeatable seed after the tempo. |
 | `transpose -5` | Shift every pitch in the layer by up to 12 semitones either way. Written notes stay intact. |
 | `at 6.1` | Play a single pass from the specified position. Bars run from 1 to 25,000 and beats from 1 to 4. |
@@ -197,7 +224,7 @@ API version 1 passes a mission number from 1 to 12, an event and a bit mask of a
 
 ## Scope
 
-This is a performance preview. The editor supports looping rows. Section sequencing and take editing live in Timeline and project JSON. Musical sources and the order line use separate editors. The planned combined language for pattern and section definitions, sub-beat placement starts, verified cue monitoring, calibrated display sync, device recovery and full-set endurance testing remain open. Local storage can be cleared or unavailable. Export important work. Test with your intended hardware before performing.
+This is a performance preview. The editor supports looping rows and named patterns within a score. Section sequencing and take editing live in Timeline and project JSON. Musical sources and the order line use separate editors. The planned combined language for pattern and section definitions, sub-beat placement starts, verified cue monitoring, calibrated display sync, device recovery and full-set endurance testing remain open. Local storage can be cleared or unavailable. Export important work. Test with your intended hardware before performing.
 
 - [Implementation plan](docs/implementation-plan.md)
 - [First playable loop](openspec/changes/add-first-live-loop/proposal.md) · [Design](openspec/changes/add-first-live-loop/design.md) · [Tasks](openspec/changes/add-first-live-loop/tasks.md)
@@ -211,7 +238,7 @@ The native build currently supports editing plain loop scores, playback, keyboar
 
 On an extended desktop, press **F2** to show or hide the OpenGL audience window. Use **F6** for blackout and restore, **F7** for reduced motion and **F8** to hide or show live code. The stage window accepts only those four keys.
 
-Click notes to cycle pitches or right-click for a rest. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, set list, persistent progress and missions 10–12 are available in the browser.
+Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions and fades in Source on desktop. The graphical naming, transformation and fade controls are available in the browser. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, set list, persistent progress and missions 10–12 are available in the browser.
 
 Download a platform artifact from [Verify Musik](https://github.com/stbange/musik/actions/workflows/verify.yml) when available. Extract the entire folder and run `musik` or `musik.exe`. On Linux and macOS use `chmod +x musik` if extraction lost the executable permission. Desktop builds are unsigned.
 
