@@ -40,6 +40,7 @@
           <i></i><span id="night">01 &nbsp; / &nbsp; Dawn Observatory</span>
         </div>
         <div id="skytext"></div>
+        <div id="stars" aria-hidden="true"></div>
         <button
           id="motion"
           title="Toggle reduced motion"
@@ -68,6 +69,12 @@
         <button id="cancel" hidden>Cancel</button
         ><button id="launch" disabled>Launch <kbd>Ctrl ↵</kbd></button>
       </div>
+      <div
+        class="deck"
+        id="deck"
+        hidden
+        aria-label="Launch saved sections"
+      ></div>
       <section class="lesson">
         <div class="medal">✦</div>
         <div>

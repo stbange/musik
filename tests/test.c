@@ -47,6 +47,8 @@ int main(void) {
   const char *bad[] = {"",
                        "tempo 2",
                        "tempo 99 seed -",
+                       "tempo 99 seed 0",
+                       "tempo 99 seed 1000000",
                        "tempo 55 seed 999999999",
                        "tempo 80\nhaze []",
                        "tempo 77\nbad [D4]",
@@ -80,7 +82,12 @@ int main(void) {
   CHECK(!phase());
   CHECK(!frames_left());
   frames(30);
-  char *s = load("docs/assets/start.musik");
+  char before[MAX_TEXT + 1];
+  strcpy(
+      before,
+      load("openspec/changes/add-first-live-loop/examples/first-loop.musik"));
+  CHECK(!strcmp(before, load("docs/assets/start.musik")));
+  char *s = before;
   CHECK(!*parse(s));
   CHECK(field(-1, 0, 0) == 2 && field(-1, 0, 1) == 80 && field(-1, 0, 2) > 0);
   CHECK(field(0, -1, 4) == 4 && field(2, 0, 0) < 0 && field(0, 4, 0) < 0);
@@ -92,6 +99,9 @@ int main(void) {
   CHECK(state(4) == 2 && state(2) == 1 && state(3) == 1 &&
         fabs(phase() - 1. / 3) < 1e-6);
   CHECK(!*parse("# Łódź\r\ntempo 80\r\nhaze [D3 - - -]\nglass [A4 . E5]"));
+  CHECK(!*parse(load(
+      "openspec/changes/add-first-live-loop/examples/after-launch.musik")));
+  CHECK(draft.rows[1].cells[2].note[0] == 76);
   commit(2, 0, 0);
   commit(3, 0, 0);
   cancel();
@@ -103,6 +113,7 @@ int main(void) {
   CHECK(state(0) == 1 && state(1) == 4);
   frames(1);
   CHECK(state(0) == 4 && state(4) == 3 && state(3) == 2);
+  CHECK(active.rows[1].cells[2].note[0] == 76);
   frames(432000 - 72001);
   CHECK(state(4) == 11);
   frames(1);

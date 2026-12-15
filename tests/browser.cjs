@@ -4,7 +4,7 @@ const url = process.env.MUSIK_URL || "http://localhost:3000/";
 async function test(browser, mobile) {
   const page = await browser.newPage({
     viewport: mobile
-      ? { width: 360, height: 720 }
+      ? { width: 360, height: 640 }
       : { width: 1400, height: 940 },
     isMobile: mobile,
     hasTouch: mobile,
@@ -60,17 +60,26 @@ async function test(browser, mobile) {
   await page.getByText("▶ Replay").click();
   await page.waitForSelector('#status:text("Stopped")');
   await click("#play");
+  await click("#takes");
+  await page.getByText("＋ Save section", { exact: true }).click();
+  await click("#dismiss");
+  await code.fill(initial.replace("D5", "G5"));
+  if (mobile) await click("#deck .cue");
+  else await page.keyboard.press("Alt+1");
+  assert.equal(await code.inputValue(), initial);
+  await page.waitForSelector('#status:text("Playing")');
   const [stage] = await Promise.all([
     page.waitForEvent("popup"),
     click("#stage"),
   ]);
-  await stage.waitForSelector('#skytext:text("glass")');
+  await stage.waitForSelector('#skytext:has-text("glass")');
+  await stage.waitForSelector("#skytext mark");
   assert(!(await stage.locator("#skytext").innerText()).includes("#"));
   await code.fill(initial.replace("D5", "F5"));
   await page.waitForTimeout(900);
   assert(!(await stage.locator("#skytext").innerText()).includes("F5"));
   await click("#launch");
-  await stage.waitForSelector('#skytext:text("F5")');
+  await stage.waitForSelector('#skytext:has-text("F5")');
   await stage.close();
   await click("#play");
   await click("#library");

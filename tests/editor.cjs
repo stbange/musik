@@ -127,11 +127,61 @@ async function tests() {
   assert(run('read("x".repeat(16500)).error'));
   const raw =
     "# Łódź\r\ntempo 80  \r\nhaze [D3 - - -]   # a\r\nglass [A4 . D5]";
+  const projectGrid = run("read");
+  let seed = 137;
+  function whitespace() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return [" ", "   ", "\t", "\t  "][seed >>> 30];
+  }
+  for (let i = 0; i < 10000; i++) {
+    const ending = i % 2 ? "\r\n" : "\n";
+    const text =
+      "# Łódź 🔊 " +
+      i +
+      ending +
+      ending +
+      "tempo" +
+      whitespace() +
+      "80" +
+      ending +
+      whitespace() +
+      "glass" +
+      whitespace() +
+      "[" +
+      whitespace() +
+      "A4" +
+      whitespace() +
+      "." +
+      whitespace() +
+      "D5" +
+      whitespace() +
+      "]" +
+      whitespace() +
+      "# coda " +
+      (i % 3 ? ending : "");
+    const grid = projectGrid(text);
+    assert.equal(grid.tempo, 80);
+    const cell = grid.rows[0].notes[2];
+    assert.equal(cell.text, "D5");
+    const update = text.slice(0, cell.start) + "E5" + text.slice(cell.end);
+    assert.equal(update, text.replace("D5", "E5"));
+    const again = projectGrid(update).rows[0].notes[2];
+    assert.equal(again.text, "E5");
+    assert.equal(
+      update.slice(0, again.start) + "D5" + update.slice(again.end),
+      text,
+    );
+  }
+  console.log("10,000 localized edits round-tripped");
   run("edit(" + JSON.stringify(raw) + ")");
   input(el.value.replace("D5", "E5"));
   assert.equal(draft(), raw.replace("D5", "E5"));
   key("z");
   assert.equal(draft(), raw);
+  for (let i = 0; i < 10; i++) {
+    run("build();paint()");
+    assert.equal(draft(), raw);
+  }
   hit("redo");
   const select = (s) => document.querySelector(s);
   select(".handle").click();
@@ -219,13 +269,31 @@ async function tests() {
   assert.equal(run("take[0].span"), 2);
   click("×");
   hit("dismiss");
+  await run("start([{text:'bad',offset:0,span:1}])");
+  assert(!run("running"));
+  await run("start()");
+  run("node.onprocessorerror()");
+  assert(!run("running"));
   await run("start()");
   assert(tick().some((x) => x !== 0));
+  document.dispatchEvent(
+    new window.KeyboardEvent("keydown", { code: "Digit1", altKey: true }),
+  );
+  assert(run("queued"));
+  hit("cancel");
+  get("deck").querySelector("button").click();
+  assert(run("queued"));
+  hit("cancel");
+  window.open = () => null;
+  hit("stage");
+  assert(get("body").textContent.includes("Allow pop-ups"));
+  hit("dismiss");
   run("frame(100)");
   hit("motion");
   run("frame(200)");
   input("tempo 80\nhaze [");
   assert(get("launch").disabled);
+  assert(select(".cells button").disabled);
   hit("undo");
   input(el.value.replace("D5", "E5"));
   key("Enter");
@@ -241,7 +309,9 @@ async function tests() {
   hit("stage");
   hit("stage");
   assert(messages.at(-1).black);
+  run("projector.closed=true;frame(300)");
   hit("stage");
+  assert(!messages.at(-1).black);
   assert(!messages.at(-1).text.includes("F5"));
   hit("record");
   click("Replace take");
@@ -302,6 +372,14 @@ async function tests() {
     data: messages.find((m) => m.text.includes("E5")),
   });
   assert(stage.get("skytext").textContent.includes("E5"));
+  assert(stage.get("skytext").querySelector("mark"));
+  const broken = testContext();
+  const backup = JSON.stringify({ score: init, sections: ["bad"], take: [] });
+  broken.localStorage.setItem("musik-1", backup);
+  await ready(broken);
+  assert.equal(broken.run("score"), init);
+  assert.equal(broken.localStorage.getItem("musik-1"), backup);
+  assert(broken.run("saveBlocked"));
   console.log("Editor and worklet checks passed");
 }
 tests().catch((e) => {

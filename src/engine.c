@@ -104,7 +104,7 @@ const char *parse(const char *s) {
         if (!strncmp(p, "seed ", 5)) {
           p += 5;
           draft.seed = number(&p);
-          if (draft.seed < 0)
+          if (!between(draft.seed, 1, 999999))
             FAIL("Use seed 1–999999");
         }
       } else {
@@ -262,6 +262,10 @@ int frames_left(void) {
     return 0;
   return (int)((rate * 60 - clockUnits + active.tempo - 1) / active.tempo);
 }
+#ifdef MUSIK_TRACE
+extern void trace_event(int frame, int note);
+static int trace_frame;
+#endif
 static void onset(Track *t, int slot, int index, int owner) {
   Cell *c = &t->cells[slot];
   Preset *a = &bank[t->preset];
@@ -281,8 +285,11 @@ static void onset(Track *t, int slot, int index, int owner) {
                .decay = expf(-5.f / (a->decay * rate)),
                .gain = t->gain * .0028f * a->gain / sqrtf(c->count),
                .pan = .5f + .18f * sinf(1.7f * owner + slot * 2.7f),
-               .envelope = .0001f,
+               .envelope = a->attack == 0 ? 1.f : .0001f,
                .owner = owner};
+#ifdef MUSIK_TRACE
+  trace_event(trace_frame, c->note[index]);
+#endif
   events++;
 }
 static void tick(void) {
@@ -367,6 +374,9 @@ float *render(int n) {
       sub = 0;
       clockUnits -= span;
     }
+#ifdef MUSIK_TRACE
+    trace_frame = f;
+#endif
     if (clockUnits * TICKS >= sub * span)
       tick();
     float l = 0, r = 0, a = 0, b = 0;

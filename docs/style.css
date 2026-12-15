@@ -716,3 +716,59 @@ body.public .sky {
 #source:focus {
   box-shadow: inset 2px 0 #72eed344;
 }
+.deck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: auto;
+  padding: 14px 0 0;
+}
+.cue {
+  white-space: nowrap;
+  max-width: 245px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-color: var(--line);
+}
+.cue.live {
+  background: #1b3e3a;
+  color: var(--mint);
+}
+.cue.pending {
+  border-color: #caadff;
+  color: #caadff;
+}
+#stars img {
+  position: absolute;
+  width: 18px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 7px #ff8e47);
+  animation: float 7s ease-in-out infinite alternate;
+}
+@keyframes float {
+  to {
+    transform: translate(6px, -18px);
+  }
+}
+.still #stars img {
+  animation: none;
+}
+#skytext {
+  max-width: 90vw;
+  max-height: 85dvh;
+  overflow: hidden;
+  font-size: clamp(12px, 1.9vw, 29px);
+}
+#skytext div {
+  background: #0d0e1fc9;
+  margin-top: 3px;
+  padding: 2px 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  width: fit-content;
+}
+#skytext mark {
+  background: var(--mint);
+  color: #142436;
+  text-shadow: none;
+}

@@ -10,7 +10,7 @@ A live coding instrument for performing with sound, text and movable beat grids.
 2. Click **D5** and choose **E5**, or change the note directly in Source. Listen for a few beats. Your draft stays private.
 3. Press **Launch** or Ctrl/⌘ + Enter. The change lands on the next beat while both phrases keep their position. The new note sounds when its slot comes around.
 4. Add a rest with **+** and launch again to make the two orbits agree. Undo an edit with Ctrl/⌘ + Z, then launch the previous version to hear it.
-5. Open **Timeline**, save sections, start recording and launch changes. End the take, adjust beat lengths, move blocks and replay. Use **Project → Export project** to keep a portable copy. Opening another project replaces local sections and the take.
+5. Open **Timeline**, save sections, start recording and launch changes. Use the saved section buttons or Alt + 1–9 to cue them from their first beat. End the take, adjust beat lengths, move blocks and replay. Use **Project → Export project** to keep a portable copy. Opening another project replaces local sections and the take.
 
 ```text
 tempo 80
@@ -18,7 +18,7 @@ haze   [D3 - - -]
 glass  [A4 . D5]
 ```
 
-Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library scenes replace the draft, individual phrases add a layer. **Stage** opens a second window showing active musical tokens and the reactive landscape. Use an extended desktop. The same button blacks out the stage.
+Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library scenes replace the draft, individual phrases add a layer. **Stage** opens a second window showing active musical tokens and the reactive landscape. Use an extended desktop. The same button blacks out the stage. Allow pop-ups to use it. Closing it leaves the music running.
 
 ## Try it locally
 
@@ -45,12 +45,20 @@ node tests/catalog.cjs
 For the browser suite, leave the local server running in a separate terminal.
 
 ```sh
-npm install --no-save playwright
+npm ci
+npm test
 npx playwright install chromium
 node tests/browser.cjs
 ```
 
 Set `CHROMIUM` to an installed executable or `MUSIK_URL` to another test server. Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive` to check the specifications.
+
+For the offline timing check run these commands from the project root. Both renders check all onsets against the same rational clock at 44.1 kHz and 137 BPM over 30 minutes. This uses simulated time and does not measure hardware dropouts.
+
+```sh
+cc -std=c17 -O3 -DMUSIK_TRACE -Isrc tests/endurance.c src/engine.c -lm -o build-tests/endurance
+./build-tests/endurance
+```
 
 ## Extend the preview
 
@@ -73,12 +81,15 @@ Code and documentation use [MIT](LICENSE). Original artwork, voices, scores and 
 
 The native build currently supports editing plain loop scores, playback, keyboard launch and a separate GL stage. Use F5 to play or stop, Ctrl/⌘ + Enter to launch, Escape to cancel, F2 to show the stage and Ctrl/⌘ + S to save to the displayed user-data path. Open a score by passing its path to the executable. Click notes to cycle pitches or right-click for a rest. The browser has the complete library, missions and timeline UI.
 
-Install OpenGL development headers and SDL3 development libraries or let CMake build SDL3 from source. Keep the executable, `assets` and `scripts` together.
+Download a platform artifact from [Verify Musik](https://github.com/stbange/musik/actions/workflows/verify.yml) when available. Extract the entire folder and run `musik` or `musik.exe`. On Linux and macOS use `chmod +x musik` if extraction lost the executable permission. Desktop builds are unsigned.
+
+To build locally, install OpenGL development headers and SDL3 development libraries or let CMake build SDL3 from source. Keep the executable, `assets` and `scripts` together.
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMUSIK_BUNDLED_SDL=ON
 cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure
+cmake --install build --prefix build/package --component studio --config Release
 ```
 
 On Linux the host test uses offscreen OpenGL and dummy audio. For C line coverage configure a fresh GCC build with `-DCMAKE_C_FLAGS=--coverage` and run `python3 tests/coverage.py build` after CTest. This includes host component checks, in addition to headless unit tests. Lua line coverage is checked by CTest through the Lua debug line table. Run `npm ci` and `npm test` with Node 24 for JS unit coverage and catalogue validation. The separate Playwright suite is excluded from coverage.

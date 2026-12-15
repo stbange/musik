@@ -2,6 +2,8 @@
 
 Each item includes its completion check. The [full release plan](../../../docs/implementation-plan.md) continues beyond this first playable build.
 
+The performance preview uses external synth presets in place of WAVs. It includes a working browser instrument and a smaller desktop editor. See the [README](../../../README.md) for reproduction steps. Unchecked items include partial implementations with outstanding device or release checks.
+
 ## 1. Establish the four targets
 
 - [ ] 1.1 Set up C17, CMake presets, an engine target and headless CTest runner. Build and run one assertion on Windows, Linux and macOS.
@@ -13,14 +15,14 @@ Each item includes its completion check. The [full release plan](../../../docs/i
 
 - [ ] 2.1 Stage original pad and glass WAVs with root pitch and pad loop points, a starter manifest and CC BY 4.0 credits beside the executable and web output. Verify the same files resolve from a different working directory and from `/musik/`.
 - [ ] 2.2 Implement checked decoding and bounded float mixing. Exercise invalid headers, sample-rate conversion, pitch, held notes, simultaneous onsets, voice exhaustion, fade-out and finite output in unit tests.
-- [ ] 2.3 Implement the frame clock and event renderer. Assert the exact onsets and 30-minute fractional-tempo cases in [live playback](specs/live-playback/spec.md) across multiple buffer sizes.
+- [x] 2.3 Implement the frame clock and event renderer. Assert the exact onsets and 30-minute fractional-tempo cases in [live playback](specs/live-playback/spec.md) across multiple buffer sizes.
 - [ ] 2.4 Connect SDL3 audio, explicit Play, Stop and device recovery. Check initial silence, first downbeat, suspend and resume on native and mobile browsers.
 - [ ] 2.5 Profile a ten-minute loop while typing and rendering on a desktop, an iPhone and an Android phone. Log callback times and gaps. If needed, implement the separate AudioWorklet path in the design and repeat until no dropout is observed. Document the chosen backend.
 
 ## 3. Make the same loop editable twice
 
 - [ ] 3.1 Promote the [example scores](examples/) to stable test fixtures and document the grammar. Parse both into their expected tempo and rows and reject out-of-range inputs with correct source spans.
-- [ ] 3.2 Implement the lossless token stream, grid projection and localized edits. Check [pattern editing](specs/pattern-editing/spec.md) with UTF-8 comments, CRLF, missing final newline and generated whitespace variants.
+- [x] 3.2 Implement the lossless token stream, grid projection and localized edits. Check [pattern editing](specs/pattern-editing/spec.md) with UTF-8 comments, CRLF, missing final newline and generated whitespace variants.
 - [ ] 3.3 Share undo and redo across input modes. Verify a one-byte diff for the D5 to E5 edit and exact restoration after a drag, row insertion, block move with inline comment, tempo edit and invalid draft.
 - [ ] 3.4 Compile valid drafts into immutable event plans. Run generated text-to-blocks and blocks-to-text cycles and compare bytes, controls and ordered events. Fuzz incomplete and oversized input under sanitizers.
 - [ ] 3.5 Add the bounded plan handoff, receipt and cancellation logic. Force late launches, saturation, explicit cancellation, typing after Launch, stop and tempo changes during rendering. Verify one launch, correct phase and no stale sample access.
