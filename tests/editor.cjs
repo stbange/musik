@@ -778,7 +778,7 @@ async function browseSounds() {
     assert.deepEqual(tick(1, true), control.tick(1, true));
   // The same live phrase continues for three beats while browsing.
   assert.deepEqual(JSON.parse(run("JSON.stringify(take)")), [
-    { ...captured[0], span: 3 },
+    { ...captured[0], span: 3, endFrame: 108000 },
   ]);
   assert(
     publicFrames.length > 1 &&
@@ -1045,6 +1045,7 @@ async function setListTests() {
   );
   hit("record");
   assert.equal(run("take.length"), 5);
+  assert(run("validOriginal(take)"));
   const code = run("Order.code(take)");
   assert.equal(
     code,
@@ -1112,7 +1113,15 @@ async function recoveryTests() {
   tick(855);
   assert.deepEqual(saved().take, old.take);
   assert.deepEqual(saved().capture, [
-    { text: draft, beat: 0, offset: 0, span: 4 },
+    {
+      text: draft,
+      beat: 0,
+      offset: 0,
+      span: 4,
+      firstFrame: 0,
+      endFrame: 144000,
+      sampleRate: 48000,
+    },
   ]);
   const revised = draft.replace("D5", "E5");
   edit(revised);
@@ -1967,7 +1976,138 @@ async function soundTests() {
   );
 }
 
+async function timelineTests() {
+  const t = testContext();
+  await ready(t);
+  const { document, window, run, get, tick, click, localStorage } = t;
+  const one = (s) => document.querySelector(s);
+  const all = (s) => document.querySelectorAll(s);
+  const demo = JSON.parse(file("assets/dusk.musik.json"));
+  run("loadProject(" + JSON.stringify(demo) + ")");
+  get("takes").click();
+  const order = () => one(".song").value;
+  const initial = order();
+  const key = (el, key) =>
+    el.dispatchEvent(
+      new window.KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  const rule = run("Order");
+  assert.throws(() => rule.move(demo.take, -1, 0));
+  assert.throws(() => rule.split(demo.take[0], 12));
+  assert.throws(() => rule.split(demo.take[1], 0));
+  assert.equal(rule.split(demo.take[0], 3)[1].offset, 3);
+  assert.throws(() => rule.split(rule.seek(demo.take[0], 10000000), 1));
+  key(all(".segment")[2], "ArrowLeft");
+  key(document.activeElement, "ArrowLeft");
+  assert.equal(
+    order(),
+    "song dusk for 3 bars, dusk for 3 bars, bloom for 6 bars * 2",
+  );
+  assert.equal(document.activeElement, one(".segment"));
+  const go = (node, x) => {
+    node.setPointerCapture = () => {};
+    node.hasPointerCapture = () => true;
+    node.releasePointerCapture = () => {};
+    node.onpointerdown({
+      button: 0,
+      pointerId: 3,
+      isPrimary: true,
+      clientX: 0,
+    });
+    node.onpointermove({ pointerId: 3, clientX: x });
+  };
+  go(one(".adjustbeats"), -96);
+  assert.equal(one(".adjustbeats").textContent, "4 beats");
+  assert.equal(run("take[0].span"), 12);
+  one(".adjustbeats").onpointercancel();
+  assert.equal(one(".adjustbeats").textContent, "12 beats");
+  go(one(".adjustbeats"), -96);
+  key(one(".adjustbeats"), "Escape");
+  assert(get("dialog").open);
+  assert.equal(run("pastOrders.length"), 2);
+  go(one(".adjustbeats"), -96);
+  one(".adjustbeats").onpointerup({ pointerId: 3 });
+  assert.equal(
+    order(),
+    "song dusk for 1 bars, dusk for 3 bars, bloom for 6 bars * 2",
+  );
+  key(one(".adjustpasses"), "ArrowRight");
+  key(document.activeElement, "ArrowRight");
+  assert.equal(run("Order.expand(take).length"), 6);
+  one(".splitPoint input").value = 1;
+  click("Split");
+  assert.equal(
+    order(),
+    "song dusk for 1 bars * 1, dusk for 1 bars * 2, dusk for 3 bars, bloom for 6 bars * 2",
+  );
+  click("Undo order");
+  key(one(".adjustpasses"), "ArrowLeft");
+  key(document.activeElement, "ArrowLeft");
+  one(".splitPoint input").value = 3;
+  click("Split");
+  assert.equal(run("take[1].offset"), 3);
+  assert.equal(run("take[1].span"), 1);
+  click("↓");
+  assert.equal(run("take[0].offset"), 3);
+  click("↑");
+  one(".adjustbeats").click();
+  assert.equal(document.activeElement, one('[aria-label="Duration in beats"]'));
+  one(".adjustpasses").click();
+  assert.equal(document.activeElement, one(".trim input[max='256']"));
+  const restored = testContext();
+  restored.localStorage.setItem("musik-1", localStorage.getItem("musik-1"));
+  await ready(restored);
+  restored.get("takes").click();
+  assert.equal(restored.run("Order.code(take)"), order());
+  one(".song").value = "song bad";
+  one(".song").oninput();
+  assert(one(".arrange").disabled);
+  click("Undo order");
+  assert.equal(order(), "song bad");
+  click("Revert");
+  while (run("pastOrders.length")) click("Undo order");
+  assert.equal(order(), initial);
+  get("dismiss").click();
+  await run("start()");
+  tick(3);
+  const first = run("live.id");
+  get("takes").click();
+  one(".song").value = "song bloom from 21 for 1 beats, dusk for 1 beats";
+  one(".song").oninput();
+  click("Apply order");
+  click("Launch timeline");
+  get("record").click();
+  assert(!run("recording"));
+  get("cancel").click();
+  tick(15);
+  assert.equal(run("versions.size"), 1);
+  assert.equal(run("live.id"), first);
+  get("takes").click();
+  click("Launch timeline");
+  get("takes").click();
+  click("Undo order");
+  assert.equal(order(), initial);
+  tick(240);
+  assert.equal(run("live.id"), first);
+  tick(30);
+  assert.equal(run("meter.local"), 20);
+  assert.equal(run("live.text"), demo.sections[1]);
+  tick(281);
+  assert.equal(run("meter.local"), 0);
+  assert.equal(run("live.text"), demo.sections[0]);
+  tick(290);
+  assert(!run("running"));
+  console.log(
+    "Private timeline gestures, exact splits, reload, cancellation and next-beat arrangement launch passed",
+  );
+}
+
 async function tests() {
+  await timelineTests();
   await automationTests();
   await soundTests();
   await patternTests();
@@ -2447,16 +2587,38 @@ async function tests() {
   // Match OpenSpec's partial-phrase capture at 80 BPM. One quantum is 128 frames.
   const jam = testContext();
   await ready(jam);
-  const base = jam.run("score");
-  const revision = base.replace("D5", "E5");
-  const bloom = "tempo 80\nbell [D4 - A4]";
+  const demo20 = JSON.parse(file("assets/moonrise.musik.json"));
+  const [base, revision, bloom] = demo20.sections;
+  jam.run("edit(" + JSON.stringify(base) + ")");
   jam.get("record").click();
   await new Promise((resolve) => setImmediate(resolve));
-  let blocks = 0;
+  const signal = [],
+    events20 = [];
+  let blocks = 0,
+    playback = false;
   function until(beat) {
     const target = Math.ceil((beat * 36000) / 128) + 1;
-    jam.tick(target - blocks);
-    blocks = target;
+    for (; blocks < target; blocks++) {
+      const context = playback ? reopened : jam;
+      const stereo = context.tick(1, true);
+      if (blocks >= 5625) continue;
+      const e = context.run("node?.processor.e");
+      const events = e && [2, 3, 4, 5, 6, 7, 8, 9].map((n) => e.state(n));
+      if (!playback) {
+        signal.push(stereo);
+        events20.push(events);
+      } else if (blocks < 5624) {
+        assert.deepEqual(stereo, signal[blocks]);
+        assert.deepEqual(events, events20[blocks]);
+      } else {
+        // A finite replay fades out over its final 128 frames.
+        for (const [i, channel] of stereo.entries())
+          assert.deepEqual(
+            channel,
+            signal[blocks][i].map((x, j) => (x * (128 - j)) / 128),
+          );
+      }
+    }
   }
   until(6);
   jam.run("launch(" + JSON.stringify(revision) + ")");
@@ -2466,6 +2628,7 @@ async function tests() {
   jam.run("launch(" + JSON.stringify(bloom) + ",true)");
   until(19.8);
   jam.get("record").click();
+  until(20);
   const capture = JSON.parse(jam.run("JSON.stringify(take)"));
   assert.deepEqual(
     capture.map((c) => [c.span, c.offset, c.text]),
@@ -2488,25 +2651,79 @@ async function tests() {
   ]) {
     assert.throws(() => jam.run("Order.parse(" + JSON.stringify(s) + ",take)"));
   }
+  const namedCapture = capture.map((t, i) =>
+    jam.run("Order").detach(t, ["dusk", "dusk_2", "bloom"][i], t.text),
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(namedCapture)), demo20.take);
   const saved = jam.localStorage.getItem("musik-1");
   const reopened = testContext();
   reopened.localStorage.setItem("musik-1", saved);
   await ready(reopened);
   reopened.get("takes").click();
   assert.equal(reopened.run("Order.code(take)"), jam.run("Order.code(take)"));
-  jam.click("▶ Replay");
+  // Erase the entire working order and restore the performance after reload.
+  const archived = jam.run("Order.code(take)");
+  for (let i = 0; i < 3; i++)
+    jam.document.querySelector('[aria-label="Remove clip 1"]').click();
+  const takeExport = jam.run("JSON.stringify(project())");
+  const logged = JSON.parse(takeExport);
+  assert(!logged.take.length);
+  assert.equal(logged.original[1].revision, true);
+  assert.equal(logged.original[1].beat, 7);
+  assert.deepEqual(
+    logged.original.map((t) => [t.firstFrame, t.endFrame]),
+    [
+      [0, 252000],
+      [252000, 432000],
+      [432000, 720000],
+    ],
+  );
+  const bad = JSON.parse(takeExport);
+  bad.original[1].beat = 8;
+  assert(!jam.run("validProject(" + JSON.stringify(bad) + ")"));
+  const back = testContext();
+  back.localStorage.setItem("musik-1", jam.localStorage.getItem("musik-1"));
+  await ready(back);
+  back.get("takes").click();
+  const journal = back.document.querySelector(".played");
+  journal.open = true;
+  journal.ontoggle();
+  assert.match(
+    journal.textContent,
+    /8–12 · Revision · p2 from 8 · 80 BPM · seed 17/,
+  );
+  assert.equal(journal.querySelectorAll("pre")[1].textContent, revision);
+  back.click("Restore original");
+  assert.equal(back.run("Order.code(take)"), archived);
+  back.click("Undo order");
+  assert.equal(back.run("take.length"), 0);
+  back.click("Redo order");
+  assert.equal(back.run("Order.code(take)"), archived);
+  reopened.run("loadProject(" + takeExport + ")");
+  reopened.get("takes").click();
+  reopened.click("Restore original");
+  reopened.click("▶ Replay");
+  playback = true;
   await new Promise((resolve) => setImmediate(resolve));
   blocks = 0;
   for (let i = 0; i < 20; i++) {
     until(i);
-    assert.equal(jam.run("meter.local"), i < 12 ? i : i - 12);
+    assert.equal(reopened.run("meter.local"), i < 12 ? i : i - 12);
     assert.equal(
-      jam.run("live.text"),
+      reopened.run("live.text"),
       i < 7 ? base : i < 12 ? revision : bloom,
     );
   }
   until(20);
-  assert(!jam.run("running"));
+  assert(!reopened.run("running"));
+  reopened.get("files").click();
+  reopened.click("Open Moonrise · 15 s");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(
+    reopened.run("Order.code(take)"),
+    "song dusk for 7 beats, dusk_2 from 8 for 5 beats, bloom for 8 beats",
+  );
+  assert(reopened.document.querySelector(".played"));
   console.log("20-beat capture, offset, persistence and replay passed");
   console.log("Editor and worklet checks passed");
 }

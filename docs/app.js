@@ -40,6 +40,7 @@ let ctx,
   versions = new Map(),
   meter;
 let take = [],
+  original,
   recording = false,
   sections = [],
   setlist = [],
@@ -128,7 +129,10 @@ let saveBlocked = false,
   recovered,
   lastValid;
 function project(clips = take) {
-  return { format: 1, score, sections, take: clips, setlist };
+  // Until the first edit the timeline itself is the original performance.
+  const source =
+    clips === recovered || (recording && clips === take) ? true : original;
+  return { format: 1, score, sections, take: clips, setlist, original: source };
 }
 function saveWarning(message, blocked = false) {
   saveBlocked = blocked;
@@ -224,7 +228,7 @@ function reviewTake() {
     const clips = recovered;
     recovered = null;
     recoveryNotice();
-    orderEdit(clips);
+    orderEdit(clips, true);
   });
   button(body, "Export recovered take", () =>
     exportFile(
@@ -896,8 +900,8 @@ function soundControls(r) {
   update();
 }
 
-function scoreSeed() {
-  return score.slice(current.pos).match(/^(\d+)(?:[ \t]*seed [ \t]*(\d+))?/);
+function scoreSeed(text = score, data = current) {
+  return text.slice(data.pos).match(/^(\d+)(?:[ \t]*seed [ \t]*(\d+))?/);
 }
 function withSeed(text, value) {
   const header = scoreSeed();
@@ -1975,6 +1979,7 @@ function playPlan(sequence, session) {
     );
     const item = versions.get(d.id);
     item.session = session;
+    item.planStart = d.id - i;
     item.index = i;
     item.replay = !session;
     return d;
@@ -2046,6 +2051,7 @@ function recordBlock() {
   const last = take.at(-1);
   if (last) {
     last.span = meter.beat - last.beat;
+    last.endFrame = meter.firstFrame;
     if (last.span <= 0) take.pop();
   }
   if (take.length >= 2048) {
@@ -2056,7 +2062,11 @@ function recordBlock() {
   take.push({
     text: live.text,
     ...(live.entry ? { entry: true } : {}),
+    ...(last && !live.reset ? { revision: true } : {}),
     beat: meter.beat,
+    firstFrame: meter.firstFrame,
+    endFrame: meter.nextFrame,
+    sampleRate: meter.sampleRate,
     offset: meter.local,
     span: 1,
   });
@@ -2073,6 +2083,7 @@ function recordBeat() {
     return;
   }
   last.span = meter.beat - last.beat + 1;
+  last.endFrame = meter.nextFrame;
   if (last.span % 4 === 0) save();
 }
 function endTake(interrupted = false) {
@@ -2087,6 +2098,7 @@ function endTake(interrupted = false) {
     notify("No beats captured · timeline unchanged");
   } else {
     pastOrders = futureOrders = [];
+    original = true;
     if (take.length > 1) earn(512);
     notify(
       "Take complete · " +
@@ -2110,10 +2122,10 @@ function receive({ data: d }) {
   }
   if (d.cancelled || d.superseded) {
     if (d.cancelled && d.id > trainingSince) earn(8);
-    const session = versions.get(d.id).session;
-    if (session)
+    const plan = versions.get(d.id).planStart;
+    if (plan)
       for (const [key, v] of versions)
-        if (v.session === session) versions.delete(key);
+        if (v.planStart === plan) versions.delete(key);
     versions.delete(d.id);
     return;
   }
@@ -2202,7 +2214,7 @@ $("record").onclick = () => {
     timeline();
     return;
   }
-  if (replay || (!running && error)) {
+  if (replay || versions.get(queued)?.replay || (!running && error)) {
     notify("Stop replay or repair the score first");
     return;
   }
@@ -2215,7 +2227,7 @@ $("record").onclick = () => {
     else recordBlock();
     status();
   };
-  if (take.length) {
+  if (take.length || original) {
     modal("New take");
     append(
       body,
@@ -2227,10 +2239,14 @@ $("record").onclick = () => {
 };
 let pastOrders = [],
   futureOrders = [];
-function orderEdit(next) {
+function orderEdit(
+  next,
+  recordingSource = original === true ? take : original,
+) {
   const revised = Order.materialize(next);
   Order.expand(revised);
-  pastOrders.push(take);
+  pastOrders.push({ take, original });
+  original = recordingSource;
   if (pastOrders.length > 50) pastOrders.shift();
   futureOrders = [];
   take = revised;
@@ -2238,8 +2254,8 @@ function orderEdit(next) {
   timeline();
 }
 function restoreOrder(from, to) {
-  to.push(take);
-  take = from.pop();
+  to.push({ take, original });
+  ({ take, original } = from.pop());
   save();
   timeline();
 }
@@ -2309,6 +2325,100 @@ function initialSpan(rows) {
     if (r.at >= 0) end = Math.max(end, r.at + r.notes.length / r.division);
   return Math.min(100000, 4 * Math.ceil(end / 4));
 }
+// A pointer drag only previews its destination. On release, commit a
+// single order edit, just as for one press of an arrow key.
+function timelineHandle(handle, band, i, start, max, unit, commit) {
+  const block = band.children[i];
+  const move = unit === "position";
+  const hint = band.nextElementSibling.querySelector(".orderHint");
+  const help = hint.textContent;
+  let gesture, suppressClick;
+  const tap = handle.onclick;
+  handle.onclick = (event) => {
+    if (!event.detail || !suppressClick) tap();
+  };
+  const clamp = (n) => Math.max(1, Math.min(max, n));
+  function apply(value) {
+    if (
+      value === start ||
+      !handle.isConnected ||
+      handle.closest("fieldset").disabled
+    )
+      return;
+    const target = move ? value - 1 : i;
+    commit(value);
+    const next = body
+      .querySelectorAll(".band .orderBlock")
+      [target].querySelector("." + handle.className);
+    next.focus({ preventScroll: true });
+    next.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }
+  handle.onkeydown = (e) => {
+    if (gesture && e.key === "Escape") {
+      e.stopPropagation();
+      e.preventDefault();
+      cancel();
+      return;
+    }
+    if (gesture || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    apply(clamp(start + (e.key === "ArrowLeft" ? -1 : 1)));
+  };
+  handle.onpointerdown = (e) => {
+    if (e.button !== 0 || !e.isPrimary || handle.closest("fieldset").disabled)
+      return;
+    suppressClick = false;
+    handle.focus({ preventScroll: true });
+    handle.setPointerCapture(e.pointerId);
+    gesture = { id: e.pointerId, x: e.clientX, value: start };
+  };
+  handle.onpointermove = (e) => {
+    if (gesture?.id !== e.pointerId) return;
+    const dx = e.clientX - gesture.x;
+    if (Math.abs(dx) < 6 && !suppressClick) return;
+    suppressClick = true;
+    block.classList.add("dragging");
+    if (move) {
+      const blocks = Array.from(band.children);
+      const rect = band.getBoundingClientRect();
+      if (e.clientX < rect.left + 18) band.scrollLeft -= 16;
+      if (e.clientX > rect.right - 18) band.scrollLeft += 16;
+      const to = blocks.findIndex(
+        (el) => el.getBoundingClientRect().right >= e.clientX,
+      );
+      gesture.value = to < 0 ? max : to + 1;
+      band.querySelector(".destination")?.classList.remove("destination");
+      blocks[gesture.value - 1].classList.add("destination");
+    } else {
+      gesture.value = clamp(start + Math.round(dx / 12));
+    }
+    if (!move)
+      handle.textContent =
+        unit === "beats" ? gesture.value + " beats" : "× " + gesture.value;
+    hint.textContent =
+      (move ? "Move to " : "Set ") + unit + " · " + gesture.value;
+  };
+  function cancel() {
+    if (!gesture) return;
+    const { id } = gesture;
+    gesture = null;
+    block.classList.remove("dragging");
+    band.querySelector(".destination")?.classList.remove("destination");
+    hint.textContent = help;
+    if (!move)
+      handle.textContent = unit === "beats" ? start + " beats" : "× " + start;
+    if (handle.hasPointerCapture(id)) handle.releasePointerCapture(id);
+  }
+  handle.onpointerup = (e) => {
+    if (gesture?.id !== e.pointerId) return;
+    const value = gesture.value;
+    cancel();
+    apply(value);
+  };
+  handle.onpointercancel = handle.onlostpointercapture = cancel;
+}
+
 function timeline() {
   if (!recording) take = Order.materialize(take);
   const sequence = recording ? [] : Order.expand(take);
@@ -2359,6 +2469,67 @@ function timeline() {
       restoreOrder(futureOrders, pastOrders),
     ).disabled = !futureOrders.length;
   }
+  if (original) {
+    const clips = original === true ? take : Order.materialize(original);
+    const log = append(body, "details", "", "played");
+    const length = clips.at(-1).beat + clips.at(-1).span - clips[0].beat;
+    append(log, "summary", "As played · " + length + " beats");
+    const list = append(log, "div", "", "receipts");
+    log.ontoggle = () => {
+      if (!log.open || list.childElementCount) return;
+      for (const [i, t] of clips.entries()) {
+        const data = read(t.text);
+        const seed = scoreSeed(t.text, data)[2] || 1;
+        const start = t.beat + 1;
+        const action = t.entry
+          ? "Song"
+          : !i
+            ? "Start"
+            : t.revision
+              ? "Revision"
+              : "Section";
+        const receipt = append(list, "details", "");
+        append(
+          receipt,
+          "summary",
+          start +
+            "–" +
+            (t.beat + t.span) +
+            " · " +
+            action +
+            " · " +
+            Order.term(t.part).name +
+            " from " +
+            (t.offset + 1) +
+            " · " +
+            data.tempo +
+            " BPM · seed " +
+            seed,
+        );
+        if (t.firstFrame !== undefined)
+          append(
+            receipt,
+            "small",
+            "Frame " +
+              t.firstFrame +
+              " · " +
+              (t.endFrame - t.firstFrame) +
+              " frames at " +
+              t.sampleRate +
+              " Hz",
+          );
+        append(receipt, "pre", t.text);
+      }
+    };
+    button(log, "Restore original", () => orderEdit(clips, true)).disabled =
+      original === true;
+    button(log, "Export original", () =>
+      exportFile(
+        JSON.stringify({ ...project(clips), original: true }, null, 2),
+        "original.musik.json",
+      ),
+    );
+  }
   if (!take.length) return;
   append(body, "h3", "Captured arrangement");
   const line = append(body, "textarea", "", "song");
@@ -2379,9 +2550,13 @@ function timeline() {
   const revert = button(body, "Revert", () => timeline());
   revert.disabled = true;
   const controls = append(body, "fieldset", "", "arrange");
+  const otherEdits = [...body.querySelectorAll("button:enabled")].filter(
+    (b) => b !== apply && b !== revert && b.textContent !== "Export original",
+  );
   line.oninput = () => {
     const dirty = line.value !== Order.code(take);
     controls.disabled = dirty;
+    for (const action of otherEdits) action.disabled = dirty;
     apply.disabled = revert.disabled = !dirty;
     warning.textContent = dirty
       ? "Apply or revert before replaying. Closing discards this order edit."
@@ -2393,6 +2568,18 @@ function timeline() {
     dialog.close();
     start(seq);
   });
+  if (running)
+    button(
+      controls,
+      "Launch timeline",
+      () => {
+        if (!running || loading || recording) return;
+        const plan = playPlan(sequence);
+        queue(plan, plan.timeline[0].id);
+        dialog.close();
+      },
+      "launchOrder",
+    ).title = "Play this order once from the next beat";
   const scores = new Map(take.map((t) => [t.text, null]));
   for (const key of scores.keys()) scores.set(key, read(key));
   const time = sequence.reduce(
@@ -2405,6 +2592,20 @@ function timeline() {
     "  " + beats / 4 + " bars · " + Number(time.toFixed(2)) + " s",
   );
   const band = append(controls, "div", "", "band");
+  const navigation = append(controls, "div", "", "orderNav");
+  function scroll(direction, label) {
+    button(navigation, direction < 0 ? "◀" : "▶", () =>
+      band.scrollBy({ left: direction * band.clientWidth * 0.8 }),
+    ).setAttribute("aria-label", label);
+  }
+  scroll(-1, "Scroll to earlier blocks");
+  append(
+    navigation,
+    "small",
+    "Drag a name to move it. Drag beats or passes to adjust. Use ← → on any handle.",
+    "orderHint",
+  ).setAttribute("role", "status");
+  scroll(1, "Scroll to later blocks");
   const numClips = sequence.length;
   const names = new Map();
   for (const t of take) {
@@ -2430,17 +2631,22 @@ function timeline() {
       t.span +
       " beats" +
       (count > 1 ? " × " + count : "");
+    const block = append(band, "div", "", "orderBlock");
+    block.style.setProperty("--clip", color);
+    block.style.flexGrow = t.span * count;
     const segment = button(
-      band,
-      label,
+      block,
+      (entry ? "!" : "") + name,
       () => {
         box.scrollIntoView({ block: "center" });
         box.querySelector("button").focus();
       },
       "segment",
     );
-    segment.style.setProperty("--clip", color);
-    segment.style.flexGrow = t.span * count;
+    segment.setAttribute("aria-label", "Move block " + (i + 1) + " · " + label);
+    segment.dataset.beat = beat;
+    const move = (position) => orderEdit(Order.move(take, i, position - 1));
+    timelineHandle(segment, band, i, i + 1, take.length, "position", move);
     segment.title = "Beat " + beat + " · " + label;
     append(
       box,
@@ -2498,10 +2704,34 @@ function timeline() {
     size.setAttribute("aria-label", "Duration in beats");
     const replace = (...items) =>
       orderEdit([...take.slice(0, i), ...items, ...take.slice(i + 1)]);
-    size.onchange = () =>
-      replace(
-        Order.resize(t, Math.min(100000, Math.max(1, Math.floor(+size.value)))),
+    size.required = true;
+    size.onchange = () => {
+      if (size.reportValidity() && +size.value !== t.span)
+        replace(Order.resize(t, +size.value));
+    };
+    for (const [unit, field, value, limit, action] of [
+      ["beats", size, t.span, 100000, Order.resize],
+      ["passes", passes, count, +passes.max, Order.repeat],
+    ]) {
+      const adjust = button(
+        block,
+        unit === "beats" ? value + " beats" : "× " + value,
+        () => {
+          if (field === passes) fit.open = true;
+          field.focus();
+          field.select();
+        },
+        "adjust" + unit,
       );
+      adjust.setAttribute(
+        "aria-label",
+        "Adjust " + unit + " of block " + (i + 1) + " · " + value,
+      );
+      adjust.title = "Drag or press ← → to change " + unit + ". Tap to type.";
+      timelineHandle(adjust, band, i, value, limit, unit, (n) =>
+        replace(action(t, n)),
+      );
+    }
     append(editRow, "span", " beats ");
     button(editRow, "Song start", () =>
       replace(Order.boundary(t)),
@@ -2509,20 +2739,28 @@ function timeline() {
     button(editRow, "Repeat", () =>
       replace(Order.repeat(t, count + 1)),
     ).disabled = count >= 256 || numClips >= 2048;
-    button(editRow, "Split", () => replace(...Order.split(t))).disabled =
-      count === 1 &&
-      (t.span < 2 ||
-        t.offset + Math.floor(t.span / 2) > 10000000 ||
-        numClips >= 2048);
-    if (i)
-      button(editRow, "↑", () => {
-        orderEdit([
-          ...take.slice(0, i - 1),
-          t,
-          take[i - 1],
-          ...take.slice(i + 1),
-        ]);
-      }).title = "Move earlier";
+    const maxCut =
+      count > 1 ? count - 1 : Math.min(t.span - 1, 10000000 - t.offset);
+    if (maxCut >= 1 && (count > 1 || numClips < 2048)) {
+      const split = append(box, "div", "", "splitPoint");
+      const label = append(
+        split,
+        "label",
+        count > 1 ? "After pass" : "After beat",
+      );
+      const cut = append(label, "input", "");
+      cut.type = "number";
+      cut.min = 1;
+      cut.max = maxCut;
+      cut.required = true;
+      cut.value = count > 1 ? maxCut : Math.min(maxCut, Math.floor(t.span / 2));
+      button(split, "Split", () => {
+        if (cut.reportValidity()) replace(...Order.split(t, +cut.value));
+      });
+    }
+    if (i) button(editRow, "↑", () => move(i)).title = "Move earlier";
+    if (i + 1 < take.length)
+      button(editRow, "↓", () => move(i + 2)).title = "Move later";
     const links = append(box, "details", "", "sectionLinks");
     append(
       links,
@@ -2597,10 +2835,11 @@ function timeline() {
       "Remove clip " + (i + 1),
     );
   });
+  if (band.scrollWidth <= band.clientWidth) navigation.classList.add("fits");
   append(
     controls,
     "p",
-    "Repeat links another pass. Open Section to rename it or make one pass unique. Split separates the last pass or cuts a single clip in half. Use draft changes every pass of this block. A start of 1 is the first beat of the phrase. Song start (!) fades the previous song and seeks to the chosen start.",
+    "Repeat links another pass. Open Section to rename it or make one pass unique. Split after a pass or beat. The second half keeps its place in the phrase. Use draft changes every pass of this block. A start of 1 is the first beat of the phrase. Song start (!) fades the previous song and seeks to the chosen start.",
   );
 }
 
@@ -3103,6 +3342,30 @@ function validTake(clips) {
     return false;
   }
 }
+function validOriginal(clips) {
+  return (
+    validTake(clips) &&
+    clips.length > 0 &&
+    clips.every(
+      (t, i) =>
+        Number.isSafeInteger(t.beat) &&
+        t.beat >= 0 &&
+        (!i || t.beat === clips[i - 1].beat + clips[i - 1].span) &&
+        (t.firstFrame === undefined ||
+          (Number.isSafeInteger(t.firstFrame) &&
+            t.firstFrame >= 0 &&
+            Number.isSafeInteger(t.endFrame) &&
+            t.endFrame > t.firstFrame &&
+            Number.isInteger(t.sampleRate) &&
+            t.sampleRate >= 8000 &&
+            t.sampleRate <= 192000 &&
+            (!i ||
+              (t.firstFrame === clips[i - 1].endFrame &&
+                t.sampleRate === clips[i - 1].sampleRate)))) &&
+        (!t.part || Order.term(t.part).count === 1),
+    )
+  );
+}
 function validProject(obj) {
   return (
     !!obj &&
@@ -3111,7 +3374,9 @@ function validProject(obj) {
     (obj.setlist === undefined || SetList.valid(obj.setlist)) &&
     Array.isArray(obj.sections) &&
     obj.sections.every((s) => typeof s === "string" && !read(s).error) &&
-    validTake(obj.take)
+    validTake(obj.take) &&
+    (obj.original === undefined ||
+      validOriginal(obj.original === true ? obj.take : obj.original))
   );
 }
 function loadProject(obj) {
@@ -3131,6 +3396,7 @@ function loadProject(obj) {
   cues();
   pastOrders = futureOrders = [];
   take = obj.take;
+  original = obj.original;
   lastValid = null;
   edit(obj.score);
   return true;
@@ -3143,7 +3409,7 @@ $("files").onclick = () => {
     "Saved in this browser when storage is available. Export before switching devices.",
   );
   button(body, "Export project", exportProject);
-  if (recording && previousTake.length)
+  if (recording && (previousTake.length || original))
     button(body, "Export previous timeline", () =>
       exportFile(
         JSON.stringify(project(previousTake), null, 2),
@@ -3196,14 +3462,20 @@ $("files").onclick = () => {
     };
     f.click();
   }).disabled = recording || !!recovered;
-  button(body, "Open Dusk & Bloom · 54 s", async () => {
-    try {
-      const data = await asset("assets/dusk.musik.json");
-      if (loadProject(JSON.parse(data))) timeline();
-    } catch {
-      append(body, "p", "Could not load the demo. Try reloading the studio.");
-    }
-  }).disabled = recording || !!recovered;
+  for (const [title, file] of [
+    ["Open Dusk & Bloom · 54 s", "dusk"],
+    ["Open Moonrise · 15 s", "moonrise"],
+  ])
+    button(body, title, async (event) => {
+      const source = event.currentTarget;
+      try {
+        const data = await asset("assets/" + file + ".musik.json");
+        if (!source.isConnected || !dialog.open) return;
+        if (loadProject(JSON.parse(data))) timeline();
+      } catch {
+        append(body, "p", "Could not load the demo. Try reloading the studio.");
+      }
+    }).disabled = recording || !!recovered;
   for (const [title, file] of [
     ["Try Afterglow · linked patterns", "drift"],
     ["Try Night Harbour · sound design", "harbor"],
@@ -3724,7 +3996,7 @@ async function boot() {
       stored = JSON.parse(savedRaw);
       if (
         !validProject(stored) ||
-        (stored.capture !== undefined && !validTake(stored.capture))
+        (stored.capture !== undefined && !validOriginal(stored.capture))
       )
         throw Error();
     }
@@ -3740,6 +4012,7 @@ async function boot() {
   }
   if (stored) {
     take = stored.take;
+    original = stored.original;
     if (stored.capture?.length) recovered = stored.capture;
     if (typeof stored.lastValid === "string" && !read(stored.lastValid).error)
       lastValid = stored.lastValid;

@@ -337,6 +337,14 @@ async function test(browser, mobile) {
   await page.waitForSelector('#status:text("Playing")');
   await click("#record");
   assert(await page.getByText("Captured arrangement").isVisible());
+  const rawOrder = await page.locator(".song").inputValue();
+  await click('.clip button:text("Repeat")');
+  await click(".played > summary");
+  await page.waitForSelector(".receipts summary");
+  assert.match(await page.locator(".receipts").innerText(), /BPM · seed/);
+  await click('button:text("Restore original")');
+  assert.equal(await page.locator(".song").inputValue(), rawOrder);
+  assert(await page.locator(".launchOrder").isEnabled());
   await page.getByText("▶ Replay").click();
   await page.waitForSelector('#status:text("Stopped")');
   await click("#play");
@@ -558,7 +566,79 @@ async function test(browser, mobile) {
     original,
     "song dusk for 3 bars, bloom for 6 bars * 2, dusk for 3 bars",
   );
+  // Reorder the ending, then shorten its phrase and add a pass.
+  const segments = page.locator(".segment");
+  const historyBack = () =>
+    page.getByText("Undo order", { exact: true }).click();
+  assert(
+    await page
+      .locator("#dialog")
+      .evaluate((d) => d.scrollWidth <= d.clientWidth),
+  );
+  if (mobile) {
+    await page.getByLabel("Scroll to later blocks").tap();
+    await page.locator(".clip").nth(2).getByTitle("Move earlier").tap();
+    await page.locator(".clip").nth(1).getByTitle("Move earlier").tap();
+  } else {
+    await segments.first().scrollIntoViewIfNeeded();
+    const drag = async (target, dx, abort = false) => {
+      const r = await target.boundingBox();
+      const x = r.x + r.width / 2,
+        y = r.y + r.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y, { steps: 10 });
+      if (abort) await page.keyboard.press("Escape");
+      await page.mouse.up();
+    };
+    const delta =
+      (await segments.first().boundingBox()).x -
+      (await segments.last().boundingBox()).x;
+    await drag(segments.last(), delta, true);
+    assert.equal(await order.inputValue(), original);
+    await drag(segments.last(), delta);
+    await segments.nth(1).press("ArrowLeft");
+    await historyBack();
+  }
+  assert.equal(
+    await order.inputValue(),
+    "song dusk for 3 bars, dusk for 3 bars, bloom for 6 bars * 2",
+  );
+  const durationHandle = page.locator(".adjustbeats").first();
+  if (mobile) {
+    await durationHandle.tap();
+    const field = page.getByLabel("Duration in beats").first();
+    await field.fill("4");
+    await field.blur();
+    await page
+      .locator(".clip")
+      .first()
+      .getByText("Repeat", { exact: true })
+      .tap();
+  } else {
+    const rect = await durationHandle.boundingBox();
+    await page.mouse.move(rect.x + 32, rect.y + 18);
+    await page.mouse.down();
+    await page.mouse.move(rect.x - 64, rect.y + 18, { steps: 6 });
+    await page.mouse.up();
+    await page.locator(".adjustpasses").first().press("ArrowRight");
+  }
+  assert.equal(
+    await order.inputValue(),
+    "song dusk for 1 bars * 2, dusk for 3 bars, bloom for 6 bars * 2",
+  );
+  await historyBack();
+  await page.getByLabel("After beat").first().fill("3");
+  await click(".splitPoint button");
+  assert.match(
+    await order.inputValue(),
+    /^song dusk for 3 beats, dusk from 4 for 1 beats,/,
+  );
+  for (let i = 0; i < (mobile ? 4 : 3); i++) await historyBack();
+  assert.equal(await order.inputValue(), original);
+  console.log("Arrange by gesture, precision split and undo passed");
   const clip = page.locator(".clip").nth(1);
+  await clip.locator(".fit summary").click();
   await clip.getByLabel("Passes").fill("3");
   await clip.getByLabel("Start beat").fill("2");
   await clip.getByText("Set timing").click();

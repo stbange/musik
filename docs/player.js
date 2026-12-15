@@ -46,6 +46,7 @@ class Player extends AudioWorkletProcessor {
       if (e.state(0))
         this.port.postMessage({ id: first.id, target: e.state(2) + 1 });
     };
+    this.frames = 0;
     this.previous = 0;
     this.count = 0;
   }
@@ -95,6 +96,13 @@ class Player extends AudioWorkletProcessor {
     const id = e.state(0),
       beat = e.state(2),
       changed = id !== this.previous;
+    this.frames += frames;
+    // The boundary can fall inside an audio block. Retain the exact first
+    // frame from the previous beat, then ask the mixer for the next one.
+    if (beat !== this.beat) {
+      this.firstFrame = this.nextFrame ?? 0;
+      this.nextFrame = this.frames + e.frames_left();
+    }
     if (changed) {
       if (this.pending) {
         this.active = this.pending;
@@ -121,6 +129,9 @@ class Player extends AudioWorkletProcessor {
       this.port.postMessage({
         id,
         beat,
+        firstFrame: this.firstFrame,
+        nextFrame: this.nextFrame,
+        sampleRate,
         local: e.state(3),
         fraction: e.phase(),
         tempo: e.state(5),

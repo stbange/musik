@@ -870,23 +870,134 @@ body.dark #previewBlack {
   min-width: 0;
   padding: 0;
 }
+dialog:has(.arrange) {
+  width: min(840px, 96vw);
+  max-height: 92dvh;
+}
 .band {
   display: flex;
-  gap: 3px;
+  gap: 6px;
   overflow: auto;
-  margin: 10px 0 16px;
+  padding: 4px;
+  margin-top: 10px;
 }
-.segment {
+.orderBlock {
+  --tile: color-mix(in srgb, var(--clip) 10%, #111420);
+  border: 1px solid var(--line);
   border-top: 3px solid var(--clip);
-  background: #292c40;
-  color: var(--clip);
-  padding: 11px 6px;
-  font: 12px var(--mono);
+  border-radius: 8px;
+  background: var(--tile);
   flex-basis: 0;
-  min-width: 94px;
-  white-space: nowrap;
+  min-width: 154px;
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 2px;
+}
+.orderBlock button {
+  touch-action: pan-y;
+  user-select: none;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: 44px;
+  font: 12px var(--mono);
+  background: #080a163d;
+  padding: 6px 4px;
+  cursor: ew-resize;
+}
+.orderBlock .segment {
+  grid-column: 1/-1;
+  text-align: left;
+  padding-left: 10px;
+  color: var(--clip);
+  font-size: 14px;
+  cursor: grab;
+  background: transparent;
+}
+.segment:before {
+  content: "⠿  " attr(data-beat);
+  color: var(--sub);
+  font-size: 12px;
+  margin-right: 12px;
+}
+.orderBlock.dragging {
+  opacity: 0.68;
+}
+.orderBlock.destination {
+  outline: 2px solid var(--clip);
+}
+.orderNav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+.orderNav button {
+  background: #292c40;
+  min-width: 44px;
+  min-height: 44px;
+}
+.orderNav.fits button {
+  display: none;
+}
+.orderHint {
+  display: block;
+  color: var(--sub);
+  flex: 1;
+  margin: 0 4px;
+}
+.splitPoint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.splitPoint input {
+  width: 86px;
+}
+.played {
+  background: var(--bg);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.played summary {
+  cursor: pointer;
+  color: var(--mint);
+  font-weight: bold;
+}
+.receipts {
+  max-height: 34vh;
+  overflow: auto;
+  margin: 6px 0;
+}
+.receipts summary {
+  font: 12px/1.6 var(--mono);
+  color: var(--sub);
+  padding: 6px;
+}
+.receipts pre {
+  overflow-wrap: anywhere;
+}
+.launchOrder {
+  background: var(--mint);
+  color: var(--bg);
+  margin-left: 4px;
+}
+#body .launchOrder:hover {
+  background: #aeffed;
+}
+@media (max-width: 600px) {
+  #body:has(.arrange) {
+    padding: 8px;
+  }
+  .orderBlock {
+    min-width: 138px;
+  }
+  .arrange button,
+  .arrange input {
+    min-height: 44px;
+  }
 }
 .clip {
   border-left: 3px solid var(--clip);

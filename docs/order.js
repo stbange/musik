@@ -136,11 +136,28 @@ const Order = (() => {
         : head + " * " + n) + tail;
     return { ...t, part };
   }
-  function split(t) {
+  function move(clips, from, to) {
+    if (
+      ![from, to].every(
+        (i) => Number.isInteger(i) && i >= 0 && i < clips.length,
+      )
+    )
+      throw Error("Choose a block in this timeline.");
+    const result = clips.slice();
+    result.splice(to, 0, ...result.splice(from, 1));
+    return result;
+  }
+  function split(t, cut) {
     const { count, name } = term(t.part);
-    if (count > 1) return [repeat(t, count - 1), repeat(t, 1)];
-    const cut = Math.floor(t.span / 2);
-    if (!cut || t.offset + cut > 10000000)
+    cut ??= count > 1 ? count - 1 : Math.floor(t.span / 2);
+    if (
+      !Number.isInteger(cut) ||
+      cut < 1 ||
+      cut >= (count > 1 ? count : t.span)
+    )
+      throw Error("Choose a split point inside the block.");
+    if (count > 1) return [repeat(t, cut), repeat(t, count - cut)];
+    if (t.offset + cut > 10000000)
       throw Error(
         "Choose a clip with at least two beats and room for a later start.",
       );
@@ -192,6 +209,7 @@ const Order = (() => {
     resize,
     seek,
     repeat,
+    move,
     split,
     boundary,
     detach,

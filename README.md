@@ -227,6 +227,31 @@ glass [A4 - . E5 . D5 G4 .] step 1/2 vol 55 move pan -75 75 8 sine every 2 shuff
 
 All four targets accept all four curves. The duration is 1–4096 beats. `line` and `ease` settle at the destination. `sine` and `triangle` repeat a full round trip. The clock starts at the beginning of the section or the layer's `at` position and continues across phrase repeats. A revision or trimmed clip joins the curve at its musical position. The score seed (1–999999, default 1) and local step determine pitch choices, so matching layers can move together. A shuffle uses the pass number. Replaying a section from its beginning repeats its variations.
 
+## Rearrange a recorded take
+
+Export your current project before opening a demo. **Project → Open Moonrise · 15 s** loads a [20-beat recording](docs/assets/moonrise.musik.json) with three sections. Choose **Replay** to hear a pad and chime, a live revision at beat eight and a new section at beat thirteen.
+
+```text
+song dusk for 7 beats, dusk_2 from 8 for 5 beats, bloom for 8 beats
+```
+
+The middle block plays five beats starting at the eighth beat of its phrase. Its new melody and seed join the running clock. Try shortening that block to three beats. Bloom now enters on beat eleven. The whole arrangement lasts 13.5 seconds at 80 BPM.
+
+| In Timeline | Mouse or touch | Keyboard |
+| --- | --- | --- |
+| Move a block | Drag its name to another position, or use ↑ and ↓ in the clip controls. | Focus the name and press ← or →. |
+| Change length or passes | Drag the beat or × count left or right. Tap the value to type it. For passes, choose **Set timing**. | Focus either value and press ← or → to change it by one. |
+| Split at a precise point | Set **After beat** or **After pass** and choose **Split**. | Tab to the same field and button. Press Enter on the button. |
+| Cancel or undo | Release to commit one edit. **Undo order** reverses it. | Escape during a drag cancels the gesture. |
+
+When music is running, **Launch timeline** queues the displayed order for the next beat. It plays once and stops. A later edit stays private and **Cancel** withdraws a pending launch. **Replay** starts immediately from the beginning with a fresh player. To loop the ending, add the timeline to your set list and launch it as a song.
+
+**As played** keeps the most recent recording even after you remove every working block. Open a row to inspect the exact source, sample rate and frame range. Beat numbers start at one on the transport. Frame numbers start at zero and the end frame is exclusive. Tempo, automation and the seed come from the frozen source. A recording begun during playback includes the current beat. Sounds already ringing before that beat are outside the recording.
+
+- **Restore original** replaces the working order in one undoable edit. **Undo order** brings your arrangement back.
+- **Export original** saves the recorded order as a project. **Project → Export project** includes both versions once you edit the timeline. Both options include your private draft and saved sections, so check the file before sharing.
+- Completing a replacement recording replaces the stored original. Export the previous timeline first to keep its history. The browser keeps one original per project. Projects still need the same instruments for matching playback.
+
 ## Play a miniature set
 
 Use **Project → Open Dusk & Bloom**. Export your work first because loading a project replaces your sections, set list and take. Press **Replay** to hear a 54-second ambient set. Its order is editable in Timeline.
@@ -235,7 +260,7 @@ Use **Project → Open Dusk & Bloom**. Export your work first because loading a 
 song dusk for 3 bars, bloom for 6 bars * 2, dusk for 3 bars
 ```
 
-Bar 9 brings in a high bell. Listen for it again at bar 15. To make a variation, **Split** the two passes of bloom, open the second block by clicking its instrument names, change its notes and choose **Use draft** on that block. **Update all** changes every linked use. **Undo order** reverses arrangement edits. **Split** on a single clip divides its duration in half and keeps the second half in phase.
+Bar 9 brings in a high bell. Listen for it again at bar 15. To make a variation, **Split** the two passes of bloom, open the second block by clicking its instrument names, change its notes and choose **Use draft** on that block. **Update all** changes every linked use. **Undo order** reverses arrangement edits. **Split** defaults to the midpoint on a single clip and keeps the second part in phase. On a repeated block it defaults to separating the last pass.
 
 Use a name already on the timeline and write `from 8 for 5 beats` to hear five beats starting at the eighth beat of that phrase. Choose **Apply order** to update the blocks. Closing discards uncommitted order text. Changing the timeline leaves the current sound alone. **Replay** starts the order from the beginning. Save up to 256 passes per block and 2,048 expanded clips per take, subject to browser storage. The library, sections, timeline, take source and display all run in your browser.
 
@@ -280,10 +305,10 @@ For the browser suite, leave the local server running in a separate terminal.
 npm ci
 npm test
 npx playwright install chromium
-node tests/browser.cjs
+npm run browser
 ```
 
-Set `CHROMIUM` to an installed executable or `MUSIK_URL` to another test server. Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive` to check the specifications.
+The browser suite includes a 137 BPM desktop recording exported to an independent touch browser context. Set `CHROMIUM` to an installed executable or `MUSIK_URL` to another test server. Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive` to check the specifications.
 
 For the offline timing check run these commands from the project root. Both renders check all onsets against the same rational clock at 44.1 kHz and 137 BPM over 30 minutes. This uses simulated time and does not measure hardware dropouts.
 
@@ -297,6 +322,7 @@ Run `node tests/performance.cjs --hour` for one simulated hour using three score
 ## Extend the preview
 
 - `src/engine.c` parses the score and generates audio. A second Wasm instance runs in the audio worklet. The C engine owns the sample clock. `docs/app.js` handles browser editing, storage and interaction.
+- In format 1 project files, `original: true` means the current take is still the recording. After an edit, `original` contains the unchanged clips while `take` holds the working timeline. Projects without this optional field still load. The audio worklet reports frame boundaries from the mixer clock. Storage and editing stay on the main thread.
 - `docs/assets/night-set.json` contains three original songs. Each has a title and an ordered array of clips. Each clip holds score text, a zero-based beat offset and a beat span. `docs/setlist.js` validates and prepares these scores in memory.
 - `docs/assets/voices.txt` contains one preset per line. Fields are name, attack seconds, decay seconds, modulation depth, frequency ratio, detune, echo send, gain and type (0 held, 1 percussive, 2 noise, 3 kick, 4 partials). Adjust an existing line, reload and run the catalogue check.
 - `docs/assets/library.json` holds editable phrases and scenes. A phrase entry looks like `["Melody", "Dawn Sundial", "glass [E5 . A4 . D5 .] step 1/2 vol 70"]`. A Scene includes the tempo and all its rows. Keep category and title pairs unique and stable because local favorites use those pairs.

@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "score": "# Dusk · listen for three beats against four\ntempo 80 seed 29\nlagoon_veil [D3+A3 - - - F3+C4 - - -] vol 48 room 38\nglass [A4 . D5] vol 52 move pan -50 50 8 triangle pick 0 0 12\n",
+  "sections": [
+    "# Dusk · listen for three beats against four\ntempo 80 seed 29\nlagoon_veil [D3+A3 - - - F3+C4 - - -] vol 48 room 38\nglass [A4 . D5] vol 52 move pan -50 50 8 triangle pick 0 0 12\n",
+    "# Dusk · an answer on the same clock\ntempo 80 seed 17\nlagoon_veil [D3+A3 - - - F3+C4 - - -] vol 48 room 38\nglass [A4 . E5] vol 52 move pan 50 -50 8 triangle pick 0 0 12\nlagoon_drop [D4 . . A4 . . . .] step 1/2 vol 46 room 28\n",
+    "# Bloom · the new section restarts on beat 13\ntempo 80 seed 29\nlagoon_veil [Bb2+F3+A3 - - - D3+A3+E4 - - -] vol 48 room 38\nlagoon_shell [D4 . F4 . A4 . C5 . E5 . D5 . . . . .] step 1/4 vol 44 delay 375 22 18\nbell [D5 . A4 .] vol 48 room 37\nlagoon_swell [x . . .] vol 36 low 1800 11\n"
+  ],
+  "take": [
+    {
+      "text": "# Dusk · listen for three beats against four\ntempo 80 seed 29\nlagoon_veil [D3+A3 - - - F3+C4 - - -] vol 48 room 38\nglass [A4 . D5] vol 52 move pan -50 50 8 triangle pick 0 0 12\n",
+      "beat": 0,
+      "firstFrame": 0,
+      "endFrame": 252000,
+      "sampleRate": 48000,
+      "offset": 0,
+      "span": 7,
+      "part": " dusk for 7 beats"
+    },
+    {
+      "text": "# Dusk · an answer on the same clock\ntempo 80 seed 17\nlagoon_veil [D3+A3 - - - F3+C4 - - -] vol 48 room 38\nglass [A4 . E5] vol 52 move pan 50 -50 8 triangle pick 0 0 12\nlagoon_drop [D4 . . A4 . . . .] step 1/2 vol 46 room 28\n",
+      "revision": true,
+      "beat": 7,
+      "firstFrame": 252000,
+      "endFrame": 432000,
+      "sampleRate": 48000,
+      "offset": 7,
+      "span": 5,
+      "part": " dusk_2 from 8 for 5 beats"
+    },
+    {
+      "text": "# Bloom · the new section restarts on beat 13\ntempo 80 seed 29\nlagoon_veil [Bb2+F3+A3 - - - D3+A3+E4 - - -] vol 48 room 38\nlagoon_shell [D4 . F4 . A4 . C5 . E5 . D5 . . . . .] step 1/4 vol 44 delay 375 22 18\nbell [D5 . A4 .] vol 48 room 37\nlagoon_swell [x . . .] vol 36 low 1800 11\n",
+      "beat": 12,
+      "firstFrame": 432000,
+      "endFrame": 720000,
+      "sampleRate": 48000,
+      "offset": 0,
+      "span": 8,
+      "part": " bloom for 8 beats"
+    }
+  ],
+  "setlist": [],
+  "original": true
+}

@@ -141,3 +141,24 @@ The engine SHALL resolve seeded semitone choices and conditional whole-group tra
 #### Scenario: Replay a shuffle
 - **WHEN** a performer changes a seed, launches, saves the take and reopens it
 - **THEN** the attacks, selected source cells and rendered stereo samples match continuous playback at the same sample rate
+
+### Requirement: Preserve a performance through arrangement edits
+The browser SHALL keep the most recent accepted recording as an immutable original alongside the editable timeline. Its acknowledged positions, durations, source, tempo, seed and section boundaries SHALL survive autosave and project export. Audio frame ranges SHALL use the mixer clock, including when a transition falls inside a render block.
+
+#### Scenario: Recover the original after changing the order
+- **WHEN** a performer shortens a recorded revision, removes another clip and reopens the project
+- **THEN** As played shows the original beat ranges, source starts, tempos and seeds
+- **AND** restoring the original is one undoable edit, including when every working block was removed
+- **AND** cancelled launches and unlaunched drafts are absent from the log
+
+#### Scenario: Edit by gesture or keyboard
+- **WHEN** the performer drags a block, adjusts its length and passes or chooses a split point
+- **THEN** each action changes the song line in one undoable edit, preserving untouched sections
+- **AND** pointer cancellation and Escape abandon a drag without saving a partial edit
+- **AND** the same results are reachable with keys and single taps
+
+#### Scenario: Launch an arrangement during a performance
+- **WHEN** the performer chooses Launch timeline while music is playing
+- **THEN** the current audio continues until the next beat and the queued copy plays once in order
+- **AND** subsequent private edits do not change that copy
+- **AND** cancelling before the boundary leaves playback on its original plan

@@ -36,11 +36,14 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 - [x] 3.2 Implement linked editing, Make unique and structural undo. Verify the untouched bloom stays identical and undo restores all bytes including comments.
   - The browser checks detach pass two of Bloom. The editor tests change one pitch, compare the other pass and undo the replacement and split. Pattern controls support the same operation on a single layer.
 - [x] 3.3 Add section cues and phase-aware revision launches. Compare the next-beat activation of a new section with the uninterrupted local phase of an edit.
-- [ ] 3.4 Journal acknowledged starts, revisions, seed state, tempo, offsets and end positions. Replay the [20-beat take](specs/arrangement-capture/spec.md) and compare event positions, pitches and parameters.
-- [ ] 3.5 Add timeline move, trim, repeat and split gestures plus keyboard and touch equivalents. Compare resulting source, timeline and replay after reopening on another target.
+- [x] 3.4 Journal acknowledged starts, revisions, seed state, tempo, offsets and end positions. Replay the [20-beat take](specs/arrangement-capture/spec.md) and compare event positions, pitches and parameters.
+  - The browser retains the original recording through edits and recovery. [Moonrise](../../../README.md#rearrange-a-recorded-take) records 7 + 5 + 8 beats using the audio worklet. Tests compare source snapshots, beat offsets, frame boundaries, attack masks, source cells and 720,000 stereo frames including the final replay fade. Native recording and instrument version pinning remain open.
+- [x] 3.5 Add timeline move, trim, repeat and split gestures plus keyboard and touch equivalents. Compare resulting source, timeline and replay after reopening on another target.
+  - Browser controls support drag, taps, arrow keys and exact beat or pass cuts. Tests cover one-step undo, cancelling a drag and launching a frozen copy on the next beat. `tests/transfer.cjs` exports a desktop take at 137 BPM, imports the file into a fresh touch context, restores the original and plays the edited order. Physical touch devices and native timeline editing still need verification.
 - [ ] 3.6 Force storage exhaustion, receipt saturation and termination during capture. Verify recovery through the last complete checkpoint and uninterrupted playback after a persistence fault.
   - Browser checkpoints preserve both the previous timeline and acknowledged beats of the new take. Automated checks cover interruption, failed audio startup, clip limits and continuous audio during quota errors. Receipt queue saturation and native recovery still need testing.
 - [ ] 3.7 Author missions 8–10, record an example take and document how to edit it. Run automated alternate solutions and a two-pack beta with license and audition checks.
+  - Moonrise is a recorded two-collection example with an editing exercise and credits. The existing missions keep their IDs. The single-repeat, section transition and middle-clip challenges and musician beta remain open.
 
 ## 4. E · Full sets and audience output
 
