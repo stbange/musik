@@ -290,6 +290,22 @@ int state(int key) {
                   triggers})[between(key, 0, 7) ? key : 0];
 }
 double phase(void) { return playing ? (double)clockUnits / (rate * 60.0) : 0; }
+// Decay from the most recent rendered attack on each row. At a cell
+// boundary phase() can reach the next step before its first sample runs.
+double pulse(void) {
+  double peak = 0;
+  for (int i = 0; i < active.count; i++) {
+    if (!(triggers & (1 << i)))
+      continue;
+    Track *row = &active.rows[i];
+    int step = (sub - 1) / (TICKS / row->division);
+    double left = 1.0 - (phase() * row->division - step);
+    double level = left * left * left * row->gain * .01;
+    if (level > peak)
+      peak = level;
+  }
+  return peak;
+}
 // Ceiling division matches render's first sample at or beyond the beat.
 int frames_left(void) {
   if (!playing)

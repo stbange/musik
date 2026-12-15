@@ -183,12 +183,87 @@ async function test(browser, mobile) {
   else await page.keyboard.press("Alt+1");
   assert.equal(await code.inputValue(), initial);
   await page.waitForSelector('#status:text("Playing")');
-  const [stage] = await Promise.all([
-    page.waitForEvent("popup"),
-    click("#stage"),
-  ]);
+  await click("#record");
+  await page.getByText("Replace take", { exact: true }).click();
+  await page.evaluate(() => {
+    window.savedOpen = window.open;
+    window.open = () => null;
+  });
+  await click("#stage");
+  await click("#openProjector");
+  await page.waitForSelector('#body:has-text("Allow pop-ups")');
+  await page.evaluate(() => {
+    window.open = window.savedOpen;
+  });
+  await click("#previewStage");
+  await page.waitForSelector('#skytext:has-text("D5")');
+  assert(!(await code.isVisible()));
+  assert(!(await page.locator("#stars").isVisible()));
+  const previewBeat = await page.locator("#stageMeter").textContent();
+  if (mobile) await click("#previewBlack");
+  else await page.keyboard.press("Alt+b");
+  await page.waitForSelector("body.dark", { state: "attached" });
+  assert(!(await page.locator("#canvas").isVisible()));
+  await page.waitForTimeout(950);
+  await page.waitForFunction(() => window.signalLevel() > 0.001);
+  if (mobile) await page.touchscreen.tap(100, 140);
+  else await page.keyboard.press("Alt+b");
+  await page.waitForFunction(
+    (before) => document.getElementById("stageMeter").textContent !== before,
+    previewBeat,
+  );
+  if (mobile) await click("#returnStage");
+  else await page.keyboard.press("Escape");
+  assert(await code.isVisible());
+  const connect = async () => {
+    await click('#stage:text("Stage")');
+    const [projector] = await Promise.all([
+      page.waitForEvent("popup"),
+      click("#openProjector"),
+    ]);
+    projector.on("pageerror", (e) => errors.push(e.message));
+    return projector;
+  };
+  const stage = await connect();
   await stage.waitForSelector('#skytext:has-text("glass")');
   await stage.waitForSelector("#skytext mark.sounding");
+  assert(!(await stage.locator("#previewBar").isVisible()));
+  await click("#stage");
+  await stage.waitForSelector("body.dark", { state: "attached" });
+  assert(!(await stage.locator("#canvas").isVisible()));
+  assert(!(await stage.locator("#skytext").isVisible()));
+  await click("#stage");
+  await stage.waitForSelector("#skytext mark.active");
+  await click("#stageTools");
+  await click("#body input[type=checkbox]");
+  await stage.waitForSelector("#skytext:empty", { state: "attached" });
+  await click("#body input[type=checkbox]");
+  await click("#dismiss");
+  await stage.waitForSelector("#skytext mark.active");
+  if (!mobile) {
+    const lost = await stage.evaluate(() => {
+      const gl = document.getElementById("canvas").getContext("webgl2");
+      window.loss = gl?.getExtension("WEBGL_lose_context");
+      window.loss?.loseContext();
+      return !!window.loss;
+    });
+    if (lost) {
+      await stage.waitForSelector("#canvas.lost");
+      await page.waitForFunction(() => window.signalLevel() > 0.001);
+      await stage.evaluate(() => window.loss.restoreContext());
+      await stage.waitForSelector("#canvas:not(.lost)");
+      console.log("Projector WebGL context restored during recording");
+    }
+  }
+  await stage.reload();
+  await stage.waitForSelector('#skytext:has-text("D5")');
+  await code.fill("tempo 80\nhaze [ # private-sentinel");
+  await page.waitForSelector("#message.bad");
+  assert((await stage.locator("#skytext").innerText()).includes("D5"));
+  assert(
+    !(await stage.locator("body").innerText()).includes("private-sentinel"),
+  );
+  await click("#undo");
   await click("#library");
   await click('.lib-tab:text("Favorites")');
   assert(await page.isDisabled(".lib-listen"));
@@ -213,8 +288,21 @@ async function test(browser, mobile) {
   await click("#launch");
   await stage.waitForSelector('#skytext:has-text("at 24.1")');
   assert(!(await stage.locator("#skytext").innerText()).includes("private"));
-  assert.equal(await stage.locator("#skytext mark").count(), 1);
+  assert.equal(await stage.locator("#skytext mark.active").count(), 1);
+  await click("#stage");
+  await stage.waitForSelector("body.dark", { state: "attached" });
   await stage.close();
+  const again = await connect();
+  await again.waitForSelector("body.dark", { state: "attached" });
+  await click('#stage:text("Restore")');
+  await again.waitForSelector('#skytext:has-text("at 24.1")');
+  assert.equal(await page.evaluate(() => window.activePlayers.size), 1);
+  await page.waitForFunction(() => window.signalLevel() > 0.001);
+  await again.close();
+  await click('#record:has-text("End take")');
+  await page.waitForSelector(".clip");
+  assert((await page.locator(".clip").count()) >= 3);
+  await click("#dismiss");
   await click("#play");
   await click("#library");
   await page.getByText("Scene", { exact: true }).click();

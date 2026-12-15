@@ -55,6 +55,7 @@ static GLuint shader(GLenum kind, const char *src) {
   }
   return s;
 }
+API int rebuild(const char *, const char *);
 API int stage(const char *vert, const char *frag) {
   if (!SDL_Init(SDL_INIT_VIDEO))
     return 0;
@@ -76,6 +77,10 @@ API int stage(const char *vert, const char *frag) {
     return 0;
   FUNCS(LOAD)
 #endif
+  return rebuild(vert, frag);
+}
+// WebGL restores the context but discards programs, buffers and arrays.
+API int rebuild(const char *vert, const char *frag) {
   GLuint v = shader(GL_VERTEX_SHADER, vert),
          f = shader(GL_FRAGMENT_SHADER, frag);
   if (!v || !f)
@@ -105,13 +110,13 @@ typedef struct {
 } Point;
 static Point points[64];
 static int count;
-static void satellite(float cx, float cy, float angle, float aspect,
-                      int style) {
+static void satellite(float cx, float cy, float angle, float aspect, int style,
+                      float scale) {
   Point ring[4];
   for (int i = 0; i < 4; i++) {
     float u = angle + i * 1.5707963f;
-    ring[i] = (Point){cx + cosf(u) * .086f / aspect,
-                      cy + .025f * sinf(u),
+    ring[i] = (Point){cx + cosf(u) * .086f * scale / aspect,
+                      cy + .025f * scale * sinf(u),
                       .1f * sinf(u),
                       0,
                       0,
@@ -119,7 +124,7 @@ static void satellite(float cx, float cy, float angle, float aspect,
   }
   for (int i = 0; i < 4; i++)
     for (int pole = -1; pole <= 1; pole += 2) {
-      Point tip = {cx, cy + .124f * pole, 0, 0, 0, 0};
+      Point tip = {cx, cy + .124f * scale * pole, 0, 0, 0, 0};
       for (int j = 0; j < 3; j++) {
         Point p = j == 0 ? tip : ring[(i + j - 1) % 4];
         float light = .68f + .19f * pole + .21f * cosf(angle + i * 1.57f);
@@ -130,7 +135,33 @@ static void satellite(float cx, float cy, float angle, float aspect,
       }
     }
 }
-API void draw(int w, int h, double t, double pos, double a, double b) {
+#ifndef __EMSCRIPTEN__
+// SDL rasterizes the code on the UI thread. The stage shader composites
+// this transparent panel in the same context as the landscape.
+void set_panel(SDL_Surface *surface, int scale) {
+  static GLuint texture;
+  SDL_GL_MakeCurrent(window, context);
+  glUniform2f(glGetUniformLocation(program, "panelSize"), scale, 0);
+  if (!surface)
+    return;
+  if (!texture) {
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  }
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface->w, surface->h, 0, GL_RGBA,
+               GL_UNSIGNED_BYTE, surface->pixels);
+}
+void dark_stage(void) {
+  SDL_GL_MakeCurrent(window, context);
+  glClearColor(0, 0, 0, 1);
+  glClear(GL_COLOR_BUFFER_BIT);
+  SDL_GL_SwapWindow(window);
+}
+#endif
+API void draw(int w, int h, double t, double pos, double a, double b,
+              double energy) {
   if (!program || w < 1 || h < 1)
     return;
   SDL_GL_MakeCurrent(window, context);
@@ -139,7 +170,8 @@ API void draw(int w, int h, double t, double pos, double a, double b) {
   glEnable(GL_DEPTH_TEST);
   glClear(GL_DEPTH_BUFFER_BIT);
   glUniform2f(glGetUniformLocation(program, "size"), w, h);
-  glUniform4f(glGetUniformLocation(program, "music"), t, a, b, 0);
+  glUniform4f(glGetUniformLocation(program, "music"), t, a, b, energy);
+  float scale = fminf(1.f, aspect / 1.55f);
   count = 0;
   points[count++] = (Point){-1, -1, .9f, -1, 0, 0};
   points[count++] = (Point){3, -1, .9f, -1, 0, 0};
@@ -147,9 +179,9 @@ API void draw(int w, int h, double t, double pos, double a, double b) {
   for (int i = 0; i < 2; i++) {
     double phase = 6.283185307 * pos / (i ? b : a);
     float x = (i ? .61f : .45f) * cos(phase);
-    satellite(2 * x / aspect,
-              .14f + .288f * sin(phase) + 2 * x * (i ? -.16f : .21f),
-              t * 1.35 + i, aspect, i);
+    satellite(2 * x * scale / aspect,
+              .14f + scale * (.288f * sin(phase) + 2 * x * (i ? -.16f : .21f)),
+              t * 1.35 + i, aspect, i, scale * (1.f + .17f * energy));
   }
   glBufferData(GL_ARRAY_BUFFER, sizeof(Point) * count, points, GL_STREAM_DRAW);
   glDrawArrays(GL_TRIANGLES, 0, count);

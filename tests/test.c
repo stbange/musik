@@ -184,7 +184,11 @@ int main(void) {
   for (int i = 1; i <= 3; i++) {
     frames(1);
     CHECK(state(4) == i);
-    frames(11999);
+    CHECK(pulse() > .99 && pulse() <= 1);
+    frames(5999);
+    CHECK(fabs(pulse() - .125) < 1e-6);
+    frames(6000);
+    CHECK(pulse() == 0);
   }
   frames(72000);
   CHECK(state(4) == 3);
@@ -194,10 +198,10 @@ int main(void) {
   frames(36001);
   CHECK(!state(4));
   CHECK(!*parse("tempo 80\nglass [Bb3+D4+F4+A4 - .] transpose -2"));
-  CHECK(field(0, 0, 2) == 56 && field(0, 0, 3) == 60 &&
-        field(0, 0, 4) == 63 && field(0, 0, 5) == 67);
-  CHECK(field(0, 0, 6) == -1 && field(0, 1, 2) == -1 &&
-        field(0, 2, 5) == -1 && field(0, 0, INT32_MAX) == -1);
+  CHECK(field(0, 0, 2) == 56 && field(0, 0, 3) == 60 && field(0, 0, 4) == 63 &&
+        field(0, 0, 5) == 67);
+  CHECK(field(0, 0, 6) == -1 && field(0, 1, 2) == -1 && field(0, 2, 5) == -1 &&
+        field(0, 0, INT32_MAX) == -1);
   // Attacks are emitted once, after chance, gain and placement checks.
   stop();
   CHECK(!*parse("tempo 80\nglass [E4 .] transpose 12\nhaze [x] chance 0\n"
@@ -214,7 +218,7 @@ int main(void) {
   frames(1);
   CHECK(state(6) == 1 && state(7) == 1);
   stop();
-  CHECK(!state(6) && !state(7));
+  CHECK(!state(6) && !state(7) && !pulse());
   CHECK(!evidence());
   CHECK(attack_slot(-1) == -1 && attack_slot(TRACKS) == -1);
   CHECK(!*parse("tempo 80\nbell [C4] at 2.1\nhaze [C4 - - -]\nglass [A4 . E4] "
@@ -236,6 +240,7 @@ int main(void) {
   commit(3, 1, 0);
   frames(1);
   CHECK(!meeting_ticks() && evidence() == (32 | 64 | 128));
+  CHECK(pulse() > .49 && pulse() < .5);
   stop();
   CHECK(setup(load("docs/assets/voices.txt"), 44100) == 128);
   CHECK(!*parse("tempo 137\nhaze [.]"));

@@ -48,3 +48,15 @@ The audience view SHALL render a reactive 3D world from acknowledged playback st
 - **WHEN** the performer activates blackout while a song is playing
 - **THEN** the public surface goes dark without interrupting the audio or recording
 - **AND** restoring the view shows the current performance position
+
+#### Scenario: Recover while the stage is dark
+- **GIVEN** a performer is recording with blackout enabled
+- **WHEN** the projector window closes and the performer opens it again
+- **THEN** the new window stays black until the performer selects Restore
+- **AND** the recovered display follows the active beat with the original audio stream
+
+#### Scenario: The audience window falls behind
+- **GIVEN** the audience window stops acknowledging updates for two beats
+- **WHEN** it resumes receiving frames
+- **THEN** the studio sends the current musical state without replaying the intervening frames
+- **AND** the live stereo output matches an uninterrupted performance

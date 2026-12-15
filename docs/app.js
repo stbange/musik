@@ -49,6 +49,12 @@ let take = [],
   trainingSince = 0,
   reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let projector,
+  stagePort,
+  stageBusy = false,
+  stageDirty = false,
+  preview = false,
+  showCode = true,
+  stagePulse = 0,
   black = false,
   stagePos = 0,
   lengths = [4, 3],
@@ -1553,6 +1559,15 @@ $("about").onclick = () => {
 };
 document.addEventListener("keydown", (e) => {
   if (dialog.open || publicView) return;
+  if (e.altKey && (e.code === "KeyP" || e.code === "KeyB")) {
+    e.preventDefault();
+    if (!e.repeat) e.code === "KeyP" ? previewStage(!preview) : blackout();
+    return;
+  }
+  if (preview) {
+    if (e.key === "Escape") previewStage(false);
+    return;
+  }
   if (e.altKey && /^Digit[1-9]$/.test(e.code)) {
     e.preventDefault();
     if (!e.repeat) cue(Number(e.code.at(-1)) - 1);
@@ -1571,104 +1586,239 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") $("cancel").click();
 });
 
+// Only the acknowledged score crosses the port. Never forward the draft,
+// full worklet message, project or even comments in a playing score.
 function sendStage() {
-  if (!projector || projector.closed) return;
-  const text = live
-    ? live.rows
-        .map(
-          (r) =>
-            r.voice +
-            "  [" +
-            r.notes.map((n) => n.text).join(" ") +
-            "]" +
-            modifiers(r),
-        )
-        .join("\n")
-    : "";
-  projector.postMessage(
-    {
-      text,
-      lengths,
-      pos: meter ? meter.local + meter.fraction : 0,
-      black,
-      triggers: meter?.triggers || 0,
-      slots: live
-        ? live.rows.map((r) => slotAt(r, meter.local + meter.fraction))
-        : [],
-    },
-    location.origin,
-  );
+  // One frame in flight. A slow projector catches up directly to the
+  // latest beat without accumulating a queue of obsolete graphics.
+  if (stageBusy) stageDirty = true;
+  if ((!stagePort || stageBusy) && !preview) return;
+  const pos = meter ? meter.local + meter.fraction : 0;
+  const code = live && showCode && !black;
+  if (code)
+    live.publicText ??= live.rows
+      .map(
+        (r) =>
+          r.voice +
+          "  [" +
+          r.notes.map((n) => n.text).join(" ") +
+          "]" +
+          modifiers(r),
+      )
+      .join("\n");
+  const data = black
+    ? { black: true }
+    : {
+        pos,
+        lengths,
+        reduced,
+        pulse: meter?.pulse || 0,
+        text: code ? live.publicText : "",
+        tempo: code ? meter.tempo : 0,
+        beat: code ? meter.beat : 0,
+        triggers: code ? meter.triggers : 0,
+        slots: code ? live.rows.map((r) => slotAt(r, pos)) : [],
+      };
+  if (stagePort && !stageBusy) {
+    stageBusy = true;
+    stagePort.postMessage(data);
+  }
+  if (preview) present(data);
 }
-$("stage").onclick = () => {
-  if (!projector || projector.closed) {
-    black = false;
-    projector = window.open(
-      "./index.html#stage",
-      "_blank",
-      "popup,width=1080,height=680",
-    );
-  } else black = !black;
-  if (!projector) {
-    modal("Stage unavailable");
+function present(d) {
+  document.body.classList.add("connected");
+  document.body.classList.toggle("dark", !!d.black);
+  if (d.black) return;
+  lengths = d.lengths;
+  stagePos = d.pos;
+  stagePulse = d.pulse;
+  reduced = d.reduced;
+  const clock = $("stageMeter"),
+    overlay = $("skytext");
+  const time = d.text ? position(d.beat) + "   /   " + d.tempo + " BPM" : "";
+  if (clock.textContent !== time) clock.textContent = time;
+  const key = d.text + ":" + d.slots.join(",") + ":" + d.triggers;
+  if (overlay.dataset.frame === key) return;
+  overlay.dataset.frame = key;
+  if (overlay.dataset.score !== d.text) {
+    overlay.dataset.score = d.text;
+    overlay.replaceChildren();
+    if (!d.text) return;
+    for (const line of d.text.split("\n")) {
+      const start = line.indexOf("[") + 1,
+        end = line.indexOf("]");
+      const el = append(overlay, "div", line.slice(0, start));
+      line
+        .slice(start, end)
+        .split(" ")
+        .forEach((token, i) => {
+          if (i) el.append(" ");
+          append(el, "mark", token);
+        });
+      el.append(line.slice(end));
+    }
+  }
+  Array.from(overlay.children).forEach((el, i) => {
+    const cell = el.children[d.slots[i]];
+    const old = el.querySelector(".active");
+    if (old !== (cell ?? null)) {
+      old?.removeAttribute("class");
+      if (!cell) {
+        el.scrollLeft = 0;
+        return;
+      }
+      cell.className = "active";
+      const x = cell.offsetLeft;
+      if (
+        x < el.scrollLeft ||
+        x + cell.offsetWidth > el.scrollLeft + el.clientWidth
+      )
+        el.scrollLeft = Math.max(0, x - el.clientWidth / 3);
+    }
+    cell?.classList.toggle("sounding", !!(d.triggers & (1 << i)));
+  });
+}
+function stageControls() {
+  $("stage").textContent = projector
+    ? black
+      ? "Restore"
+      : "Blackout"
+    : "Stage";
+  $("stageTools").hidden = !projector;
+  $("previewBlack").textContent = black ? "Restore" : "Blackout";
+}
+function blackout() {
+  if (!projector && !preview) return;
+  black = !black;
+  stageControls();
+  sendStage();
+}
+function previewStage(on) {
+  if (dialog.open) dialog.close();
+  preview = on;
+  document.body.classList.toggle("preview", on);
+  document.body.classList.toggle("public", on);
+  if (on) {
+    earn(1024);
+    sendStage();
+    $("returnStage").focus();
+  } else {
+    document.body.classList.remove("dark", "connected");
+    if (!projector) black = false;
+    $("stage").focus({ preventScroll: true });
+  }
+  stageControls();
+}
+function disconnectStage() {
+  stagePort?.close();
+  stagePort = null;
+  projector = null;
+  stageControls();
+}
+function stageSetup(blocked = false) {
+  modal("Audience display");
+  if (blocked)
     append(
       body,
       "p",
-      "Allow pop-ups to open the audience window on a separate display.",
+      "Allow pop-ups for this site or choose Preview here.",
+      "bad",
     );
-    return;
-  }
-  $("stage").textContent = black ? "Restore" : "Blackout";
-  sendStage();
-};
+  append(
+    body,
+    "p",
+    "Use an extended display to keep drafts private. A mirrored screen shows your editor.",
+  );
+  if (black)
+    append(body, "p", "Blackout is on. Use Restore when you are ready.");
+  if (!projector)
+    button(body, "Open projector", () => {
+      projector = window.open(
+        "./index.html#stage",
+        "_blank",
+        "popup,width=1080,height=680",
+      );
+      if (!projector) return stageSetup(true);
+      dialog.close();
+      stageControls();
+    }).id = "openProjector";
+  else
+    button(body, "Close projector", () => {
+      projector?.close();
+      disconnectStage();
+      dialog.close();
+    });
+  button(body, "Preview here", () => previewStage(true)).id = "previewStage";
+  append(
+    body,
+    "p",
+    "Preview fills this screen. Press Esc or tap Back to studio to edit again.",
+  );
+  const label = append(body, "label", "");
+  const check = append(label, "input", "");
+  check.type = "checkbox";
+  check.checked = showCode;
+  check.onchange = () => {
+    showCode = check.checked;
+    sendStage();
+  };
+  label.append(" Show live code and beat counter");
+  append(
+    body,
+    "p",
+    "Alt + P toggles preview. Alt + B blacks out both views. Tap a dark preview to restore.",
+  );
+}
+$("stage").onclick = () => (projector ? blackout() : stageSetup());
+$("stageTools").onclick = () => stageSetup();
+$("returnStage").onclick = () => previewStage(false);
+$("previewBlack").onclick = blackout;
 window.onmessage = (e) => {
   if (e.origin !== location.origin) return;
   if (
     publicView &&
     opener &&
     e.source === opener &&
-    Array.isArray(e.data?.slots)
+    e.data === "stage" &&
+    e.ports?.length === 1
   ) {
-    const overlay = $("skytext");
-    const key =
-      e.data.text + ":" + e.data.slots.join(",") + ":" + e.data.triggers;
-    if (overlay.dataset.frame !== key) {
-      overlay.replaceChildren();
-      overlay.dataset.frame = key;
-      e.data.text.split("\n").forEach((line, i) => {
-        const tokens = line
-          .slice(line.indexOf("[") + 1, line.indexOf("]"))
-          .split(" ");
-        const el = append(overlay, "div", line.slice(0, line.indexOf("[") + 1));
-        tokens.forEach((val, j) => {
-          if (j) el.append(" ");
-          const active = j === e.data.slots[i];
-          append(
-            el,
-            active ? "mark" : "span",
-            val,
-            active && e.data.triggers & (1 << i) ? "sounding" : "",
-          );
-        });
-        el.append(line.slice(line.indexOf("]")));
-      });
-    }
-    lengths = e.data.lengths;
-    stagePos = e.data.pos;
-    document.querySelector(".sky").style.visibility = e.data.black
-      ? "hidden"
-      : "visible";
+    stagePort?.close();
+    stagePort = e.ports[0];
+    stagePort.onmessage = ({ data }) => {
+      present(data);
+      stagePort.postMessage("shown");
+    };
   } else if (
     !publicView &&
     projector &&
     e.source === projector &&
     e.data === "ready"
   ) {
+    stagePort?.close();
+    const { port1, port2 } = new MessageChannel();
+    stagePort = port1;
+    stageBusy = stageDirty = false;
+    port1.onmessage = () => {
+      if (stagePort !== port1) return;
+      stageBusy = false;
+      if (stageDirty) {
+        stageDirty = false;
+        sendStage();
+      }
+    };
+    projector.postMessage("stage", location.origin, [port2]);
     earn(1024);
     sendStage();
   }
 };
+if (!publicView)
+  window.addEventListener("pagehide", () =>
+    stagePort?.postMessage({ black: true }),
+  );
+
 $("motion").onclick = () => {
   reduced = !reduced;
+  sendStage();
   $("motion").textContent = reduced ? "Move sky" : "Pause sky";
   document.body.classList.toggle("still", reduced);
 };
@@ -1705,10 +1855,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (now - lastFrame < 33) return;
   lastFrame = now;
-  if (projector?.closed) {
-    projector = null;
-    $("stage").textContent = "Stage";
-  }
+  if (projector?.closed) disconnectStage();
+  if (publicView && opener?.closed) document.body.classList.add("dark");
   if (meter) {
     stagePos = meter.local + meter.fraction;
     $("counter").textContent = position(meter.beat);
@@ -1732,8 +1880,9 @@ function frame(now) {
       v.token?.classList.toggle("sounding", triggered);
     });
   }
-  if (sky) {
+  if (sky && !document.body.classList.contains("dark")) {
     const box = canvas.getBoundingClientRect();
+    if (!box.width) return;
     const w = Math.min(1600, Math.round(box.width)),
       h = Math.max(1, Math.round((box.height * w) / box.width));
     if (canvas.width !== w || canvas.height !== h) {
@@ -1747,6 +1896,7 @@ function frame(now) {
       reduced ? Math.floor(stagePos) : stagePos,
       lengths[0],
       lengths[1],
+      reduced ? 0 : publicView ? stagePulse : meter?.pulse || 0,
     );
   }
 }
@@ -1765,6 +1915,15 @@ async function boot() {
   ]);
   mod = m;
   sky = m.ccall("stage", "number", ["string", "string"], [vert, frag]);
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    sky = false;
+    canvas.classList.add("lost");
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    sky = m.ccall("rebuild", "number", ["string", "string"], [vert, frag]);
+    canvas.classList.toggle("lost", !sky);
+  });
   if (!sky) $("night").textContent = "Graphics unavailable · try WebGL 2";
   if (publicView) {
     opener?.postMessage("ready", location.origin);

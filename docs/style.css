@@ -487,7 +487,29 @@ dialog .bar {
   text-shadow: 0 2px 6px #000;
   pointer-events: none;
 }
+html.projector,
+body.public,
+body.dark .sky {
+  background: black;
+}
+html.projector body:not(.connected),
+body.dark .sky > :not(#previewBar) {
+  visibility: hidden;
+}
+body.public {
+  overflow: hidden;
+}
+body.public main {
+  position: fixed;
+  inset: 0;
+}
 body.public header,
+body.public #stars,
+body:not(.preview) #previewBar,
+body:not(.public) #skytext,
+body:not(.public) #stageMeter,
+#stageMeter:empty,
+body.dark #returnStage,
 body.public main > :not(.sky),
 body.public #motion,
 body.public #phase,
@@ -759,20 +781,69 @@ body.public .sky {
   animation: none;
 }
 #skytext {
-  max-width: 90vw;
-  max-height: 85dvh;
-  overflow: hidden;
-  font-size: clamp(12px, 1.9vw, 29px);
+  width: 90vw;
+  font-size: min(clamp(14px, 1.9vw, 29px), max(10px, 3.2dvh));
+  line-height: 1.5;
+}
+#previewBar,
+#stageMeter {
+  position: absolute;
+  top: 4%;
+  background: #0d0e1fc9;
+  border-radius: 8px;
+}
+#stageMeter {
+  left: 5%;
+  color: var(--mint);
+  padding: 8px 12px;
+  font: clamp(12px, 1.4vw, 20px) var(--mono);
+  white-space: pre;
+}
+#previewBar {
+  right: 5%;
+}
+body.dark #previewBar,
+body.dark #previewBlack {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+@media (max-width: 530px) {
+  .preview #skytext {
+    bottom: max(7%, 46px);
+  }
+  .preview #stageMeter {
+    top: auto;
+    bottom: 1%;
+  }
+  #stageTools {
+    padding: 6px;
+  }
+  header .right {
+    gap: 0;
+  }
+  header button {
+    padding-inline: 8px;
+  }
 }
 #skytext div {
   background: #0d0e1fc9;
   margin-top: 3px;
   padding: 2px 8px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  position: relative;
+  overflow: hidden;
+  max-width: 100%;
   width: fit-content;
 }
+#skytext div:not(:has(.active)) {
+  color: #c2bed8;
+}
 #skytext mark {
+  background: transparent;
+  color: inherit;
+}
+#skytext mark.active {
   background: var(--mint);
   color: #142436;
   text-shadow: none;

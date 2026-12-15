@@ -18,7 +18,18 @@ haze   [D3 - - -]
 glass  [A4 . D5]
 ```
 
-Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library selections open a preview. Choose **Layer** to add a phrase or **Keep as draft** to replace the current score. **Stage** opens a second window showing active musical tokens and the reactive landscape. Use an extended desktop. The same button blacks out the stage. Allow pop-ups to use it. Closing it leaves the music running.
+Open **Syntax** for note names, holds, chords, subdivisions, volume and seeded probability. Click an instrument name to adjust layer settings. Drag its handle to reorder or use Move up/down. Library selections open a preview. Choose **Layer** to add a phrase or **Keep as draft** to replace the current score.
+
+## Soundcheck
+
+Press **Play** and choose **Stage**. The diamonds track the first two repeating phrases. Played notes light up the sky and water. The code follows the live version, with the current cell highlighted and triggered notes underlined. Comments and private edits stay in the studio.
+
+- **One screen** · Choose **Preview here** or press Alt + P. Tap **Back to studio** or press Escape to resume editing. A mirrored display shows the studio when you return.
+- **Two screens** · Extend the desktop, choose **Open projector** and move the new window to the audience screen. Allow pop-ups if needed. Only the studio plays audio. Use **•••** to hide the code and counter or close the projector.
+- **Blackout** · Press Alt + B or choose **Blackout**. The music and recording continue. Press the shortcut again, tap the dark preview or choose **Restore**. A projector reopened during blackout stays dark.
+- **Rehearse recovery** · Record the starter loop. Edit D5 to E5, then Launch. Close the audience window and open it again from Stage. Check the beat counter and end the take. Replay both sections in Timeline.
+
+Keep the studio in the foreground. WebGL 2 is needed for the landscape. If the browser restores a lost graphics context, Musik rebuilds the scene. If the window stays blank, close it and open a new projector. The display follows the engine clock. Output latency and projector lag depend on the device.
 
 ## Find a counterline
 
@@ -164,7 +175,11 @@ Code and documentation use [MIT](LICENSE). Original artwork, voices, scores and 
 
 ## Desktop preview
 
-The native build currently supports editing plain loop scores, playback, keyboard launch and a separate GL stage. Use F5 to play or stop, Ctrl/⌘ + Enter to launch, Escape to cancel, F2 to show the stage and Ctrl/⌘ + S to save to the displayed user-data path. Open a score by passing its path to the executable. Click notes to cycle pitches or right-click for a rest. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, persistent progress and missions 10–12 are available in the browser.
+The native build currently supports editing plain loop scores, playback, keyboard launch and a separate GL stage. Use F5 to play or stop, Ctrl/⌘ + Enter to launch, Escape to cancel and Ctrl/⌘ + S to save to the displayed user-data path. Open a score by passing its path to the executable.
+
+On an extended desktop, press **F2** to show or hide the OpenGL audience window. Use **F6** for blackout and restore, **F7** for reduced motion and **F8** to hide or show live code. The stage window accepts only those four keys.
+
+Click notes to cycle pitches or right-click for a rest. Use F1 for hints, F3 to cycle through missions 1–9 and free play, and F4 to retry with the starter. Ctrl/⌘ + Z restores the last draft. The library, timeline, persistent progress and missions 10–12 are available in the browser.
 
 Download a platform artifact from [Verify Musik](https://github.com/stbange/musik/actions/workflows/verify.yml) when available. Extract the entire folder and run `musik` or `musik.exe`. On Linux and macOS use `chmod +x musik` if extraction lost the executable permission. Desktop builds are unsigned.
 

@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
+    <script>
+      if (location.hash === "#stage")
+        document.documentElement.classList.add("projector");
+    </script>
     <title>Musik · Orbit Studio</title>
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -26,6 +30,14 @@
       <div class="right">
         <button id="files">Project <span>⌄</span></button
         ><button id="stage">Stage</button>
+        <button
+          id="stageTools"
+          hidden
+          aria-label="Audience display options"
+          title="Audience display options"
+        >
+          •••
+        </button>
       </div>
     </header>
     <main>
@@ -40,7 +52,12 @@
           <i></i><span id="night">01 &nbsp; / &nbsp; Dawn Observatory</span>
         </div>
         <div id="phase"></div>
+        <div id="stageMeter"></div>
         <div id="skytext"></div>
+        <div id="previewBar">
+          <button id="previewBlack">Blackout</button>
+          <button id="returnStage">Back to studio</button>
+        </div>
         <div id="stars" aria-hidden="true"></div>
         <button
           id="motion"

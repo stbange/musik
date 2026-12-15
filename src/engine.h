@@ -42,6 +42,7 @@ API float *render(int n);
 // the trigger indication until each row reaches its next cell.
 API int state(int key);
 API double phase(void);
+API double pulse(void);
 API char *input(void);
 int attack_slot(int row);
 API int meeting_ticks(void);

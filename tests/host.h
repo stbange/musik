@@ -24,6 +24,23 @@ static bool host_checks(void) {
   quit = false;
   press(SDLK_F2, false);
   REQUIRE(visible);
+  press(SDLK_F6, false);
+  REQUIRE(black);
+  press(SDLK_F2, false);
+  press(SDLK_F2, false);
+  REQUIRE(black && visible);
+  dark_stage();
+  drawdesk(0, 0, 0, 0);
+  press(SDLK_F6, false);
+  press(SDLK_F7, false);
+  REQUIRE(!black && still);
+  press(SDLK_F7, false);
+  SDL_Event stagekey = {0};
+  stagekey.type = SDL_EVENT_KEY_DOWN;
+  stagekey.key.windowID = SDL_GetWindowID(stage_window());
+  stagekey.key.key = SDLK_F5;
+  event(stagekey, &quit);
+  REQUIRE(!running && !still);
   e.window.windowID = SDL_GetWindowID(stage_window());
   event(e, &quit);
   REQUIRE(!quit && !visible);
@@ -52,6 +69,7 @@ static bool host_checks(void) {
   REQUIRE(strstr(text, "preserve me"));
   press(SDLK_Z, true);
   e.type = SDL_EVENT_TEXT_INPUT;
+  e.text.windowID = SDL_GetWindowID(desk);
   e.text.text = "!";
   event(e, &quit);
   REQUIRE(*error);
@@ -108,12 +126,26 @@ static bool host_checks(void) {
   // Feed the callback deterministically under the recursive stream lock.
   SDL_LockAudioStream(stream);
   mix(NULL, stream, 8, 0);
+  Display *before = published(state(0));
+  REQUIRE(before && !strstr(before->rows[0].line, "#"));
+  REQUIRE(!strcmp(before->rows[1].line, "glass  [A4 . D5]"));
   click((SDL_MouseButtonEvent){.x = 210, .y = 255});
   press(SDLK_RETURN, true);
+  REQUIRE(published(state(0)) == before);
+  REQUIRE(!strstr(before->rows[1].line, "E5"));
   for (int block = 0; block < 38; block++)
     mix(NULL, stream, BLOCK * 8, 0);
   REQUIRE(observed & 1);
+  REQUIRE(strstr(published(state(0))->rows[1].line, "E5"));
+  int current = state(0);
   SDL_UnlockAudioStream(stream);
+  captions(1080, 600, current, 2, 2, 2);
+  REQUIRE(ink && panel);
+  draw(1080, 600, 0, 2, 4, 3, .4);
+  press(SDLK_F8, false);
+  REQUIRE(hide_code);
+  captions(1080, 600, current, 2, 2, 0);
+  press(SDLK_F8, false);
   drawdesk(2, 2, revision, 0);
   REQUIRE(progress == 1 && !retry);
   press(SDLK_F3, false);
@@ -134,5 +166,22 @@ static bool host_checks(void) {
   SDL_UnlockAudioStream(stream);
   press(SDLK_F5, false);
   REQUIRE(!running);
+  REQUIRE(!published(0));
+  replace(0, strlen(text),
+          "tempo 90\nbell [C#4+D4 .] step 1/2 vol 85 chance 80 transpose -2 at "
+          "2.3 # secret");
+  REQUIRE(!*error);
+  prepare_display(&displays[0]);
+  REQUIRE(!strcmp(
+      displays[0].rows[0].line,
+      "bell  [C#4+D4 .] step 1/2 vol 85 chance 80 transpose -2 at 2.3"));
+  captions(360, 640, revision, 1, 1, 0);
+  captions(360, 640, revision, 6, 6, 1);
+  Uint8 red, green, blue, alpha;
+  REQUIRE(SDL_ReadSurfacePixel(panel, 8 + 8 * displays[0].rows[0].start[0],
+                               TRACKS * 16 + 12, &red, &green, &blue, &alpha));
+  REQUIRE(red == 255 && green == 181 && blue == 139 && alpha == 255);
+  replace(0, strlen(text), initial);
+  REQUIRE(!*error);
   return true;
 }

@@ -2,6 +2,10 @@ in vec3 tint;
 out vec4 frag;
 uniform vec2 size;
 uniform vec4 music;
+#ifndef GL_ES
+uniform sampler2D panel;
+uniform vec2 panelSize;
+#endif
 float hash(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*.1031);
  p3+=dot(p3,p3.yzx+33.33);
@@ -18,6 +22,12 @@ vec3 sky(vec2 p){
  vec3 c=mix(vec3(1.,.51,.39),vec3(.39,.25,.52),smoothstep(.0,.32,p.y));
  c=mix(c,vec3(.075,.085,.23),smoothstep(.18,.7,p.y));
  float d=distance(p,vec2(0.,.19));
+ // The lake reflects the same light as the sky on each attack.
+ float arc=.48+.065*sin(p.x*4.+music.x*.21)+.02*sin(p.x*12.);
+ float veil=max(0.,1.-abs(p.y-arc)*6.);
+ c+=mix(vec3(.07,.19,.2),vec3(.17,.09,.23),.5+.5*sin(p.x*5.))*
+    (.24+.76*music.w)*veil*veil*(.35+.65*noise(p.x*55.+music.x*.85));
+ c+=vec3(.14,.078,.025)*music.w*max(0.,1.-2.*d);
  c+=vec3(.36,.14,.08)*exp(-d*3.);
  vec2 star=floor(p*160.);
  float h=hash(star);
@@ -32,6 +42,16 @@ vec3 sky(vec2 p){
  return c;
 }
 void main(){
+#ifndef GL_ES
+ if(panelSize.x>0.){
+  ivec2 extent=textureSize(panel,0);
+  ivec2 at=ivec2(gl_FragCoord.xy/panelSize.x)-ivec2(12);
+  if(all(greaterThanEqual(at,ivec2(0)))&&all(lessThan(at,extent))){
+   vec4 ink=texelFetch(panel,ivec2(at.x,extent.y-1-at.y),0);
+   if(ink.a>.5){frag=ink;return;}
+  }
+ }
+#endif
  if(tint.r>=0.){frag=vec4(tint,1.);return;}
  vec2 pixel=floor(gl_FragCoord.xy/max(1.,floor(size.y/150.)));
  vec2 p=(pixel+.5)*max(1.,floor(size.y/150.))/size-vec2(.5,.32);
@@ -61,7 +81,7 @@ void main(){
  // Twin ellipse paths carry the phase markers
  for(int i=0;i<2;i++){
   float r=i==0?.45:.61;
-  vec2 q=p-vec2(0.,.25);q.y-=q.x*(i==0?.21:-.16);
+  vec2 q=(p-vec2(0.,.25))/min(1.,size.x/size.y/1.55);q.y-=q.x*(i==0?.21:-.16);
   float a=length(q/vec2(r,.144));
   vec3 tone=i==0?vec3(.51,1.,.91):vec3(1.,.73,.42);
   if(abs(a-1.)<.019)c=mix(c,tone,.57);

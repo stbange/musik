@@ -7,7 +7,9 @@
 
 extern int stage(const char *, const char *);
 extern SDL_Window *stage_window(void);
-extern void draw(int, int, double, double, double, double);
+extern void draw(int, int, double, double, double, double, double);
+extern void dark_stage(void);
+extern void set_panel(SDL_Surface *, int);
 extern int lessons(const char *);
 extern const char *lesson(int, int, int);
 
@@ -16,7 +18,7 @@ static SDL_Window *desk;
 static SDL_Renderer *renderer;
 static char text[MAX_TEXT + 1], previous[MAX_TEXT + 1], status[128];
 static int cursor, last_cursor, revision;
-static bool running, visible;
+static bool running, visible, black, still;
 static const char *error;
 static int level = 1, hint, progress;
 static bool retry;
@@ -40,10 +42,142 @@ static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
     frames -= k;
   }
 }
+// At most one live and one pending revision exist. Keep only musical
+// tokens for the projector, so a draft, file path or comment can't appear.
+typedef struct {
+  int length, division, at;
+  int start[STEPS], width[STEPS];
+  char line[STEPS * 16 + 128]; // four pitches per cell, voice and modifiers
+} Caption;
+typedef struct {
+  int id, count, tempo;
+  Caption rows[TRACKS];
+} Display;
+static Display displays[2];
+static SDL_Surface *panel;
+static SDL_Renderer *ink;
+static bool hide_code;
+
+static Display *published(int id) {
+  for (int i = 0; i < 2; i++)
+    if (id && displays[i].id == id)
+      return &displays[i];
+  return NULL;
+}
+
+static void prepare_display(Display *d) {
+  d->id = revision;
+  d->count = draft.count;
+  d->tempo = draft.tempo;
+  for (int i = 0; i < d->count; i++) {
+    Track *r = &draft.rows[i];
+    Caption *c = &d->rows[i];
+    c->division = r->division;
+    c->length = r->length;
+    c->at = r->at;
+    int n =
+        SDL_snprintf(c->line, sizeof c->line, "%s  [", bank[r->preset].name);
+    for (int j = 0; j < r->length; j++) {
+      Cell *cell = &r->cells[j];
+      if (j)
+        c->line[n++] = ' ';
+      c->start[j] = n;
+      c->width[j] = cell->to - cell->from;
+      memcpy(c->line + n, text + cell->from, c->width[j]);
+      n += c->width[j];
+    }
+    c->line[n++] = ']';
+    c->line[n] = 0;
+    if (r->division != 1)
+      n += SDL_snprintf(c->line + n, sizeof c->line - n, " step 1/%d",
+                        r->division);
+    if (r->gain != 100)
+      n += SDL_snprintf(c->line + n, sizeof c->line - n, " vol %d", r->gain);
+    if (r->chance != 100)
+      n += SDL_snprintf(c->line + n, sizeof c->line - n, " chance %d",
+                        r->chance);
+    if (r->transpose)
+      n += SDL_snprintf(c->line + n, sizeof c->line - n, " transpose %d",
+                        r->transpose);
+    if (r->at >= 0)
+      SDL_snprintf(c->line + n, sizeof c->line - n, " at %d.%d", r->at / 4 + 1,
+                   r->at % 4 + 1);
+  }
+}
+
+static void captions(int w, int h, int id, int beat, double pos, int triggers) {
+  static int previous_id, previous_tick, previous_mask, previous_w, previous_h;
+  Display *d = hide_code ? NULL : published(id);
+  if (!d) {
+    if (previous_id)
+      set_panel(NULL, 0);
+    previous_id = 0;
+    return;
+  }
+  // The grid changes at most twelve times a beat. Avoid drawing and
+  // uploading a fresh texture for every frame of the landscape.
+  int tick = (int)(pos * 12);
+  if (previous_id == id && previous_tick == tick && previous_mask == triggers &&
+      previous_w == w && previous_h == h)
+    return;
+  previous_id = id;
+  previous_tick = tick;
+  previous_mask = triggers;
+  previous_w = w;
+  previous_h = h;
+  if (!panel) {
+    panel = SDL_CreateSurface(640, (TRACKS + 1) * 16, SDL_PIXELFORMAT_RGBA32);
+    if (panel)
+      ink = SDL_CreateSoftwareRenderer(panel);
+  }
+  if (!ink)
+    return;
+  int scale = SDL_max(1, SDL_min(w / 500, h / 240));
+  int chars = SDL_clamp((w / scale - 40) / 8, 1, 76);
+  SDL_SetRenderDrawColor(ink, 0, 0, 0, 0);
+  SDL_RenderClear(ink);
+  int top = (TRACKS - d->count) * 16;
+  SDL_SetRenderDrawColor(ink, 114, 238, 211, 255);
+  SDL_RenderDebugTextFormat(ink, 8, top + 3, "%02d.%d  /  %d BPM", beat / 4 + 1,
+                            beat % 4 + 1, d->tempo);
+  for (int i = 0; i < d->count; i++) {
+    Caption *c = &d->rows[i];
+    int slot = c->at < 0     ? (int)(pos * c->division) % c->length
+               : pos < c->at ? -1
+                             : (int)((pos - c->at) * c->division);
+    bool active = slot >= 0 && slot < c->length;
+    int shift =
+        active ? SDL_max(0, c->start[slot] + c->width[slot] - chars) : 0;
+    int y = top + (i + 1) * 16;
+    SDL_FRect bg = {0, y, 16 + 8 * SDL_min(chars, (int)strlen(c->line) - shift),
+                    14};
+    SDL_SetRenderDrawColor(ink, 13, 14, 31, 255);
+    SDL_RenderFillRect(ink, &bg);
+    if (active) {
+      SDL_FRect mark = {8 + (c->start[slot] - shift) * 8, y, c->width[slot] * 8,
+                        14};
+      SDL_SetRenderDrawColor(ink, 34, 99, 108, 255);
+      SDL_RenderFillRect(ink, &mark);
+      if (triggers & (1 << i)) {
+        mark.y += 12;
+        mark.h = 2;
+        SDL_SetRenderDrawColor(ink, 255, 181, 139, 255);
+        SDL_RenderFillRect(ink, &mark);
+      }
+    }
+    SDL_SetRenderDrawColor(ink, active ? 255 : 172, active ? 255 : 180, 255,
+                           255);
+    SDL_RenderDebugTextFormat(ink, 8, y + 3, "%.*s", chars, c->line + shift);
+  }
+  SDL_RenderPresent(ink);
+  set_panel(panel, scale);
+}
+
 static void launch(void) {
   if (*error)
     return;
   SDL_LockAudioStream(stream);
+  Display *pending = &displays[displays[0].id == state(0)];
   commit(++revision, !running, 0);
   if (!running)
     training_since = revision;
@@ -58,6 +192,7 @@ static void launch(void) {
   }
   running = true;
   SDL_UnlockAudioStream(stream);
+  prepare_display(pending);
   SDL_ResumeAudioStreamDevice(stream);
 }
 static void halt(void) {
@@ -135,7 +270,21 @@ static void key(SDL_KeyboardEvent ev) {
     if (level)
       practice(level, true);
     break;
+  case SDLK_F6:
+    if (visible && !ev.repeat)
+      black = !black;
+    break;
+  case SDLK_F8:
+    if (!ev.repeat)
+      hide_code = !hide_code;
+    break;
+  case SDLK_F7:
+    if (!ev.repeat)
+      still = !still;
+    break;
   case SDLK_F2:
+    if (ev.repeat)
+      break;
     visible = !visible;
     if (visible)
       SDL_ShowWindow(stage_window());
@@ -240,6 +389,10 @@ static void drawdesk(int beat, double local, int id, int queued) {
   SDL_snprintf(buf, sizeof buf, "Beat %d    Active %d    Queued %d    Draft %d",
                beat + 1, id, queued, revision + 1);
   label(15, 39, 0xf3c286, buf);
+  if (visible)
+    label(344, 39, 0x77edda,
+          black ? "F6 Restore   F7 Motion   F8 Code"
+                : "F6 Blackout  F7 Motion   F8 Code");
   label(15, 65, 0xa7adc8,
         "SOURCE   |   Click to position caret   Ctrl+Z undo   Ctrl+S save");
   int x = 15, y = 85, lines = 0;
@@ -373,9 +526,14 @@ static void event(SDL_Event ev, bool *quit) {
       visible = false;
     }
   }
-  if (ev.type == SDL_EVENT_KEY_DOWN)
-    key(ev.key);
-  if (ev.type == SDL_EVENT_TEXT_INPUT)
+  if (ev.type == SDL_EVENT_KEY_DOWN) {
+    bool projector = ev.key.windowID == SDL_GetWindowID(stage_window());
+    if (!projector || ev.key.key == SDLK_F2 || ev.key.key == SDLK_F6 ||
+        ev.key.key == SDLK_F7 || ev.key.key == SDLK_F8)
+      key(ev.key);
+  }
+  if (ev.type == SDL_EVENT_TEXT_INPUT &&
+      ev.text.windowID != SDL_GetWindowID(stage_window()))
     replace(cursor, cursor, ev.text.text);
   if (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
       ev.button.windowID == SDL_GetWindowID(desk)) {
@@ -444,7 +602,8 @@ int main(int argc, char **argv) {
     SDL_LockAudioStream(stream);
     int beat = state(2), id = state(0), queue = state(1);
     events = state(4);
-    double pos = state(3) + phase();
+    int triggers = state(7);
+    double pos = state(3) + phase(), energy = pulse();
     double period[2] = {4, 3};
     for (int i = 0, k = 0; id && i < active.count && k < 2; i++) {
       Track *row = &active.rows[i];
@@ -455,7 +614,13 @@ int main(int argc, char **argv) {
     if (visible) {
       int w, h;
       SDL_GetWindowSizeInPixels(stage_window(), &w, &h);
-      draw(w, h, SDL_GetTicks() * .001, pos, period[0], period[1]);
+      if (black)
+        dark_stage();
+      else {
+        captions(w, h, id, beat, pos, triggers);
+        draw(w, h, still ? 0 : SDL_GetTicks() * .001, still ? (int)pos : pos,
+             period[0], period[1], still ? 0 : energy);
+      }
     }
     drawdesk(beat, pos, id, queue);
     if (test && SDL_GetTicks() - start > 1200)
@@ -463,6 +628,9 @@ int main(int argc, char **argv) {
     SDL_Delay(16);
   }
   SDL_DestroyAudioStream(stream);
+  if (ink)
+    SDL_DestroyRenderer(ink);
+  SDL_DestroySurface(panel);
   SDL_Quit();
   return test && events < 2;
 }

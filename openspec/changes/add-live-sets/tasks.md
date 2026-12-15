@@ -11,7 +11,7 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
   - The browser fetches collection metadata and the score catalogue on first open. Automated desktop and touch checks cover lazy loading, three-beat results, key fitting and favorites after reload. Separate on-demand score packs remain open.
 - [ ] 1.5 Implement safe visual or isolated audible previews, Keep, Layer and Cancel. Capture the main mix and verify no cue tone leaks before Launch, including on device removal.
   - Stopped auditions use a short independent worklet. Live previews are visual only. The studio tests compare both audio channels across 700 buffers, check take and Stage isolation, and simulate a failed device. Hardware removal and independent cue monitoring remain open.
-- [ ] 1.6 Prototype a second desktop and same-origin browser window. Simulate blocked pop-ups, a single-screen phone and a closed stage. Document viable display and audio limits.
+- [x] 1.6 Prototype a second desktop and same-origin browser window. Simulate blocked pop-ups, a single-screen phone and a closed stage. Document viable display and audio limits.
 - [ ] 1.7 Publish a contributor guide with a sample pack, Lua mission and sprite replacement. Reproduce each change without changing the executable hash.
 
 ## 2. C · Evolving ambient material
@@ -38,9 +38,12 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 
 - [ ] 4.1 Add ordered set lists, dependency preflight, caching and transition memory estimates. With the network disconnected, launch each ready song and verify a deliberately unavailable one leaves the current song intact.
 - [ ] 4.2 Implement preloaded song changes, outgoing voice ramps, incoming tempo boundaries and continuous take capture. Verify no duplicate attacks, missing events or stuck voices across 100 transitions.
-- [ ] 4.3 Complete the audience renderer, active-code overlay and isolated public state feed. Check the [display contract](specs/performance-display/spec.md) with a private test string, a delayed launch and a rejected draft. Verify a single audio output.
+- [x] 4.3 Complete the audience renderer, active-code overlay and isolated public state feed. Check the [display contract](specs/performance-display/spec.md) with a private test string, a delayed launch and a rejected draft. Verify a single audio output.
+  - The browser sends public musical tokens over an origin- and window-checked channel with one frame in flight. The native projection holds two sanitized revisions and displays the one acknowledged by the mixer. Tests check delayed publication, redaction, highlights, stalled delivery and stereo continuity. Hardware latency calibration remains open.
 - [ ] 4.4 Add blackout, reconnect, single-screen preview, keyboard operation and touch recovery. Close windows, lose a graphics context and unplug a projector during recording. Validate the active state and clock after reconnection.
+  - The browser suite covers a blocked pop-up, touch and keyboard return, WebGL context loss where supported, reload and reconnect during capture. Both hosts retain blackout across projector closure. Physical cable removal and recovery still need a hardware rehearsal.
 - [ ] 4.5 Author missions 11–12 and a soundcheck guide. Rehearse a full transition and reopen the recorded set on native and mobile web.
+  - The README includes a soundcheck. The browser Soundcheck mission accepts a connected window or an explicit local preview. Native take recording and missions 10–12 remain open.
 - [ ] 4.6 Run a one-hour foreground show with three prepared songs, 100 live launches, network loss and projector recovery. Record device and timing data, compare replay and require zero audio underruns.
 
 ## 5. F · Release readiness

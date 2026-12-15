@@ -64,6 +64,13 @@ function testContext(publicView = false) {
     WebAssembly,
     matchMedia: () => ({ matches: false }),
     opener: { postMessage() {} },
+    MessageChannel: class {
+      port2 = { close() {}, postMessage: () => this.port1.onmessage() };
+      port1 = {
+        close() {},
+        postMessage: (data) => this.port2.onmessage?.({ data }),
+      };
+    },
     confirm: () => true,
     Musik: async () => app,
     fetch: async (url) => new Response(file(url)),
@@ -109,6 +116,120 @@ async function ready(t) {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
   throw Error("boot timeout");
+}
+function connectStage(t, frames) {
+  t.window.open = () => ({
+    postMessage(type, origin, [port]) {
+      assert.equal(type, "stage");
+      assert.equal(origin, t.window.location.origin);
+      port.onmessage = ({ data }) => {
+        frames.push(data);
+        if (!t.paused) port.postMessage("shown");
+      };
+    },
+    close() {
+      this.closed = true;
+    },
+  });
+  t.get("stage").click();
+  t.click("Open projector");
+  const origin = t.window.location.origin,
+    source = t.run("projector");
+  t.window.onmessage({ origin, source: {}, data: "ready" });
+  t.window.onmessage({
+    origin: "https://unrelated.invalid",
+    source,
+    data: "ready",
+  });
+  assert(!t.run("stagePort"));
+  t.window.onmessage({ origin, source, data: "ready" });
+}
+async function checkDisplay() {
+  const t = testContext(),
+    control = testContext();
+  await Promise.all([ready(t), ready(control)]);
+  const { get, window, document, run, tick, click } = t;
+  const key = (code) =>
+    document.dispatchEvent(
+      new window.KeyboardEvent("keydown", {
+        code,
+        key: code,
+        altKey: code.startsWith("Key"),
+      }),
+    );
+  const first = run("score") + "\n# secret-path";
+  const change = first.replace("D5", "E5");
+  const edit = (ctx, text) => ctx.run("edit(" + JSON.stringify(text) + ")");
+  const play = (n) => {
+    for (let i = 0; i < n; i++)
+      assert.deepEqual(tick(1, true), control.tick(1, true));
+  };
+  for (const ctx of [t, control]) {
+    edit(ctx, first);
+    await ctx.run("start()");
+  }
+  play(1);
+  get("record").click();
+  const frames = [];
+  connectStage(t, frames);
+  assert(frames[0].pulse > 0);
+  edit(t, "secret-invalid [");
+  assert(get("launch").disabled);
+  get("files").click();
+  play(30);
+  get("dismiss").click();
+  for (const ctx of [t, control]) {
+    edit(ctx, change);
+    ctx.get("launch").click();
+  }
+  key("KeyP");
+  assert(get("skytext").textContent.includes("D5"));
+  key("KeyB");
+  assert(document.body.classList.contains("dark"));
+  play(90);
+  assert.equal(JSON.stringify(frames.at(-1)), '{"black":true}');
+  get("previewBlack").click();
+  key("Escape");
+  assert(run("queued && !preview && !black"));
+  play(120);
+  assert(!/secret|E5|queued|invalid|hints/.test(JSON.stringify(frames)));
+  assert(frames.at(-1).text.includes("D5"));
+  play(50);
+  assert(frames.at(-1).text.includes("E5"));
+  assert(!JSON.stringify(frames).includes("secret"));
+  get("stageTools").click();
+  const check = get("body").querySelector("input");
+  check.click();
+  assert.equal(frames.at(-1).text, "");
+  assert.equal(frames.at(-1).slots.length, 0);
+  check.click();
+  click("Close projector");
+  const lost = new window.Event("webglcontextlost", { cancelable: true });
+  get("canvas").dispatchEvent(lost);
+  assert(lost.defaultPrevented && !run("sky"));
+  play(300);
+  get("canvas").dispatchEvent(new window.Event("webglcontextrestored"));
+  assert(run("sky && recording && take.length===2"));
+  connectStage(t, frames);
+  assert.equal(frames.at(-1).beat, 2);
+  assert(frames.at(-1).text.includes("E5"));
+  get("stageTools").click();
+  click("Preview here");
+  get("returnStage").click();
+  assert(run("!preview && recording"));
+  const n = frames.length;
+  t.paused = true;
+  play(600);
+  assert.equal(frames.length, n + 1);
+  t.paused = false;
+  run("stagePort.onmessage()");
+  assert.equal(frames.length, n + 2);
+  assert.equal(frames.at(-1).beat, 4);
+  window.dispatchEvent(new window.Event("pagehide"));
+  assert(frames.at(-1).black);
+  console.log(
+    "Private drafts, delayed publication, blackout and reconnect with uninterrupted stereo and capture passed",
+  );
 }
 async function solveMissions() {
   const t = testContext();
@@ -177,6 +298,7 @@ async function solveMissions() {
   hit("dismiss");
   window.open = () => ({ postMessage() {} });
   hit("stage");
+  t.click("Open projector");
   assert.equal(run("progress & 1024"), 0);
   window.onmessage({
     origin: window.location.origin,
@@ -512,8 +634,7 @@ async function browseSounds() {
   assert(!run("audition"));
   assert.deepEqual(tick(1, true), control.tick(1, true));
   const publicFrames = [];
-  window.open = () => ({ postMessage: (frame) => publicFrames.push(frame) });
-  get("stage").click();
+  connectStage(t, publicFrames);
   get("record").click();
   const captured = run("JSON.stringify(take)");
   await show();
@@ -574,6 +695,7 @@ async function browseSounds() {
 }
 
 async function tests() {
+  await checkDisplay();
   await browseSounds();
   await alternateMissions();
   await missionBoundaries();
@@ -888,6 +1010,7 @@ async function tests() {
   hit("cancel");
   window.open = () => null;
   hit("stage");
+  click("Open projector");
   assert(get("body").textContent.includes("Allow pop-ups"));
   hit("dismiss");
   run("frame(100)");
@@ -907,11 +1030,12 @@ async function tests() {
   tick(300);
   assert(run('live.text.includes("E5") && score.includes("F5")'));
   const messages = [];
-  window.open = () => ({ postMessage: (m) => messages.push(m) });
-  hit("stage");
+  connectStage(t, messages);
   hit("stage");
   assert(messages.at(-1).black);
   run("projector.closed=true;frame(300)");
+  connectStage(t, messages);
+  assert(messages.at(-1).black);
   hit("stage");
   assert(!messages.at(-1).black);
   assert(!messages.at(-1).text.includes("F5"));
@@ -968,13 +1092,16 @@ async function tests() {
   hit("dismiss");
   const stage = testContext(true);
   await ready(stage);
+  const port = { postMessage() {} };
   stage.window.onmessage({
     origin: stage.window.location.origin,
     source: stage.run("opener"),
-    data: messages.find((m) => m.text.includes("E5")),
+    data: "stage",
+    ports: [port],
   });
+  port.onmessage({ data: messages.find((m) => m.text?.includes("E5")) });
   assert(stage.get("skytext").textContent.includes("E5"));
-  assert(stage.get("skytext").querySelector("mark"));
+  assert(stage.get("skytext").querySelector("mark.active"));
   const broken = testContext();
   const backup = JSON.stringify({ score: init, sections: ["bad"], take: [] });
   broken.localStorage.setItem("musik-1", backup);
