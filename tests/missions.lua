@@ -13,7 +13,7 @@ debug.sethook(function(_,line)
 end, 'l')
 chunk()
 inspect(mission)
-for n=1,15 do
+for n=1,18 do
   assert(#mission(n,0,0)>2)
   assert(#mission(n,1,0)>15)
   for event=3,6 do assert(#mission(n,event,0)>15) end
@@ -25,11 +25,13 @@ for n=1,15 do
   assert((#mission(n,9,7)>0)==(n>=13))
   assert(#mission(n,9,8)>0)
   for code=1,6 do assert((#mission(n,9,code)>0)==(code>=2 and code<=5)) end
+  assert((#mission(n,10,0)>0)==(n>=16))
+  assert((#mission(n,11,0)>0)==(n>=16))
   assert(mission(n,2,0)=='')
   assert(mission(n,2,1 << (n-1))=='lit')
-  assert(mission(n,2,32767)=='lit')
+  assert(mission(n,2,262143)=='lit')
 end
-assert(mission(16,0,0)=='')
+assert(mission(19,0,0)=='')
 debug.sethook()
 local all, hits = 0,0
 for line in pairs(lines) do

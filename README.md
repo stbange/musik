@@ -145,12 +145,21 @@ The counter in the sky tracks the first two repeating phrases. The filled tile f
 | 6–9 · Closer through Slipstream | Launch a quieter layer, seeded chance, a chord and a double-speed phrase. Listen for each change. |
 | 10–12 · Take two through Night watch | Record two sections, open Stage, then replay a take all the way through. |
 | 13–15 · Open the sky through Same stars | Perform a sweep, transform a later pass and repeat a seeded bar. |
+| 16–18 · One exception through Shorter bridge | Change one repeat, cue a fuller beat and tighten a recording. |
 
-Only the selected mission earns a lantern. **Retry** resets the private draft to the starter in missions 1–9 and 13–15. Undo restores your draft until you leave the page. Missions 10–12 keep your arrangement. **Free play** hides the prompts and pauses scoring. **Missions** reopens any lesson. The browser remembers this choice and earned lanterns locally. Switching missions leaves playback alone.
+Only the selected mission earns a lantern. **Retry** resets the private draft to the starter in missions 1–9 and 13–15. Undo restores your draft until you leave the page. Missions 10–12 and 16–18 keep your draft and arrangement on Retry. **Free play** hides the prompts and pauses scoring. **Missions** reopens any lesson. The browser remembers this choice and earned lanterns locally. Switching missions leaves playback alone.
+
+### Rehearse an arrangement
+
+Choose any of these browser missions from **Missions**. While stopped, **Hear example** plays a short arrangement through your speakers without changing the draft, take or progress. **Hint** and the prompt inside **Timeline** guide you through your own version.
+
+- **16 · One exception**. Choose **Hear example → Append practice pair** to add a four-beat loop twice. **Undo order** removes the addition. Open **Section → Make unique** on the repeat. Tap the instrument names on the detached pass. Add `bell [A4] at 1.2` on a new line in Source. Return to **Timeline**, choose **Use draft** on that pass and **Replay**. Listen for the bell on its second beat. Use any voice at a new position within the clip. Finish in the same session while the linked passes are still in undo history.
+- **17 · Crossfade**. Choose **Hear example → Use starter**, press **Play**, then add `glass [E5 A4]` to the draft on a new line. **Cue bar 1** lets the old notes decay as the new phrase begins. The first beat must start more layers together than struck in the preceding beat. Cueing a saved section works too.
+- **18 · Shorter bridge**. Try the [Moonrise take](#rearrange-a-recorded-take) or record three clips with two launches. Allow at least two beats in the middle. End the take and shorten only the middle duration using the beat control or **Song order → Apply order**. Let **Replay** finish. The sources, start offsets, song boundaries and opening and closing durations must match **As played**. Try **Restore original** for another attempt.
 
 ### Rehearse evolving phrases
 
-Open **Missions → 13 · Open the sky**. While stopped, press **Hear example**. It plays through the main output, so check the volume first. The example uses its own audio player and leaves the draft, take, stage and lanterns alone. During playback, **View example** shows the score silently. Missions 1–2, 5–9 and 13–15 include examples.
+Open **Missions → 13 · Open the sky**. While stopped, press **Hear example**. It plays through the main output, so check the volume first. The example uses its own audio player and leaves the draft, take, stage and lanterns alone. During playback, **View example** shows the score silently. Missions 1–2, 5–9 and 13–18 include examples.
 
 1. Choose **Use starter** to put the practice phrase in your private draft. Undo restores the previous draft. Press **Play**.
 2. Click the instrument name, open **Automation**, make the change below and press **Apply**. Editing Source works too.
@@ -268,6 +277,7 @@ Use a name already on the timeline and write `from 8 for 5 beats` to hear five b
 
 While recording, Musik keeps your previous timeline and a separate copy of the new take in this browser. It updates the copy when a section starts, every four beats of the current section and when the tab goes into the background. Only beats reported by the audio engine count. A sudden interruption can lose changes since the last successful save.
 
+- **If the editor falls behind**, music keeps playing. The mixer skips meter updates first. If a beat report is lost or the audio frame ranges stop lining up, recording stops. Choose **Review take** for the continuous portion through the last confirmed beat. Later music is outside that take.
 - **After a reload**, playback stays stopped. Choose **Review take**. You can export both versions, discard the interrupted take or open it in Timeline. **Undo order** brings back the previous timeline in the same session.
 - **Before ending a replacement take**, use **Project → Export previous timeline** to keep both versions. Ending the take or stopping playback commits the new timeline.
 - **If your draft has a syntax error**, Musik keeps the unfinished text. **Project → Restore valid draft** returns to the last version that parsed successfully, when available. Undo brings back the unfinished text.
@@ -329,8 +339,8 @@ Run `node tests/performance.cjs --hour` for one simulated hour using three score
 - `docs/assets/collections.json` supplies pack version 1, shared attribution, collection styles and voice examples. The collection is the title’s first word. For voices, the prefix before the underscore identifies it, with unprefixed voices in Dawn. The reference minor tonic uses pitch class 2 for D. Keep new material in the pack scale for key fitting. Styles are browsing suggestions. The older collections include generated variations. Lagoon uses hand-written scores and searchable instrument descriptions.
 - `docs/assets/lagoon.json` holds credits, version, meter, tempo range, phrase triples and song clips. Keep the Lagoon prefix on phrase titles. Use a single instrument per phrase and the same score format for each song section. The web app fetches this file on first library use or when adding the Lagoon set. The six small WAV files load at startup so saved projects can play immediately.
 - `node tests/catalog.cjs --levels` prints RMS and peak for each Lagoon render. `node tests/performance.cjs --pcm` writes each full arrangement as raw 48 kHz stereo audio under `build/lagoon/`. To listen locally with FFmpeg, run `ffplay -f s16le -ar 48000 -ch_layout stereo "build/lagoon/Rain Map.s16le"`.
-- `node tests/catalog.cjs` checks the inventory, parses the scores in the shipped C audio module and checks for a signal from every item. The editor tests compare the live stereo mix to a separate uninterrupted render during visual preview, then verify capture and Stage at Launch.
-- `docs/scripts/mission.lua` contains the fifteen prompts and completion checks. The host supplies achievement flags. The audio engine reports note attacks after placement, gain and chance checks. `src/training.c` checks pitch, chords and phrase alignment on the rendered version. Edit and reload. The two shader files in `docs/assets` control the stage. Project imports contain data only.
+- `node tests/catalog.cjs` checks the inventory, parses the scores in the shipped C audio module and checks for a signal from every item. `node tests/rehearsal.cjs` exercises the arrangement missions, keyboard input and recovery from a stalled message channel in Chromium. The editor tests compare the live stereo mix to a separate uninterrupted render during visual preview, then verify capture and Stage at Launch.
+- `docs/scripts/mission.lua` contains the eighteen prompts and completion checks. The host supplies achievement flags. The audio engine reports note attacks after placement, gain and chance checks. `src/training.c` checks pitch, chords and phrase alignment on the rendered version. Edit and reload. The two shader files in `docs/assets` control the stage. Project imports contain data only.
 
 ### Change a mission
 
@@ -346,7 +356,7 @@ function mission(n, event, flags)
 end
 ```
 
-API version 1 passes a mission number from 1 to 15, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Events 3, 4 and 5 request successive hints. Event 6 requests the success message. Events 7 and 8 request optional example and starter scores. Event 9 requests practice feedback and uses the third argument for the rehearsal result code from `src/engine.h`. Bit zero corresponds to mission one. The browser saves progress locally. Desktop tracks it for the current session. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
+API version 1 passes a mission number from 1 to 18, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Events 3, 4 and 5 request successive hints. Event 6 requests the success message. Events 7 and 8 request optional example and starter scores. Event 9 requests practice feedback and uses the third argument for the rehearsal result code from `src/engine.h`. Events 10 and 11 request an example walkthrough and a Timeline prompt for missions 16–18. Bit zero corresponds to mission one. The browser saves progress locally. Desktop tracks it for the current session. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
 
 ### Add a sampled voice
 

@@ -30,6 +30,8 @@ Arm Record for the next beat or start it with Play. Stop Recording ends capture 
 
 The UI drains a preallocated receipt queue. Persist transactions to a separate journal and checkpoint after every accepted launch. Never write storage from the mixer. Warn promptly if persistence fails. Keep a bounded memory copy for export. If the receipt budget runs out, close the recoverable take at its last complete beat and notify the performer privately. Audio continues independently.
 
+In the browser the live worklet limits outstanding reports on its message port. At eight unacknowledged reports it omits meter-only updates. At 32 it reserves the remaining capacity for beat boundaries. At 64 a missing boundary sends one overflow notice behind the valid prefix. The editor acknowledges the notice to resume current state reporting. The render loop and section scheduling run before these checks. Each new beat must match the preceding end frame and sample rate. The editor checkpoints the recovered prefix alongside the earlier timeline without changing the project format.
+
 Derive timeline spans by subtracting consecutive start positions. An early transition trims the outgoing span. A revision preserves its source offset with a one-based `from` position. A later Launch never mutates a prior revision. Compress only consecutive, identical complete passes. Keep an immutable original and an editable copy. Compare ordered note and parameter events on replay. The 20-beat example in the plan is the first acceptance fixture.
 
 ### Give the audience its own surface

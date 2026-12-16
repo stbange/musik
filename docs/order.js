@@ -199,7 +199,62 @@ const Order = (() => {
       text,
     };
   }
+  function sameStart(a, b) {
+    return a.offset === b.offset && term(a.part).entry === term(b.part).entry;
+  }
+  // Compare expanded passes, so typing an equivalent song line and editing
+  // a block are graded identically. Names and spacing are not musical edits.
+  function trimmed(sequence, original) {
+    if (!Array.isArray(original) || original.length !== sequence.length)
+      return false;
+    let shorter = false;
+    const before = materialize(original);
+    return (
+      sequence.every((clip, i) => {
+        const old = before[i];
+        if (!sameStart(clip, old) || clip.text !== old.text) return false;
+        if (clip.span === old.span) return true;
+        if (i === 0 || i === sequence.length - 1 || clip.span > old.span)
+          return false;
+        shorter = true;
+        return true;
+      }) && shorter
+    );
+  }
+  function exception(sequence, history) {
+    if (sequence.length < 2) return;
+    // A repeat may have been detached with Make unique or with Split and
+    // Use draft. Look back through the same bounded undo stack for the pair.
+    for (let h = history.length - 1; h >= 0; h--) {
+      const before = expand(materialize(history[h].take));
+      if (before.length !== sequence.length) continue;
+      let index = -1;
+      const match = sequence.every((clip, i) => {
+        const old = before[i];
+        if (clip.span !== old.span || !sameStart(clip, old)) return false;
+        if (old.text === clip.text) return true;
+        if (index >= 0 || term(old.part).name === term(clip.part).name)
+          return false;
+        index = i;
+        return true;
+      });
+      if (!match || index < 0) continue;
+      const pass = before[index];
+      if (
+        before.some(
+          (t, i) =>
+            i !== index &&
+            term(t.part).name === term(pass.part).name &&
+            t.span === pass.span &&
+            sameStart(t, pass),
+        )
+      )
+        return { index, text: pass.text };
+    }
+  }
   return {
+    exception,
+    trimmed,
     term,
     fresh,
     materialize,

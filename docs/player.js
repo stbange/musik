@@ -1,5 +1,7 @@
 class Player extends AudioWorkletProcessor {
-  constructor({ processorOptions: { module, bank, samples = [] } }) {
+  constructor({
+    processorOptions: { module, bank, samples = [], receipts = false },
+  }) {
     super();
     const e = (this.e = new WebAssembly.Instance(module).exports);
     e._initialize();
@@ -13,7 +15,18 @@ class Player extends AudioWorkletProcessor {
       if (!e.sample_add(e.input(), e.input() + entry.length, wav.length))
         throw Error("Invalid sample");
     }
+    this.receipts = receipts;
+    this.outstanding = 0;
     this.port.onmessage = ({ data }) => {
+      if (data.ack) {
+        this.outstanding--;
+        return;
+      }
+      if (data.resumeReports) {
+        this.overflow = false;
+        this.refresh = true;
+        return;
+      }
       if (data.stop) {
         this.stopped = true;
         e.stop();
@@ -117,16 +130,29 @@ class Player extends AudioWorkletProcessor {
     const cue = this.active.timeline[this.index];
     const drill = cue.goal ? e.rehearse(cue.goal, cue.sessionId) : 0;
     const attacks = e.state(6);
-    if (
-      changed ||
-      drill !== this.drill ||
-      attacks ||
-      beat !== this.beat ||
-      ++this.count % 10 === 0
-    ) {
-      this.beat = beat;
-      this.drill = drill;
+    const boundary = changed || beat !== this.beat;
+    // Retain every subdivision even when UI meter updates are coalesced.
+    const outgoing = changed ? this.layers : 0;
+    this.layers = boundary ? attacks : this.layers | attacks;
+    const event = attacks || drill !== this.drill;
+    this.beat = beat;
+    this.drill = drill;
+    if (this.overflow) return true;
+    if (boundary || event || this.refresh || ++this.count % 10 === 0) {
+      // Reserve space for beat boundaries before dropping any capture data.
+      // Scheduling and rendering above never depend on the editor's speed.
+      if (this.receipts) {
+        if (!boundary && this.outstanding >= (event ? 32 : 8)) return true;
+        if (this.outstanding >= 64) {
+          this.overflow = true;
+          this.port.postMessage({ overflow: true });
+          return true;
+        }
+        this.outstanding++;
+      }
+      this.refresh = false;
       this.port.postMessage({
+        receipt: this.receipts,
         id,
         beat,
         firstFrame: this.firstFrame,
@@ -137,6 +163,7 @@ class Player extends AudioWorkletProcessor {
         tempo: e.state(5),
         events: e.state(4),
         attacks,
+        outgoing,
         drill,
         triggers: e.state(7),
         slots: Array.from({ length: 12 }, (_, i) => e.state(8 + i)),

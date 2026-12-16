@@ -502,7 +502,7 @@ static void practice_bars(void) {
   CHECK(!rehearse(SWEEP, 1));
   CHECK(!setup("", 8000));
   CHECK(setup(load("docs/assets/voices.txt"), 8000) == 140);
-  for (int n = 1; n <= 15; n++) {
+  for (int n = 1; n <= 18; n++) {
     const char *target = lesson(n, 7, 0);
     if (*target)
       CHECK(!*parse(target));
@@ -593,13 +593,13 @@ int main(void) {
   CHECK(lessons("function mission() return nil end"));
   CHECK(!*lesson(1, 1, 0));
   CHECK(lessons(load("docs/scripts/mission.lua")));
-  for (int i = 1; i <= 15; i++) {
+  for (int i = 1; i <= 18; i++) {
     CHECK(*lesson(i, 0, 0) && *lesson(i, 1, 0));
     for (int j = 3; j <= 6; j++)
       CHECK(*lesson(i, j, 0));
     CHECK(!*lesson(i, 2, 0) && !strcmp(lesson(i, 2, 1 << (i - 1)), "lit"));
   }
-  CHECK(!*lesson(16, 0, 0));
+  CHECK(!*lesson(19, 0, 0));
   CHECK(!setup("bad", 48000) && !setup("", 0));
   CHECK(!setup("x 0 1 1 1 0 0 1 0\nx 0 1 1 1 0 0 1 0", 48000));
   CHECK(setup(load("docs/assets/voices.txt"), 48000) == 140);

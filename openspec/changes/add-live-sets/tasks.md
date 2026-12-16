@@ -40,10 +40,11 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
   - The browser retains the original recording through edits and recovery. [Moonrise](../../../README.md#rearrange-a-recorded-take) records 7 + 5 + 8 beats using the audio worklet. Tests compare source snapshots, beat offsets, frame boundaries, attack masks, source cells and 720,000 stereo frames including the final replay fade. Native recording and instrument version pinning remain open.
 - [x] 3.5 Add timeline move, trim, repeat and split gestures plus keyboard and touch equivalents. Compare resulting source, timeline and replay after reopening on another target.
   - Browser controls support drag, taps, arrow keys and exact beat or pass cuts. Tests cover one-step undo, cancelling a drag and launching a frozen copy on the next beat. `tests/transfer.cjs` exports a desktop take at 137 BPM, imports the file into a fresh touch context, restores the original and plays the edited order. Physical touch devices and native timeline editing still need verification.
-- [ ] 3.6 Force storage exhaustion, receipt saturation and termination during capture. Verify recovery through the last complete checkpoint and uninterrupted playback after a persistence fault.
-  - Browser checkpoints preserve both the previous timeline and acknowledged beats of the new take. Automated checks cover interruption, failed audio startup, clip limits and continuous audio during quota errors. Receipt queue saturation and native recovery still need testing.
+- [x] 3.6 Force storage exhaustion, receipt saturation and termination during browser capture. Verify recovery through the last complete checkpoint and uninterrupted playback after a persistence fault.
+  - Browser checkpoints preserve both the previous timeline and acknowledged beats of the new take. Automated checks cover interruption, failed audio startup, clip limits and continuous audio during quota errors. The browser now limits outstanding reports to 64. Tests stall delivery, compare stereo output sample for sample, inject beat and frame gaps and reopen the saved prefix. `tests/rehearsal.cjs` also terminates an isolated Chromium renderer during recording and verifies silent recovery in a new tab.
 - [ ] 3.7 Author missions 8–10, record an example take and document how to edit it. Run automated alternate solutions and a two-pack beta with license and audition checks.
-  - Moonrise is a recorded two-collection example with an editing exercise and credits. The existing missions keep their IDs. The single-repeat, section transition and middle-clip challenges and musician beta remain open.
+  - Moonrise is a recorded two-collection example with an editing exercise and credits. The [three arrangement missions](../../../README.md#rehearse-an-arrangement) ship as 16–18 to preserve existing lanterns. Tests check alternate solutions, silent or cancelled cues, early stops, private edits and completed replays. The two-pack musician beta remains open.
+- [ ] 3.8 Bring capture, editable Timeline, the three arrangement missions and checkpoint recovery to the native host. Repeat the browser fault and replay checks on desktop.
 
 ## 4. E · Full sets and audience output
 
@@ -63,7 +64,7 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 ## 5. F · Release readiness
 
 - [ ] 5.1 Complete the eight-pack library. Verify distinct inventory counts, hashes, pitch ranges, timing, credit entries and listening review against the [library targets](specs/music-library/spec.md).
-- [ ] 5.2 Replay all fifteen missions using keyboard and touch, check high contrast and reduced motion and rerun the five-player learning trial. Fix any blocked path and record the results.
+- [ ] 5.2 Replay all eighteen missions using keyboard and touch, check high contrast and reduced motion and rerun the five-player learning trial. Fix any blocked path and record the results.
 - [ ] 5.3 Run strict OpenSpec validation, per-language unit coverage gates, sanitizers, fuzz corpus and cross-platform system tests. Retain reports at the release revision, including a failure check below 95% unit line coverage.
 - [ ] 5.4 Check all desktop bundles and the production web artifact for loose files, MIT and CC BY 4.0 notices, third-party terms and the cold-load budget. Verify clean launch, recovery and a set on each platform.
 - [ ] 5.5 Deploy the tested build to Pages through the existing main-only workflow. Verify the live URL, audience preview, touch Launch and README link. Exercise rollback before announcing readiness.

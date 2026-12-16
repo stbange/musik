@@ -60,6 +60,8 @@ API int stage(const char *vert, const char *frag) {
   if (!SDL_Init(SDL_INIT_VIDEO))
     return 0;
 #ifdef __EMSCRIPTEN__
+  // The browser editor owns typing, Tab navigation and performance shortcuts.
+  SDL_SetHint(SDL_HINT_EMSCRIPTEN_KEYBOARD_ELEMENT, "#none");
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 #else
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);

@@ -354,7 +354,7 @@ async function evolvingMissions() {
   assert(!fresh.run("audition || running || take.length"));
   assert.equal(fresh.run("progress"), 28672);
   hit("next");
-  assert.equal(run("level"), 1);
+  assert.equal(run("level"), 16);
   hit("play");
   console.log(
     "Cue from bar one, private reference, sweep, pass change, mismatched seed, retry and persistence passed",
@@ -1081,6 +1081,217 @@ async function setListTests() {
   assert(restored.get("body").textContent.includes("Audio loaded"));
   console.log(
     "Prepared set, offline launch, last-quantum cancellation, private edits and sample-identical multi-tempo replay passed",
+  );
+}
+
+async function receiptTests() {
+  const t = testContext(),
+    control = testContext();
+  const prior = JSON.parse(file("assets/dusk.musik.json"));
+  const text = "tempo 240\nglass [C5 G5] step 1/4";
+  t.localStorage.setItem("musik-1", JSON.stringify(prior));
+  await Promise.all([ready(t), ready(control)]);
+  for (const host of [t, control]) {
+    host.run("edit(" + JSON.stringify(text) + ")");
+    if (host === t) {
+      host.get("record").click();
+      host.click("Replace take");
+      await new Promise((resolve) => setImmediate(resolve));
+    } else await host.run("start()");
+    host.tick();
+  }
+  const { run, get, tick } = t;
+  // Block delivery on the UI side, keeping FIFO order and audio uninterrupted.
+  const port = run("node.processor.port"),
+    deliver = port.postMessage,
+    held = [];
+  port.postMessage = (d) => held.push(d);
+  for (let i = 0; i < 8000; i++)
+    assert.deepEqual(tick(1, true), control.tick(1, true));
+  assert.equal(held.length, 65);
+  assert(held.at(-1).overflow && held.slice(0, -1).every((d) => d.receipt));
+  const boundary = held.at(-2).nextFrame;
+  port.postMessage = deliver;
+  held.forEach(deliver);
+  assert(run("running && !recording && !node.processor.outstanding"));
+  assert.equal(run("recovered.at(-1).endFrame"), boundary);
+  assert.equal(run("recovered[0].span"), boundary / 12000);
+  assert.match(get("info").textContent, /missing beat/);
+  assert.deepEqual(tick(1, true), control.tick(1, true));
+  assert.equal(run("meter.beat"), Math.floor((8001 * 128) / 12000));
+  const saved = t.localStorage.getItem("musik-1");
+  assert.deepEqual(JSON.parse(saved).take, prior.take);
+  const reopened = testContext();
+  reopened.localStorage.setItem("musik-1", saved);
+  await ready(reopened);
+  assert.equal(reopened.run("recovered[0].endFrame"), boundary);
+  reopened.get("reviewTake").click();
+  reopened.click("Open recovered take");
+  assert(reopened.run("original===true && !running"));
+  // A discontinuity must also be caught without an overflow message, whether
+  // it arrives on a new launch or within one clip.
+  for (const launch of [true, false]) {
+    const h = testContext();
+    await ready(h);
+    h.get("record").click();
+    await new Promise((resolve) => setImmediate(resolve));
+    h.tick();
+    const end = h.run("meter.nextFrame");
+    if (launch) h.run("launch()");
+    const port = h.run("node.processor.port"),
+      post = port.postMessage;
+    port.postMessage = (d) => {
+      if (d.beat === 1) {
+        if (launch) d.firstFrame++;
+        else d.beat++;
+      }
+      post(d);
+    };
+    h.tick(Math.ceil(end / 128));
+    assert(h.run("running && !recording && recovered.length===1"));
+    assert.equal(h.run("recovered[0].endFrame"), end);
+  }
+  console.log(
+    "Bounded receipts, identical stereo through stalls, missing beats and frame gaps passed",
+  );
+}
+
+async function arrangementMissions() {
+  const t = testContext();
+  await ready(t);
+  const { run, get, click, tick } = t;
+  const hit = (name) => get(name).click();
+  const turn = () => new Promise((resolve) => setImmediate(resolve));
+  const play = async () => {
+    run("timeline()");
+    click("▶ Replay");
+    await turn();
+  };
+  const thin = "tempo 240\nhaze [D3 A3]",
+    wide = thin + "\nglass [D5 F5]";
+  const edit = (text) => run("edit(" + JSON.stringify(text) + ")");
+  const order = (text) =>
+    run("orderEdit(Order.parse(" + JSON.stringify(text) + ",take))");
+  const rules = run("Order");
+  const pair = {
+    text: thin,
+    span: 4,
+    offset: 0,
+    part: " pulse for 4 beats * 2",
+  };
+  const [first, second] = rules.split(pair);
+  const changed = rules.detach(second, "answer", wide);
+  const history = [{ take: [pair] }];
+  assert.equal(rules.exception([first, changed], history).index, 1);
+  assert.equal(rules.exception([changed, first], history).index, 0);
+  assert(!rules.exception([changed, changed], history));
+  assert(!rules.exception([first, rules.seek(changed, 1)], history));
+  assert(!rules.exception([first], history));
+  const full = [first, changed, first];
+  const shorter = [first, rules.resize(changed, 2), first];
+  assert(rules.trimmed(shorter, full));
+  assert(!rules.trimmed(full, shorter));
+  assert(!rules.trimmed([rules.resize(first, 2), changed, first], full));
+  assert(!rules.trimmed([first, rules.seek(shorter[1], 1), first], full));
+  assert(!rules.trimmed([first, { ...shorter[1], text: thin }, first], full));
+  run("chooseLesson(16)");
+  hit("example");
+  await turn();
+  tick(1510);
+  assert(!run("audition || running || take.length || progress"));
+  click("Append practice pair");
+  assert(get("body").textContent.includes("Lesson 16"));
+  click("Make unique");
+  const base = run("take[0].text");
+  const change = (text) => {
+    edit(text);
+    run("timeline()");
+    const last = Array.from(t.document.querySelectorAll(".clip")).at(-1);
+    Array.from(last.querySelectorAll("button"))
+      .find((b) => b.textContent === "Use draft")
+      .click();
+    assert.equal(run("take.at(-1).text"), text);
+  };
+  change(base + "\nbell [D5] chance 0 at 1.2");
+  await play();
+  tick(1510);
+  assert(!run("progress || running"));
+  assert(get("feedback").textContent);
+  change(base + "\nglass [G5] at 1.3");
+  await play();
+  tick(1100);
+  assert(!run("progress"));
+  tick(100);
+  assert.equal(run("progress"), 1 << 15);
+  tick(310);
+  hit("next");
+  assert(!get("cueFirst").hidden);
+  hit("example");
+  await turn();
+  click("Use starter");
+  edit(thin);
+  await run("start()");
+  tick();
+  edit(wide);
+  hit("cueFirst");
+  hit("cancel");
+  tick(94);
+  assert.equal(run("progress"), 1 << 15);
+  hit("launch");
+  tick(94);
+  assert.equal(run("progress"), 1 << 15);
+  edit(thin);
+  hit("cueFirst");
+  tick(94);
+  edit(wide + " mute");
+  hit("cueFirst");
+  tick(94);
+  assert.equal(run("progress"), 1 << 15);
+  edit(wide + "\nbell [G4]");
+  hit("cueFirst");
+  tick(94);
+  assert.equal(run("progress"), 3 << 15);
+  hit("play");
+  hit("next");
+  edit(thin);
+  hit("record");
+  click("Replace take");
+  await turn();
+  tick();
+  edit(wide);
+  hit("launch");
+  tick(200);
+  edit(thin);
+  hit("launch");
+  tick(100);
+  hit("record");
+  assert.deepEqual(Array.from(run("take.map(t=>t.span)")), [1, 2, 1]);
+  const before = run("Order.code(take)");
+  await play();
+  order(before.replace("for 2 beats", "for 1 beats"));
+  tick(380);
+  assert.equal(run("progress"), 3 << 15);
+  await play();
+  tick(100);
+  hit("play");
+  assert.equal(run("progress"), 3 << 15);
+  await play();
+  tick(100);
+  hit("retry");
+  tick(190);
+  assert.equal(run("progress"), 3 << 15);
+  await play();
+  tick(290);
+  assert.equal(run("progress"), 7 << 15);
+  assert.equal(run("original[1].span"), 2);
+  const next = testContext();
+  next.localStorage.setItem("musik-1", t.localStorage.getItem("musik-1"));
+  await ready(next);
+  assert(next.run("level===18 && progress===(7<<15)"));
+  hit("next");
+  assert.equal(run("level"), 1);
+  console.log(
+    "Detached one-shot, denser section cue, captured trim and interrupted attempts passed",
   );
 }
 
@@ -2107,6 +2318,8 @@ async function timelineTests() {
 }
 
 async function tests() {
+  await receiptTests();
+  await arrangementMissions();
   await timelineTests();
   await automationTests();
   await soundTests();

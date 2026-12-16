@@ -1164,6 +1164,8 @@ dialog:has(.arrange) {
 .cells .hinted,
 .name.hinted,
 #cueFirst.hinted,
+#takes.hinted,
+#record.hinted,
 #launch.hinted {
   outline: 2px dashed #ffce81;
   outline-offset: 2px;

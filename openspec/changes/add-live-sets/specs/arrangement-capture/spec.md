@@ -162,3 +162,15 @@ The browser SHALL keep the most recent accepted recording as an immutable origin
 - **THEN** the current audio continues until the next beat and the queued copy plays once in order
 - **AND** subsequent private edits do not change that copy
 - **AND** cancelling before the boundary leaves playback on its original plan
+
+### Requirement: Bound recording receipts
+The browser mixer SHALL continue rendering and scheduling when the editor falls behind. It SHALL bound unacknowledged beat reports and signal any loss of recording continuity.
+
+#### Scenario: An unresponsive editor catches up
+- **WHEN** a stall exhausts the receipt budget during a replacement take
+- **THEN** the studio preserves the previous timeline and offers the contiguous acknowledged prefix for review
+- **AND** no missing beats are inferred and the live meter resumes without restarting playback
+
+#### Scenario: A beat boundary is missing
+- **WHEN** consecutive reports skip a beat or disagree on the boundary frame
+- **THEN** capture ends before the gap even if the second report begins a new clip

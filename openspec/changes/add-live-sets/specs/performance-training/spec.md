@@ -7,7 +7,7 @@ Teach musicians to rehearse, change and recover a live set with the same tools t
 ## ADDED Requirements
 
 ### Requirement: Short missions with musical evidence
-The curriculum SHALL provide fifteen independently accessible missions. Each SHALL state one performance goal, show or play a reference, accept equivalent solutions and provide optional help and a visible change to the retro world. All missions SHALL allow retry and exit into free play without losing work.
+The curriculum SHALL provide eighteen independently accessible missions. Each SHALL state one performance goal, show or play a reference, accept equivalent solutions and provide optional help and a visible change to the retro world. All missions SHALL allow retry and exit into free play without losing work.
 
 #### Scenario: Meet after twelve beats
 - **WHEN** the performer launches two phrases whose first markers align every twelve beats
@@ -55,3 +55,25 @@ The studio SHALL preserve the twelve existing mission IDs and offer three more a
 - **WHEN** playback is stopped and a performer auditions a lesson example
 - **THEN** the browser plays it in isolation without changing the draft, take, stage or progress
 - **AND** editing a practice starter is opt-in and undoable
+
+### Requirement: Rehearse arrangement edits
+The browser SHALL add three independently accessible missions after the existing fifteen. Examples SHALL leave the draft and take intact. Only the playing version may earn a lantern.
+
+#### Scenario: One exception
+- **WHEN** the learner detaches a repeated pass, adds a one-time entrance and replays the arrangement
+- **THEN** the light requires a rendered attack on that placement with sibling passes unchanged
+
+#### Scenario: Crossfade
+- **WHEN** a manual section cue lands on its first beat with more attacking layers than the preceding beat
+- **THEN** the light is earned while the previous tails decay
+- **AND** cancelled cues, silence and ordinary revisions cannot earn it
+
+#### Scenario: Shorter bridge
+- **WHEN** a recorded take of three or more blocks is shortened only inside the arrangement
+- **THEN** a complete replay with matching material, offsets and unchanged outer blocks earns the light
+- **AND** stopping early, editing after launch or leaving and re-entering the mission cannot earn it retroactively
+
+#### Scenario: Perform with the keyboard while the stage is rendering
+- **WHEN** a desktop browser user types a new line in Source and presses Ctrl+Shift+Enter during Crossfade
+- **THEN** the browser accepts the text and cues the draft from beat one
+- **AND** typing a clip length and pressing Tab commits that edit exactly once

@@ -74,11 +74,28 @@ local missions = {
   "Let four beats finish each time. Listen for two different shifts.",
   "Open Automation. Try Fifths with the score seed set to 29.",
   "Add pick 0 0 7 12. Cue bar 1, wait for the reference, then cue again.",
-  "Both bars matched. Change the seed for a new performance."}
+  "Both bars matched. Change the seed for a new performance."},
+ {"One exception", "Detach one repeat. Add a one-time note and replay it.",
+  "Hear example includes a pair you can append to Timeline.",
+  "Open Section on a repeated block. Make unique, then open the new phrase.",
+  "Add bell [A4] at 1.2 on a new line. Use draft on just that pass. Replay.",
+  "One pass rings out. The rest keep their original sound."},
+ {"Crossfade", "Cue a denser first beat while a simpler beat plays.",
+  "Start with one layer striking every beat. Listen for its release.",
+  "Add a second layer in your draft. Both should strike on beat one.",
+  "Play the starter, add glass [E5 A4] on a new line, then Cue bar 1.",
+  "Your new layers arrived together as the old sound faded."},
+ {"Shorter bridge", "Shorten a middle clip of a recording and replay to the end.",
+  "Record three clips. Launch two changes, allowing two or more beats between them.",
+  "End take. In Timeline, compare the durations with As played.",
+  "Shorten just the middle in beats or Song order. Replay all the way through.",
+  "You brought the ending closer. As played still holds the original."}
 }
 -- Scores are data. The hosts parse them just like a user's private draft.
 local pad = "tempo 80\nhaze [D3+A3 - - -] vol 55 wave saw"
 local melody = "tempo 80 seed 29\nglass [A4 C5 E5 D5] step 1/2 vol 60"
+local pulse = "tempo 100\nhaze [D3 A3] vol 55 room 28"
+local wide = pulse .. "\nglass [E5 A4] vol 52"
 local examples = {
  [1]="tempo 80\nhaze [D3 - - -]\nglass [A4 . E5]",
  [2]="tempo 80\nhaze [D3 - - -]\nglass [A4 . E5 .]",
@@ -89,9 +106,22 @@ local examples = {
  [9]=melody,
  [13]=pad .. " move cutoff 240 3200 4 ease",
  [14]=melody .. " every 2 reverse",
- [15]=melody .. " pick 0 0 7 12"
+ [15]=melody .. " pick 0 0 7 12",
+ [16]=pulse .. "\nbell [A4] at 1.2",
+ [17]=wide,
+ [18]=wide
 }
-local starters = {[13]=pad, [14]=melody, [15]=melody}
+local starters = {[13]=pad, [14]=melody, [15]=melody, [16]=pulse, [17]=pulse, [18]=pulse}
+local walkthrough = {
+ [16]="Two passes of the same pulse. Only the second adds a bell on beat two.",
+ [17]="One layer gives way to two. Cue bar 1 starts both voices together.",
+ [18]="Play four beats, trim the middle from four to two, then return to the opening for four beats."
+}
+local timeline = {
+ [16]="Open Section on a repeat and choose Make unique. Tap the new block's instrument names. Add a bell at 1.2 in Source, then return and Use draft on that block. Replay to hear the change.",
+ [17]="Save a denser draft as a section. Play a simpler beat, then press Launch beside the saved section to restart on beat one.",
+ [18]="Record a take with at least three clips. Compare As played with the timeline. Shorten a middle clip and Replay to the end."
+}
 local feedback = {
  [2]="First bar saved. Cue bar 1 again with the same seed.",
  [3]="Different bar. Restore the first phrase and seed, or retry.",
@@ -102,7 +132,10 @@ local feedback = {
 local missing = {
  [13]="Add a 4+ beat move with different endpoints on a live layer.",
  [14]="Try every 2 reverse on a melody with at least two notes.",
- [15]="Add pitch choices to a live layer. Try pick 0 0 7 12."
+ [15]="Add pitch choices to a live layer. Try pick 0 0 7 12.",
+ [16]="Detach one pass, keep its timing and add a new placement that sounds inside it.",
+ [17]="Cue from a sounding beat. Start more layers together on beat one.",
+ [18]="Trim a middle duration only. Use Restore original to try again."
 }
 function mission(n, event, flags)
  local m = missions[n]
@@ -111,6 +144,8 @@ function mission(n, event, flags)
  if event == 1 then return m[2] end
  if event >= 3 and event <= 6 then return m[event] end
  if event == 7 then return examples[n] or "" end
+ if event == 11 then return timeline[n] or "" end
+ if event == 10 then return walkthrough[n] or "" end
  if event == 8 then return starters[n] or "" end
  if event == 9 and flags == 7 then return missing[n] or "" end
  if event == 9 then return feedback[flags] or "" end
