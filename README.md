@@ -318,7 +318,7 @@ npx playwright install chromium
 npm run browser
 ```
 
-The browser suite includes a 137 BPM desktop recording exported to an independent touch browser context. Set `CHROMIUM` to an installed executable or `MUSIK_URL` to another test server. Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive` to check the specifications.
+The browser suite includes a 137 BPM desktop recording exported to an independent touch browser context. To verify the native export as well, set `MUSIK_NATIVE_TAKE` to the absolute path of `scratch/Musik/OrbitTests/take.musik.json` under the Linux CTest build directory before running `node tests/transfer.cjs`. Set `CHROMIUM` to an installed executable or `MUSIK_URL` to another test server. Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive` to check the specifications.
 
 For the offline timing check run these commands from the project root. Both renders check all onsets against the same rational clock at 44.1 kHz and 137 BPM over 30 minutes. This uses simulated time and does not measure hardware dropouts.
 
@@ -356,7 +356,7 @@ function mission(n, event, flags)
 end
 ```
 
-API version 1 passes a mission number from 1 to 18, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Events 3, 4 and 5 request successive hints. Event 6 requests the success message. Events 7 and 8 request optional example and starter scores. Event 9 requests practice feedback and uses the third argument for the rehearsal result code from `src/engine.h`. Events 10 and 11 request an example walkthrough and a Timeline prompt for missions 16–18. Bit zero corresponds to mission one. The browser saves progress locally. Desktop tracks it for the current session. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
+API version 1 passes a mission number from 1 to 18, an event and a bit mask of achievements. Return a short string of at most 255 UTF-8 bytes. Event 0 requests the title, 1 the prompt, and 2 completion. Return an empty string for incomplete or "lit" for complete. Events 3, 4 and 5 request successive hints. Event 6 requests the success message. Events 7 and 8 request optional example and starter scores. Event 9 requests practice feedback and uses the third argument for the rehearsal result code from `src/engine.h`. Events 10 and 11 request an example walkthrough and a Timeline prompt for missions 16–18. The desktop requests event 21 for its prompt and 23–25 for its hints, falling back to the shared wording. Bit zero corresponds to mission one. The browser saves progress locally. Desktop tracks it for the current session. Keep scripts below 64 KiB. Each call has a 50,000-instruction budget and the VM has a 512 KiB allocation limit. The host opens no standard libraries. Only install scripts you trust. Project files cannot load scripts.
 
 ### Add a sampled voice
 
@@ -379,11 +379,41 @@ Code and documentation use [MIT](LICENSE). Original artwork, voices, scores and 
 
 ## Desktop preview
 
-The native build currently supports editing plain loop scores, playback, keyboard launch and a separate GL stage. Use F5 to play or stop, Ctrl/⌘ + Enter to launch, Escape to cancel and Ctrl/⌘ + S to save to the displayed user-data path. Open a score by passing its path to the executable.
+The native build supports Source and grid editing, manual launches, editable take recording, replay and a separate OpenGL stage. Use F5 to play or stop, Ctrl/⌘ + Enter to launch, Escape to cancel and Ctrl/⌘ + S to save to the displayed user-data path. Open a score by passing its path to the executable.
 
 On an extended desktop, press **F2** to show or hide the OpenGL audience window. Use **F6** for blackout and restore, **F7** for reduced motion and **F8** to hide or show live code. The stage window accepts only those four keys.
 
-Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions, fades and sound modifiers in Source on desktop. Try opening `assets/harbor.musik` for an example with effects. Open `assets/tides.musik` for automation. Click a layer name to edit curves, pass transforms, pitch presets and the score seed. Click to advance a control, right-click to go back and click **< Grid** to return. Use Source for precise values and custom pitch lists. The draggable curve, pass preview, isolated audition, graphical naming and volume fade controls are available in the browser. Use F1 for hints, F3 to cycle through missions 1–9, 13–15 and free play, and F4 to retry with the starter. During playback use Ctrl/⌘ + Shift + Enter to cue your draft from bar one. Ctrl/⌘ + Z restores the last draft. The library, timeline, set list, persistent progress and missions 10–12 are available in the browser.
+Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions, fades and sound modifiers in Source on desktop. Try opening `assets/harbor.musik` for an example with effects. Open `assets/tides.musik` for automation. Click a layer name to edit curves, pass transforms, pitch presets and the score seed. Click to advance a control, right-click to go back and click **< Grid** to return. Use Source for precise values and custom pitch lists. The draggable curve, pass preview, isolated audition, graphical naming and volume fade controls are available in the browser. Use F1 for hints, F3 to cycle through all 18 missions and free play, and F4 to retry. Retry loads a starter for missions 1–9, 13–15 and 17. During playback use Ctrl/⌘ + Shift + Enter to cue your draft from bar one. Ctrl/⌘ + Z restores the last draft. Use the browser for the library, linked section repeats, editable song order text, set lists and persistent mission progress.
+
+### Record a desktop take
+
+1. Press **F9** to start a take. During playback, capture starts on the next beat. If you have an earlier arrangement, a second press confirms replacement when the new take finishes. **Esc** cancels the confirmation.
+2. Change a note and press **Ctrl/⌘ + Enter**. Let the new version play for a few beats. Change the phrase again and press **Ctrl/⌘ + Shift + Enter** to restart it from beat one. The audience and recorder receive only performed versions.
+3. Press **F9** to end the take and open Timeline while music continues. **F5** stops playback and also finishes a running take. Select the middle clip and press **Left** to shorten it by one beat.
+4. Press **F11** to replay from the beginning. Playback uses a snapshot, so edits stay private until you replay again. **F5** stops early. For a live launch, stop replay first.
+
+| Desktop Timeline | Action |
+| --- | --- |
+| F10 or Esc | F10 toggles Timeline. Esc returns to Source. |
+| Up / Down or click a row | Select a clip. The orange block marks selection and mint marks playback. |
+| Left / Right | Trim or extend the selected clip by a beat. |
+| Page Up / Page Down | Move earlier or later. |
+| D / Delete | Repeat as an independent copy or remove a clip. |
+| Enter / U | Open the selected phrase in Source. Edit it, return with F10 and press U to apply the draft to just that clip. |
+| Z / F12 | Undo the last arrangement edit or restore the original recorded take. |
+| E | Export the arrangement and original to `take.musik.json`. Open it in the browser with **Project → Import project**. |
+
+For **One exception**, record a four-beat loop, press **D**, then **Enter**. Add `bell [A4] at 1.2` on a new line. Press **F10**, **U** and **F11**. For **Crossfade**, start one repeating layer and cue two together from bar one. For **Shorter bridge**, trim a middle clip of a three-clip recording and let replay finish.
+
+### Recover a desktop take
+
+The studio keeps one local arrangement in `timeline.mtk` in the SDL preferences folder beside `loop.musik`. A checkpoint includes the original, the edited timeline and any unfinished recording. The editor saves at each performed change and every four beats within a clip. An abrupt exit can lose changes since the last successful save. On reopening, playback stays stopped.
+
+In Timeline, press **P** to export the partial take to `interrupted.musik.json` and **E** to export the previous arrangement. Press **R** twice to open the partial take in place of the previous arrangement or **Delete** twice to discard the partial take. Use **S** to retry a failed save. An unreadable checkpoint is protected against automatic replacement. Back it up before moving it out of the preferences folder.
+
+Each export reuses its filename. Move an export elsewhere to keep multiple versions. Native capture holds up to 128 clips with up to 100,000 beats per clip. At capacity, music continues and Timeline offers the captured portion for recovery. The browser accepts files up to 8 MB. Desktop import of browser projects remains open.
+
+### Download or build the desktop studio
 
 Download a platform artifact from [Verify Musik](https://github.com/stbange/musik/actions/workflows/verify.yml) when available. Extract the entire folder and run `musik` or `musik.exe`. On Linux and macOS use `chmod +x musik` if extraction lost the executable permission. Desktop builds are unsigned.
 

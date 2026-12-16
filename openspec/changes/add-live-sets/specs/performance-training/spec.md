@@ -77,3 +77,15 @@ The browser SHALL add three independently accessible missions after the existing
 - **WHEN** a desktop browser user types a new line in Source and presses Ctrl+Shift+Enter during Crossfade
 - **THEN** the browser accepts the text and cues the draft from beat one
 - **AND** typing a clip length and pressing Tab commits that edit exactly once
+
+### Requirement: Practice with native controls
+The desktop host SHALL expose all eighteen mission IDs with keyboard guidance. Only the chosen mission may earn progress, using acknowledged audio or stage evidence.
+
+#### Scenario: Rehearse a desktop transition
+- **WHEN** the learner records two performed versions, opens Stage or finishes a replay in the corresponding mission
+- **THEN** the respective challenge completes only on that action
+
+#### Scenario: Perform native arrangement exercises
+- **WHEN** the learner changes a single repeated pass, cues a denser first beat or shortens the middle of a recording
+- **THEN** the relevant mission waits for the placed attack, the actual cue or the completed shortened replay
+- **AND** interrupted attempts, private edits and cancelled launches earn nothing

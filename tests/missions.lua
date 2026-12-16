@@ -15,6 +15,7 @@ chunk()
 inspect(mission)
 for n=1,18 do
   assert(#mission(n,0,0)>2)
+  for _,event in ipairs({21,23,24,25}) do assert(#mission(n,event,0)>15) end
   assert(#mission(n,1,0)>15)
   for event=3,6 do assert(#mission(n,event,0)>15) end
   local target=mission(n,7,0)

@@ -103,6 +103,46 @@ async function test(browser) {
     "137 BPM capture, desktop export, touch import, original, undo and beat launch passed",
   );
 }
+// Set MUSIK_NATIVE_TAKE to the export produced by the Linux platform test.
+async function nativeTake(browser, path) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(url);
+  await page.waitForSelector("#play:enabled");
+  await page.click("#files");
+  const [pick] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.click('button:text("Import project")'),
+  ]);
+  page.once("dialog", (d) => d.accept());
+  await pick.setFiles(path);
+  await page.waitForSelector("#dialog", { state: "hidden" });
+  assert.match(await page.inputValue("#source"), /café "x"/);
+  await page.click("#takes");
+  assert.equal(
+    await page.inputValue(".song"),
+    "song p1 for 2 beats, p2 from 3 for 2 beats, p3 for 2 beats",
+  );
+  await page.click(".played > summary");
+  const original = JSON.parse(await download(page, "Export original"));
+  assert.deepEqual(
+    original.take.map((c) => [c.span, c.firstFrame, c.endFrame]),
+    [
+      [2, 0, 42044],
+      [3, 42044, 78044],
+      [2, 78044, 138044],
+    ],
+  );
+  await page.click('button:text("▶ Replay")');
+  await page.waitForSelector('#status:text("Playing")');
+  await page.waitForSelector('#status:text("Stopped")');
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log(
+    "Native take opened in browser with correct score, trim and frame ranges",
+  );
+}
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || undefined,
@@ -110,6 +150,8 @@ async function test(browser) {
   });
   try {
     await test(browser);
+    if (process.env.MUSIK_NATIVE_TAKE)
+      await nativeTake(browser, process.env.MUSIK_NATIVE_TAKE);
   } finally {
     await browser.close();
   }

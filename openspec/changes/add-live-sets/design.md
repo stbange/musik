@@ -32,6 +32,10 @@ The UI drains a preallocated receipt queue. Persist transactions to a separate j
 
 In the browser the live worklet limits outstanding reports on its message port. At eight unacknowledged reports it omits meter-only updates. At 32 it reserves the remaining capacity for beat boundaries. At 64 a missing boundary sends one overflow notice behind the valid prefix. The editor acknowledges the notice to resume current state reporting. The render loop and section scheduling run before these checks. Each new beat must match the preceding end frame and sample rate. The editor checkpoints the recovered prefix alongside the earlier timeline without changing the project format.
 
+The SDL host splits rendering at the mixer’s next beat and accumulates up to 128 performed clips in preallocated storage. The UI copies changed clips under the stream lock and writes outside the lock. A versioned, length-prefixed checkpoint with a CRC keeps the previous timeline and unfinished replacement together. Save to a temporary file before renaming. Preserve a damaged or unknown file. Export the editable order and original frame ranges as browser project JSON.
+
+Compile the native replay into immutable score and audience snapshots before starting the device. A revision continues at its recorded phrase offset when adjacent blocks line up. Otherwise the mixer seeks to the selected offset. Apply the 128-frame closing fade only to the last clip. Grade missions from the snapshot that actually played.
+
 Derive timeline spans by subtracting consecutive start positions. An early transition trims the outgoing span. A revision preserves its source offset with a one-based `from` position. A later Launch never mutates a prior revision. Compress only consecutive, identical complete passes. Keep an immutable original and an editable copy. Compare ordered note and parameter events on replay. The 20-beat example in the plan is the first acceptance fixture.
 
 ### Give the audience its own surface

@@ -63,6 +63,8 @@ API int field(int row, int cell, int key);
 // A revision keeps phase, a section seeks and a song also fades the old mix.
 enum { REVISION = 0, SECTION = 1, SONG = 2 };
 API void commit(int id, int restart, int offset);
+// Queue an already validated immutable snapshot without touching the editor.
+void commit_score(const Score *score, int id, int restart, int offset);
 API void cancel(void);
 API int frames_left(void);
 API void stop(void);

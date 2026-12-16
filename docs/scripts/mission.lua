@@ -137,9 +137,33 @@ local missing = {
  [17]="Cue from a sounding beat. Start more layers together on beat one.",
  [18]="Trim a middle duration only. Use Restore original to try again."
 }
+-- Native controls share the goals, evidence flags and rewards.
+local desktop = {
+ [10]={[1]="F9 record, launch a change, then F9 again to end the take.",
+   [4]="Start recording with F9. Change a note and press Ctrl+Enter.",
+   [5]="Wait for the change. Press F9 to see both clips."},
+ [11]={[1]="Show the audience window with F2.",
+   [4]="Press F2 in the studio to show the second window.",
+   [5]="F6 toggles blackout. Press F2 again to hide the window."},
+ [12]={[4]="Use F10 to check the order and lengths of your clips.",
+   [5]="Press F11 and let the last beat finish."},
+ [16]={[1]="Repeat a clip, place a note on one pass, then replay.",
+   [3]="Record a four-beat loop with F9. Press D to repeat a clip.",
+   [4]="Enter opens that copy. Add a one-time note in Source.",
+   [5]="Try bell [A4] at 1.2. F10, U to apply, then F11 to hear it."},
+ [17]={[4]="Add a second layer and cue it with Ctrl+Shift+Enter.",
+   [5]="F4 loads a pulse. Play, add glass [E5], then Ctrl+Shift+Enter."},
+ [18]={[3]="F9 starts a take. Launch two changes a few beats apart.",
+   [4]="End with F9. Use Up/Down to select a middle clip.",
+   [5]="Left trims one beat. Press F11 and let replay finish."}
+}
 function mission(n, event, flags)
  local m = missions[n]
  if not m then return "" end
+ if event >= 21 and event <= 25 then
+   event = event - 20
+   if desktop[n] and desktop[n][event] then return desktop[n][event] end
+ end
  if event == 0 then return m[1] end
  if event == 1 then return m[2] end
  if event >= 3 and event <= 6 then return m[event] end

@@ -739,9 +739,13 @@ void stop(void) {
 }
 void cancel(void) { queued = 0; }
 void commit(int id, int restart, int origin) {
-  if (!valid || id <= 0 || !between(origin, 0, 10000000))
+  if (valid)
+    commit_score(&draft, id, restart, origin);
+}
+void commit_score(const Score *score, int id, int restart, int origin) {
+  if (id <= 0 || !between(origin, 0, 10000000))
     return;
-  next = draft;
+  next = *score;
   bool solo = false;
   for (int i = 0; i < next.count; i++)
     solo |= next.rows[i].sound.solo;

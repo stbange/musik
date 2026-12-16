@@ -174,3 +174,21 @@ The browser mixer SHALL continue rendering and scheduling when the editor falls 
 #### Scenario: A beat boundary is missing
 - **WHEN** consecutive reports skip a beat or disagree on the boundary frame
 - **THEN** capture ends before the gap even if the second report begins a new clip
+
+### Requirement: Record and edit in the native studio
+The SDL host SHALL capture acknowledged beat boundaries and immutable score text in bounded memory. The editor SHALL retain the previous timeline during a replacement, checkpoint outside the mixer and replay prepared clips independently of the editor frame rate.
+
+#### Scenario: Change the tempo and revise a phrase
+- **WHEN** a performer records a revision followed by a section cue, cancels another launch and edits the draft privately
+- **THEN** the captured clips contain the performed sources, uninterrupted revision offset and restarted section offset
+- **AND** replay follows their durations on the audio clock while the source editor stays private
+
+#### Scenario: Edit and transfer a take
+- **WHEN** a performer shortens, repeats or moves a block, then exports the arrangement
+- **THEN** the web editor can open the changed order and the original frame ranges
+- **AND** the desktop performer can undo or restore the original without replacing the private draft
+
+#### Scenario: Recover without playing
+- **WHEN** a replacement is interrupted, the take fills or saving fails
+- **THEN** audio rendering never waits for disk and the studio distinguishes the previous arrangement from the captured prefix
+- **AND** a valid checkpoint reopens silently and a malformed checkpoint is protected against automatic replacement

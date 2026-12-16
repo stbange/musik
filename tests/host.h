@@ -14,6 +14,7 @@ static void press(SDL_Keycode code, bool ctrl) {
   bool quit = false;
   event(ev, &quit);
 }
+#include "take_checks.h"
 static bool host_checks(void) {
   REQUIRE(total == 146 && bank[140].sample == 1 && bank[141].sample == 2 &&
           bank[145].sample == 6);
@@ -60,7 +61,7 @@ static bool host_checks(void) {
   press(SDLK_F1, false);
   REQUIRE(hint == 1);
   drawdesk(0, 0, 0, 0);
-  for (int i = 0; i < 12; i++)
+  for (int i = 0; i < 18; i++)
     press(SDLK_F3, false);
   REQUIRE(!level && !hint);
   drawdesk(0, 0, 0, 0);
@@ -176,7 +177,7 @@ static bool host_checks(void) {
           "tempo 90\nbell [C#4+D4 .] step 1/2 vol 85 chance 80 transpose -2 at "
           "2.3 # secret");
   REQUIRE(!*error);
-  prepare_display(&displays[0]);
+  prepare_display(&displays[0], text);
   REQUIRE(!strcmp(
       displays[0].rows[0].line,
       "bell  [C#4+D4 .] step 1/2 vol 85 chance 80 transpose -2 at 2.3"));
@@ -194,7 +195,7 @@ static bool host_checks(void) {
   drawdesk(0, 0, revision, 0);
   click((SDL_MouseButtonEvent){.x = 138, .y = 259});
   REQUIRE(strstr(text, "glass [E5]") && !*error);
-  prepare_display(&displays[0]);
+  prepare_display(&displays[0], text);
   REQUIRE(!strcmp(displays[0].rows[1].line,
                   "glass  [E5] vol 100 to 10 over 4 transpose 7 low 900 20 "
                   "room 60 every 2 reverse pick 0 0 7 12"));
@@ -243,7 +244,7 @@ static bool host_checks(void) {
   REQUIRE(!*error && strstr(text, "at 2.1 move pan -75 75 8 line"));
   adjust_motion(40, 215, 1);
   // New missions follow the original nine without remapping saved flags.
-  practice(9, false);
+  practice(12, false);
   press(SDLK_F3, false);
   REQUIRE(level == SWEEP);
   press(SDLK_F4, false);
@@ -271,8 +272,10 @@ static bool host_checks(void) {
   }
   SDL_UnlockAudioStream(stream);
   press(SDLK_F5, false);
-  press(SDLK_F3, false);
+  for (int i = 0; i < 4; i++)
+    press(SDLK_F3, false);
   REQUIRE(!level);
+  REQUIRE(take_checks());
   replace(0, strlen(text), initial);
   REQUIRE(!*error);
   return true;

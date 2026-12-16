@@ -1,4 +1,4 @@
-#include "engine.h"
+#include "take.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <stdio.h>
@@ -27,28 +27,6 @@ static bool retry;
 static int observed, training_since, edited_queue, raised, session_id = 1,
                                                            drill;
 
-static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
-                        int total_bytes) {
-  (void)data;
-  (void)total_bytes;
-  int frames = (needed + 7) / 8;
-  while (frames > 0) {
-    int k = frames > BLOCK ? BLOCK : frames;
-    SDL_PutAudioStreamData(s, render(k), k * 8);
-    int id = state(0);
-    if (id > training_since) {
-      if (level >= SWEEP) {
-        drill = rehearse(level, session_id);
-        if (drill == PASSED)
-          observed |= 1 << (level - 1);
-      }
-      observed |= evidence() & (id == raised ? ~0 : ~1);
-      if (id == edited_queue)
-        observed |= 4;
-    }
-    frames -= k;
-  }
-}
 // At most one live and one pending revision exist. Keep only musical
 // tokens for the projector, so a draft, file path or comment can't appear.
 typedef struct {
@@ -60,21 +38,52 @@ typedef struct {
 typedef struct {
   int id, count, tempo;
   Caption rows[TRACKS];
+  char source[MAX_TEXT + 1];
 } Display;
 static Display displays[2];
+typedef struct {
+  Display display;
+  Score score;
+  int mode, offset, span, placement;
+} Cue;
+static Cue plan[MAX_CLIPS];
+static Session take;
+static Take capture, undo;
+static bool timeline, can_undo, replacing, protected_save, save_failed;
+static SDL_Keycode discard;
+static int selected;
+static char checkpoint[4096], portable[4096], rescue[4096];
+// The audio callback owns these counters under SDL's stream lock.
+static bool recording, saturated, replaying, finished;
+static int plan_count, playing_clip, clip_beat, last_version, layers, reset_id;
+static Uint64 frames;
+static bool bridge;
+static void finish_take(bool interrupted);
+static void poll_transport(void);
+static void replay(void);
+static void toggle_record(void);
+static void timeline_key(SDL_Keycode code);
+static void draw_timeline(int id);
 static int playSlots[TRACKS];
 static SDL_Surface *panel;
 static SDL_Renderer *ink;
 static bool hide_code;
 
 static Display *published(int id) {
+  if (replaying && plan_count) {
+    int index = id - plan[0].display.id;
+    if (index >= 0 && index < plan_count)
+      return &plan[index].display;
+    return NULL;
+  }
   for (int i = 0; i < 2; i++)
     if (id && displays[i].id == id)
       return &displays[i];
   return NULL;
 }
 
-static void prepare_display(Display *d) {
+static void prepare_display(Display *d, const char *text) {
+  strcpy(d->source, text);
   d->id = revision;
   d->count = draft.count;
   d->tempo = draft.tempo;
@@ -193,12 +202,18 @@ static void captions(int w, int h, int id, int beat, double pos, int triggers) {
 }
 
 static void launch(bool restart) {
+  if (replaying) {
+    strcpy(status, "F5 stops replay before a live launch.");
+    return;
+  }
   if (*error)
     return;
   SDL_LockAudioStream(stream);
   Display *pending = &displays[displays[0].id == state(0)];
   bool starting = !running;
   commit(++revision, starting || restart, 0);
+  reset_id = restart ? revision : 0;
+  prepare_display(pending, text);
   if (!running) {
     training_since = revision;
     session_id++;
@@ -214,20 +229,302 @@ static void launch(bool restart) {
   }
   running = true;
   SDL_UnlockAudioStream(stream);
-  prepare_display(pending);
   // Revisions keep the stream running. Do not reacquire the device lock.
   if (starting)
     SDL_ResumeAudioStreamDevice(stream);
 }
 static void halt(void) {
+  if (recording)
+    finish_take(false);
   SDL_PauseAudioStreamDevice(stream);
   SDL_LockAudioStream(stream);
   stop();
-  running = false;
+  running = replaying = finished = false;
+  layers = last_version = 0;
+  frames = 0;
   SDL_ClearAudioStream(stream);
   SDL_UnlockAudioStream(stream);
   error = parse(text);
 }
+static void schedule_clip(int index, int beat) {
+  playing_clip = index;
+  clip_beat = beat;
+  Cue *c = &plan[index];
+  commit_score(&c->score, c->display.id, c->mode, c->offset);
+}
+
+static void record_beat(int id, Uint64 first, Uint64 end) {
+  Clip *last = capture.count ? &capture.clips[capture.count - 1] : NULL;
+  if (!last || last_version != id) {
+    if (capture.count == MAX_CLIPS || state(3) > 10000000) {
+      saturated = true;
+      return;
+    }
+    last = &capture.clips[capture.count];
+    last->origin = capture.count++;
+    last->beat = state(2);
+    last->offset = state(3);
+    last->first = first;
+    last->span = 0;
+    strcpy(last->source, published(id)->source);
+  }
+  if (last->span == MAX_BEATS) {
+    saturated = true;
+    return;
+  }
+  last->span++;
+  last->end = end;
+}
+
+static int layer_count(int mask) {
+  int n = 0;
+  for (; mask; mask &= mask - 1)
+    n++;
+  return n;
+}
+// Render to (but never past) the next beat. At a boundary the next sample
+// belongs to the new beat, including when a tempo change leaves a remainder.
+static float *mix_block(int *length) {
+  int left = frames_left();
+  bool boundary = left == 0;
+  if (replaying && boundary && state(0) &&
+      state(2) + 1 - clip_beat == plan[playing_clip].span) {
+    if (playing_clip + 1 == plan_count) {
+      finished = true;
+      return NULL;
+    }
+    schedule_clip(playing_clip + 1, state(2) + 1);
+  }
+  if (left && left < *length)
+    *length = left;
+  float *samples = render(*length);
+  int id = state(0), attacks = state(6);
+  if (boundary && id) {
+    if (recording && !saturated)
+      record_beat(id, frames, frames + *length + frames_left());
+    if (!replaying && level == 17 && id > training_since && id == reset_id &&
+        last_version && id != last_version && layers &&
+        layer_count(attacks) > layer_count(layers))
+      observed |= 1 << 16;
+    layers = 0;
+    last_version = id;
+  }
+  frames += *length;
+  layers |= attacks;
+  if (replaying) {
+    Cue *c = &plan[playing_clip];
+    if (level == 16 && id > training_since && (attacks & c->placement))
+      observed |= 1 << 15;
+    if (playing_clip == plan_count - 1 && state(2) - clip_beat == c->span - 1) {
+      int remaining = frames_left();
+      for (int i = 0; i < *length && remaining + i < 128; i++) {
+        float gain = (remaining + i + 1) / 128.f;
+        int j = 2 * (*length - i - 1);
+        samples[j] *= gain;
+        samples[j + 1] *= gain;
+      }
+    }
+  } else if (id > training_since) {
+    if (level >= SWEEP && level <= REPEAT_BAR) {
+      drill = rehearse(level, session_id);
+      if (drill == PASSED)
+        observed |= 1 << (level - 1);
+    }
+    observed |= evidence() & (id == raised ? ~0 : ~1);
+    if (id == edited_queue)
+      observed |= 4;
+  }
+  return samples;
+}
+static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
+                        int total_bytes) {
+  (void)data;
+  (void)total_bytes;
+  int remain = (needed + 7) / 8;
+  while (remain > 0 && !finished) {
+    int n = SDL_min(remain, BLOCK);
+    float *out = mix_block(&n);
+    if (!out)
+      break;
+    SDL_PutAudioStreamData(s, out, n * 8);
+    remain -= n;
+  }
+}
+
+static void save_take(void) {
+  save_failed =
+      protected_save || !checkpoint[0] || !save_session(checkpoint, &take);
+}
+static void open_take(void) {
+#ifdef UNIT_HOST
+  char *dir = SDL_GetPrefPath("Musik", "OrbitTests");
+#else
+  char *dir = SDL_GetPrefPath("Musik", "Orbit");
+#endif
+  if (!dir)
+    return;
+  SDL_snprintf(checkpoint, sizeof checkpoint, "%stimeline.mtk", dir);
+  SDL_snprintf(portable, sizeof portable, "%stake.musik.json", dir);
+  SDL_snprintf(rescue, sizeof rescue, "%sinterrupted.musik.json", dir);
+  SDL_free(dir);
+  SDL_PathInfo info;
+  protected_save =
+      SDL_GetPathInfo(checkpoint, &info) && !load_session(checkpoint, &take);
+  timeline = take.partial.count || protected_save;
+}
+// Copy only the changed suffix under the stream lock. Disk and Lua work
+// happen on the UI thread after releasing it.
+static bool snapshot_take(bool close) {
+  SDL_LockAudioStream(stream);
+  int n = capture.count, old = take.partial.count;
+  bool full = saturated;
+  bool due = n && (close || full || old != n ||
+                   capture.clips[n - 1].span / 4 !=
+                       take.partial.clips[n - 1].span / 4);
+  if (due) {
+    int first = old ? old - 1 : 0;
+    memcpy(take.partial.clips + first, capture.clips + first,
+           (n - first) * sizeof(Clip));
+    take.partial.count = n;
+  }
+  if (close || full)
+    recording = false;
+  SDL_UnlockAudioStream(stream);
+  if (full) {
+    timeline = true;
+    strcpy(status, "Take limit reached. Music continues.");
+  }
+  return due;
+}
+static void accept_take(void) {
+  take.original = take.partial;
+  take.edit = take.original;
+  take.partial.count = 0;
+  can_undo = false;
+  selected = 0;
+  timeline = true;
+}
+static void finish_take(bool interrupted) {
+  if (!snapshot_take(true)) {
+    strcpy(status, "No beat captured. Timeline unchanged.");
+    return;
+  }
+  if (!interrupted && !saturated) {
+    accept_take();
+    SDL_LockAudioStream(stream);
+    if (level == 10 && take.edit.count > 1)
+      observed |= 1 << 9;
+    SDL_UnlockAudioStream(stream);
+    strcpy(status, "Take complete. F11 to replay.");
+  }
+  save_take();
+}
+static void toggle_record(void) {
+  if (recording) {
+    finish_take(false);
+    return;
+  }
+  if (replaying || take.partial.count || (!running && *error)) {
+    strcpy(status, "Stop replay, review recovery or fix Source first.");
+    return;
+  }
+  if (take.edit.count && !replacing) {
+    replacing = true;
+    strcpy(status, "F9 again to replace timeline on completion. Esc cancels.");
+    return;
+  }
+  replacing = false;
+  timeline = false;
+  SDL_LockAudioStream(stream);
+  capture.count = 0;
+  saturated = false;
+  recording = true;
+  SDL_UnlockAudioStream(stream);
+  if (!running)
+    launch(false);
+}
+static void poll_transport(void) {
+  if (recording && snapshot_take(false))
+    save_take();
+  if (!replaying)
+    return;
+  SDL_LockAudioStream(stream);
+  bool done = finished && !SDL_GetAudioStreamQueued(stream);
+  SDL_UnlockAudioStream(stream);
+  if (done) {
+    if (plan[0].display.id > training_since) {
+      if (level == 12)
+        observed |= 1 << 11;
+      if (level == 18 && bridge)
+        observed |= 1 << 17;
+    }
+    halt();
+    strcpy(status, "Replay complete.");
+  }
+}
+static int placed_layers(int index) {
+  Clip *c = &take.edit.clips[index];
+  Clip *base = &take.original.clips[c->origin];
+  bool sibling = false;
+  for (int j = 0; j < take.edit.count; j++) {
+    Clip *p = &take.edit.clips[j];
+    if (j == index || p->origin != c->origin)
+      continue;
+    if (p->span != c->span || p->offset != c->offset ||
+        strcmp(p->source, base->source))
+      return 0;
+    sibling = true;
+  }
+  if (!sibling || *parse(base->source))
+    return 0;
+  Score *s = &plan[index].score;
+  int mask = 0;
+  for (int i = 0; i < s->count; i++) {
+    int at = s->rows[i].at;
+    if (at < (int)c->offset || at >= (int)(c->offset + c->span))
+      continue;
+    bool existed = false;
+    for (int k = 0; k < draft.count; k++)
+      if (draft.rows[k].at == at)
+        existed = true;
+    if (!existed)
+      mask |= 1 << i;
+  }
+  return mask;
+}
+static void replay(void) {
+  if (recording || !take.edit.count) {
+    strcpy(status, "Finish a take before replay.");
+    return;
+  }
+  if (running)
+    halt();
+  plan_count = take.edit.count;
+  bridge = shortened(&take);
+  for (int i = 0; i < plan_count; i++) {
+    Clip *c = &take.edit.clips[i];
+    Cue *q = &plan[i];
+    if (*parse(c->source)) {
+      error = parse(text);
+      strcpy(status, "Cannot replay this score.");
+      return;
+    }
+    revision++;
+    prepare_display(&q->display, c->source);
+    q->score = draft;
+    q->offset = c->offset;
+    q->span = c->span;
+    q->mode = i && c->offset == c[-1].offset + c[-1].span ? REVISION : SECTION;
+    q->placement = level == 16 ? placed_layers(i) : 0;
+  }
+  error = parse(text);
+  SDL_LockAudioStream(stream);
+  schedule_clip(0, 0);
+  running = replaying = true;
+  SDL_UnlockAudioStream(stream);
+  SDL_ResumeAudioStreamDevice(stream);
+}
+
 static char *load_asset(const char *file, bool required) {
   char path[4096];
   SDL_snprintf(path, sizeof path, "%s%s", SDL_GetBasePath(), file);
@@ -298,7 +595,7 @@ static void practice(int number, bool restart) {
   observed = 0;
   training_since = revision;
   SDL_UnlockAudioStream(stream);
-  if (restart && level >= SWEEP) {
+  if (restart && ((level >= SWEEP && level <= REPEAT_BAR) || level == 17)) {
     const char *phrase = lesson(level, 8, 0);
     if (*phrase && strcmp(text, phrase)) {
       if (!*parse(phrase))
@@ -306,7 +603,7 @@ static void practice(int number, bool restart) {
       else
         error = parse(text);
     }
-  } else if (restart) {
+  } else if (restart && level <= 9) {
     char *first = load_asset("assets/start.musik", false);
     if (first) {
       if (strcmp(text, first))
@@ -315,15 +612,148 @@ static void practice(int number, bool restart) {
     }
   }
 }
+static void timeline_key(SDL_Keycode code) {
+  Take *t = &take.edit;
+  if (code == SDLK_ESCAPE) {
+    timeline = false;
+    return;
+  }
+  if (code == SDLK_E || code == SDLK_P) {
+    bool partial = code == SDLK_P;
+    const char *path = partial ? rescue : portable;
+    bool ok =
+        path[0] && export_session(path, partial ? &take.partial : &take.edit,
+                                  partial ? &take.partial : &take.original);
+    SDL_snprintf(status, sizeof status, "%s",
+                 ok ? path : "Export failed. Check folder and take.");
+    return;
+  }
+  if (code == SDLK_S) {
+    save_take();
+    if (!save_failed)
+      strcpy(status, "Timeline saved.");
+    return;
+  }
+  if (recording)
+    return;
+  if (take.partial.count) {
+    if (code == SDLK_R) {
+      if (!discard) {
+        discard = code;
+        strcpy(status,
+               "R again replaces the timeline with the recovered take.");
+        return;
+      }
+      accept_take();
+    } else if (code == SDLK_DELETE) {
+      if (!discard) {
+        discard = code;
+        strcpy(status, "Delete again to discard the recovered take.");
+        return;
+      }
+      take.partial.count = 0;
+    } else
+      return;
+    discard = false;
+    save_take();
+    return;
+  }
+  if (!t->count)
+    return;
+  Clip *c = &t->clips[selected];
+  if (code == SDLK_UP || code == SDLK_DOWN) {
+    selected =
+        SDL_clamp(selected + (code == SDLK_UP ? -1 : 1), 0, t->count - 1);
+    return;
+  }
+  if (code == SDLK_RETURN) {
+    replace(0, (int)strlen(text), c->source);
+    inspector = -1;
+    timeline = false;
+    return;
+  }
+  if (code == SDLK_Z && can_undo) {
+    *t = undo;
+    selected = SDL_min(selected, t->count - 1);
+    can_undo = false;
+  } else {
+    if (code == SDLK_U && *error) {
+      strcpy(status, "Fix the private draft before using it.");
+      return;
+    }
+    int swap = code == SDLK_PAGEUP ? -1 : code == SDLK_PAGEDOWN ? 1 : 0;
+    if ((swap && (selected + swap < 0 || selected + swap >= t->count)) ||
+        (code == SDLK_LEFT && c->span == 1) ||
+        (code == SDLK_RIGHT && c->span == MAX_BEATS) ||
+        (code == SDLK_D && t->count == MAX_CLIPS) ||
+        (code == SDLK_DELETE && t->count == 1))
+      return;
+    if (!swap && code != SDLK_LEFT && code != SDLK_RIGHT && code != SDLK_D &&
+        code != SDLK_DELETE && code != SDLK_U && code != SDLK_F12)
+      return;
+    undo = *t;
+    can_undo = true;
+    if (swap) {
+      *c = c[swap];
+      c[swap] = undo.clips[selected];
+      selected += swap;
+    } else if (code == SDLK_F12) {
+      *t = take.original;
+      selected = 0;
+    } else if (code == SDLK_D) {
+      memmove(c + 1, c, (t->count - selected) * sizeof *c);
+      selected++;
+      t->count++;
+    } else if (code == SDLK_DELETE) {
+      memmove(c, c + 1, (t->count - selected - 1) * sizeof *c);
+      t->count--;
+      selected = SDL_min(selected, t->count - 1);
+    } else if (code == SDLK_U)
+      strcpy(c->source, text);
+    else if (code == SDLK_LEFT)
+      c->span--;
+    else
+      c->span++;
+  }
+  save_take();
+}
+
 static void key(SDL_KeyboardEvent ev) {
   status[0] = 0;
   bool ctrl = ev.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI);
+  if ((ev.key == SDLK_F9 || ev.key == SDLK_F11 || ev.key == SDLK_F5) &&
+      ev.repeat)
+    return;
+  if (ev.key != SDLK_F9)
+    replacing = false;
+  if (ev.key != discard)
+    discard = 0;
+  if (timeline && !(ev.key >= SDLK_F1 && ev.key <= SDLK_F12)) {
+    if (!ev.repeat || ev.key == SDLK_LEFT || ev.key == SDLK_RIGHT ||
+        ev.key == SDLK_UP || ev.key == SDLK_DOWN)
+      timeline_key(ev.key);
+    return;
+  }
   switch (ev.key) {
+  case SDLK_F9:
+    toggle_record();
+    break;
+  case SDLK_F10:
+    if (!ev.repeat)
+      timeline = !timeline;
+    break;
+  case SDLK_F11:
+    replay();
+    break;
+  case SDLK_F12:
+    if (timeline && !ev.repeat)
+      timeline_key(ev.key);
+    break;
   case SDLK_F1:
     hint = (hint + 1) % 4;
     break;
   case SDLK_F3:
-    practice(level == 9 ? SWEEP : level == REPEAT_BAR ? 0 : level + 1, false);
+    practice(level == 18 ? 0 : level + 1, false);
     break;
   case SDLK_F4:
     if (level)
@@ -345,9 +775,14 @@ static void key(SDL_KeyboardEvent ev) {
     if (ev.repeat)
       break;
     visible = !visible;
-    if (visible)
+    if (visible) {
       SDL_ShowWindow(stage_window());
-    else
+      if (level == 11) {
+        SDL_LockAudioStream(stream);
+        observed |= 1 << 10;
+        SDL_UnlockAudioStream(stream);
+      }
+    } else
       SDL_HideWindow(stage_window());
     break;
   case SDLK_F5:
@@ -363,7 +798,13 @@ static void key(SDL_KeyboardEvent ev) {
       replace(cursor, cursor, "\n");
     break;
   case SDLK_ESCAPE:
+    if (replaying)
+      break;
     SDL_LockAudioStream(stream);
+    if (!state(0)) {
+      SDL_UnlockAudioStream(stream);
+      break;
+    }
     if (state(1) > training_since)
       observed |= 8;
     cancel();
@@ -586,12 +1027,89 @@ static void adjust_motion(int x, int y, int dir) {
   replace(start, end, buf);
 }
 
+static int first_row(void) { return SDL_max(0, selected - 5); }
+static void draw_timeline(int id) {
+  Take *t = &take.edit;
+  char buf[128];
+  Uint32 beats = 0;
+  for (int i = 0; i < t->count; i++)
+    beats += t->clips[i].span;
+  SDL_snprintf(buf, sizeof buf,
+               "TIMELINE   %d clips / %u beats    F11 Replay   Esc Source",
+               t->count, beats);
+  label(15, 64, 0x77edda, buf);
+  if (!t->count)
+    label(15, 124, 0xb1b5d1,
+          "Record with F9. Launch a change and press F9 again.");
+  int start = 0;
+  for (int i = 0; i < t->count; i++) {
+    Clip *c = &t->clips[i];
+    int x = 15 + (int)(590LL * start / beats);
+    int width = 15 + (int)(590LL * (start + c->span) / beats) - x;
+    bool heard = replaying && i < plan_count && id == plan[i].display.id &&
+                 c->span == (Uint32)plan[i].span &&
+                 c->offset == (Uint32)plan[i].offset &&
+                 !strcmp(c->source, plan[i].display.source);
+    SDL_FRect block = {(float)x, 84, (float)SDL_max(1, width - 2), 14};
+    color(heard           ? 0x78edce
+          : i == selected ? 0xf9bd86
+          : i % 2         ? 0x7d70ad
+                          : 0x51497b);
+    SDL_RenderFillRect(renderer, &block);
+    int line = i - first_row();
+    if (line >= 0 && line < 8) {
+      int y = 110 + 20 * line;
+      if (i == selected) {
+        SDL_FRect area = {12, (float)y - 4, 596, 17};
+        color(0x302b48);
+        SDL_RenderFillRect(renderer, &area);
+      }
+      const char *row = strchr(c->source, '\n');
+      row = row ? row + 1 : c->source;
+      SDL_snprintf(buf, sizeof buf,
+                   "%c%3d  beat %-8d %6u beats  from %-8u  %.*s",
+                   heard ? '>' : ' ', i + 1, start + 1, c->span, c->offset + 1,
+                   (int)SDL_min(24, strcspn(row, "\n\r#")), row);
+      label(15, y, heard ? 0x78edce : i == selected ? 0xffcb84 : 0xd9d8f6, buf);
+    }
+    start += c->span;
+  }
+  if (take.partial.count && !recording) {
+    SDL_snprintf(
+        buf, sizeof buf,
+        "RECOVERED   %d clips    R Open    Delete Discard    E Export current",
+        take.partial.count);
+    label(15, 284, 0xffcb84, buf);
+    label(15, 303, 0xcac9ed, "P Export recovered take    S Retry save");
+  } else if (recording) {
+    label(15, 284, 0xffcb84,
+          "Recording... F9 ends take. P Export checkpoint. Esc Source.");
+  } else {
+    label(15, 278, 0xcac9ed,
+          "Up/Down Select    Left/Right Beats    PgUp/PgDn Move    D Repeat");
+    label(15, 295, 0xcac9ed,
+          "Enter Open source    U Use draft    Del Remove    Z Undo");
+    label(15, 312, 0xcac9ed,
+          "F12 Restore original    E Export browser project    S Retry save");
+  }
+  if (replaying)
+    label(15, 333, 0x77edda,
+          "Playing a snapshot. F5 stops. F11 restarts with your edits.");
+}
+
 static void drawdesk(int beat, double local, int id, int queued) {
   color(0x111320);
   SDL_RenderClear(renderer);
   label(15, 14, 0x77edda, "MUSIK  /  ORBIT");
   label(170, 14, 0xfefbff, running ? "F5 Stop" : "F5 Play");
-  label(270, 14, 0xc8adff, "Ctrl+Enter Launch    Esc Cancel    F2 Stage");
+  label(270, 14, recording ? 0xff827b : 0xc8adff,
+        recording   ? "F9 End take"
+        : replaying ? "F11 Restart"
+                    : "F9 Record");
+  label(369, 14, 0xc8adff, timeline ? "F10 Source" : "F10 Timeline");
+  if (!recording && !replaying)
+    label(474, 14, 0xc8adff, "F11 Take");
+  label(545, 14, 0xc8adff, "F2 Stage");
   char buf[192];
   SDL_snprintf(buf, sizeof buf, "Beat %d    Active %d    Queued %d    Draft %d",
                beat + 1, id, queued, revision + 1);
@@ -600,91 +1118,101 @@ static void drawdesk(int beat, double local, int id, int queued) {
     label(344, 39, 0x77edda,
           black ? "F6 Restore   F7 Motion   F8 Code"
                 : "F6 Blackout  F7 Motion   F8 Code");
-  label(
-      15, 65, 0xa7adc8,
-      level >= SWEEP
-          ? "Ctrl+Shift+Enter cues bar 1    Ctrl+Z undo    F4 load practice "
-            "score"
-          : "SOURCE   |   Click to position caret   Ctrl+Z undo   Ctrl+S save");
-  int x = 15, y = 85, lines = 0;
-  for (int i = 0; i < cursor; i++)
-    if (text[i] == '\n')
-      lines++;
-  int first = lines > 7 ? lines - 7 : 0;
-  int selected = 85 + 15 * (lines - first), skip = column_skip();
-  for (int i = 0;; i++) {
-    if (first) {
+  if (timeline)
+    draw_timeline(id);
+  else {
+    label(
+        15, 65, 0xa7adc8,
+        level >= SWEEP && level <= REPEAT_BAR
+            ? "Ctrl+Shift+Enter cues bar 1    Ctrl+Z undo    F4 load practice "
+              "score"
+            : "SOURCE   Ctrl+Enter Launch   Esc Cancel   Ctrl+Z Undo   Ctrl+S "
+              "Save");
+    int x = 15, y = 85, lines = 0;
+    for (int i = 0; i < cursor; i++)
       if (text[i] == '\n')
-        first--;
-      continue;
-    }
-    if (y > 202)
-      break;
-    if (cursor == i) {
-      SDL_FRect r = {(float)x, (float)y, 1, 10};
-      color(0xffbf93);
-      SDL_RenderFillRect(renderer, &r);
-    }
-    if (!text[i])
-      break;
-    if (text[i] == '\n') {
-      x = 15;
-      y += 15;
-    } else if ((text[i] & 0xc0) != 0x80) {
-      if (y == selected && skip > 0) {
-        skip--;
+        lines++;
+    int first = lines > 7 ? lines - 7 : 0;
+    int selected = 85 + 15 * (lines - first), skip = column_skip();
+    for (int i = 0;; i++) {
+      if (first) {
+        if (text[i] == '\n')
+          first--;
         continue;
       }
-      char ch[2] = {text[i], 0};
-      if (x < 614)
-        label(x, y, 0xe9ebff, ch);
-      x += 8;
+      if (y > 202)
+        break;
+      if (cursor == i) {
+        SDL_FRect r = {(float)x, (float)y, 1, 10};
+        color(0xffbf93);
+        SDL_RenderFillRect(renderer, &r);
+      }
+      if (!text[i])
+        break;
+      if (text[i] == '\n') {
+        x = 15;
+        y += 15;
+      } else if ((text[i] & 0xc0) != 0x80) {
+        if (y == selected && skip > 0) {
+          skip--;
+          continue;
+        }
+        char ch[2] = {text[i], 0};
+        if (x < 614)
+          label(x, y, 0xe9ebff, ch);
+        x += 8;
+      }
+    }
+    if (*error || inspector >= draft.count)
+      inspector = -1;
+    if (inspector >= 0)
+      draw_motion();
+    else {
+      label(15, 215, *error ? 0xff826e : 0x78edce,
+            *error
+                ? error
+                : "PATTERNS   |   Name: automation     Cell: pitch     Right "
+                  "click: rest");
+      if (!*error)
+        for (int i = 0; i < draft.count && i < 6; i++) {
+          Track *t = &draft.rows[i];
+          y = 236 + 22 * i;
+          if (t->link) {
+            int pos = field(-1, t->link - 1, 3);
+            int width = (int)strcspn(text + pos, " \t=");
+            SDL_snprintf(buf, sizeof buf, "@%.*s", SDL_min(13, width),
+                         text + pos);
+          } else if (t->at >= 0)
+            SDL_snprintf(buf, sizeof buf, "%.6s @%d.%d", bank[t->preset].name,
+                         1 + t->at / 4, 1 + t->at % 4);
+          else if (t->transpose)
+            SDL_snprintf(buf, sizeof buf, "%.9s %+d", bank[t->preset].name,
+                         t->transpose);
+          else
+            SDL_snprintf(buf, sizeof buf, "%.14s", bank[t->preset].name);
+          label(15, y, 0xacc7fa, buf);
+          int slot = t->at < 0       ? (int)(local * t->division) % t->length
+                     : local < t->at ? -1
+                                     : (int)((local - t->at) * t->division);
+          if (t->every)
+            slot = playSlots[i];
+          for (int j = 0; j < t->length && j < 13; j++) {
+            x = 133 + j * 37;
+            SDL_FRect r = {(float)x, (float)y - 5, 34, 18};
+            color(running && slot == j ? 0x516886 : 0x25283e);
+            SDL_RenderFillRect(renderer, &r);
+            Cell *c = &t->cells[j];
+            SDL_snprintf(buf, sizeof buf, "%.*s", SDL_min(4, c->to - c->from),
+                         text + c->from);
+            label(x + 3, y, i % 2 ? 0xffbd96 : 0x78edce, buf);
+          }
+        }
     }
   }
-  if (*error || inspector >= draft.count)
-    inspector = -1;
-  if (inspector >= 0)
-    draw_motion();
-  else {
-    label(15, 215, *error ? 0xff826e : 0x78edce,
-          *error ? error
-                 : "PATTERNS   |   Name: automation     Cell: pitch     Right "
-                   "click: rest");
-    if (!*error)
-      for (int i = 0; i < draft.count && i < 6; i++) {
-        Track *t = &draft.rows[i];
-        y = 236 + 22 * i;
-        if (t->link) {
-          int pos = field(-1, t->link - 1, 3);
-          int width = (int)strcspn(text + pos, " \t=");
-          SDL_snprintf(buf, sizeof buf, "@%.*s", SDL_min(13, width),
-                       text + pos);
-        } else if (t->at >= 0)
-          SDL_snprintf(buf, sizeof buf, "%.6s @%d.%d", bank[t->preset].name,
-                       1 + t->at / 4, 1 + t->at % 4);
-        else if (t->transpose)
-          SDL_snprintf(buf, sizeof buf, "%.9s %+d", bank[t->preset].name,
-                       t->transpose);
-        else
-          SDL_snprintf(buf, sizeof buf, "%.14s", bank[t->preset].name);
-        label(15, y, 0xacc7fa, buf);
-        int slot = t->at < 0       ? (int)(local * t->division) % t->length
-                   : local < t->at ? -1
-                                   : (int)((local - t->at) * t->division);
-        if (t->every)
-          slot = playSlots[i];
-        for (int j = 0; j < t->length && j < 13; j++) {
-          x = 133 + j * 37;
-          SDL_FRect r = {(float)x, (float)y - 5, 34, 18};
-          color(running && slot == j ? 0x516886 : 0x25283e);
-          SDL_RenderFillRect(renderer, &r);
-          Cell *c = &t->cells[j];
-          SDL_snprintf(buf, sizeof buf, "%.*s", SDL_min(4, c->to - c->from),
-                       text + c->from);
-          label(x + 3, y, i % 2 ? 0xffbd96 : 0x78edce, buf);
-        }
-      }
-  }
+  if (protected_save || save_failed)
+    label(15, 49, 0xff827b,
+          protected_save ? "Checkpoint unreadable. Protected from overwrite."
+                         : "Autosave failed. Timeline: E Export or S Retry.");
   if (level) {
     int flag = 1 << (level - 1);
     SDL_LockAudioStream(stream);
@@ -704,10 +1232,10 @@ static void drawdesk(int beat, double local, int id, int queued) {
     label(15, 376, 0xc7b3ff,
           status[0] ? status
                     : lesson(level,
-                             hint   ? hint + 2
+                             hint   ? hint + 22
                              : done ? 6
                              : feedback >= SAVED_BAR && feedback != PASSED ? 9
-                                                                           : 1,
+                                                                           : 21,
                              feedback));
   } else
     label(15, 376, 0xc7b3ff, status[0] ? status : "Free play    F3 Missions");
@@ -715,6 +1243,25 @@ static void drawdesk(int beat, double local, int id, int queued) {
 }
 static void click(SDL_MouseButtonEvent e) {
   int x = e.x, y = e.y;
+  if (y >= 7 && y < 30) {
+    if (x >= 170 && x < 250)
+      key((SDL_KeyboardEvent){.key = SDLK_F5});
+    if (x >= 270 && x < 367)
+      key((SDL_KeyboardEvent){.key = replaying ? SDLK_F11 : SDLK_F9});
+    if (x >= 367 && x < 478)
+      key((SDL_KeyboardEvent){.key = SDLK_F10});
+    if (x >= 478 && x < 544 && !recording && !replaying)
+      key((SDL_KeyboardEvent){.key = SDLK_F11});
+    if (x >= 544)
+      key((SDL_KeyboardEvent){.key = SDLK_F2});
+    return;
+  }
+  if (timeline) {
+    int i = first_row() + (y - 106) / 20;
+    if (y >= 106 && y < 266 && i < take.edit.count)
+      selected = i;
+    return;
+  }
   if (y >= 80 && y < 205) {
     inspector = -1;
     int line = 0;
@@ -775,7 +1322,7 @@ static void event(SDL_Event ev, bool *quit) {
         ev.key.key == SDLK_F7 || ev.key.key == SDLK_F8)
       key(ev.key);
   }
-  if (ev.type == SDL_EVENT_TEXT_INPUT &&
+  if (ev.type == SDL_EVENT_TEXT_INPUT && !timeline &&
       ev.text.windowID != SDL_GetWindowID(stage_window()))
     replace(cursor, cursor, ev.text.text);
   if (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
@@ -806,6 +1353,8 @@ int main(int argc, char **argv) {
   load_samples();
   if (!lessons(l))
     SDL_Log("Missions unavailable. Free play is enabled.");
+  if (!test)
+    open_take();
   strcpy(text, s);
   strcpy(previous, text);
   SDL_free(b);
@@ -820,7 +1369,7 @@ int main(int argc, char **argv) {
   SDL_SetRenderLogicalPresentation(renderer, 620, 400,
                                    SDL_LOGICAL_PRESENTATION_LETTERBOX);
   SDL_StartTextInput(desk);
-  SDL_AudioSpec format = {SDL_AUDIO_F32, 2, 48000};
+  SDL_AudioSpec format = {SDL_AUDIO_F32, 2, TAKE_RATE};
   stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &format,
                                      mix, NULL);
   if (!stream) {
@@ -839,6 +1388,7 @@ int main(int argc, char **argv) {
   }
   int events = 0;
   while (!quit) {
+    poll_transport();
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
       event(ev, &quit);
@@ -873,6 +1423,8 @@ int main(int argc, char **argv) {
       quit = true;
     SDL_Delay(16);
   }
+  if (recording)
+    finish_take(true);
   SDL_DestroyAudioStream(stream);
   if (ink)
     SDL_DestroyRenderer(ink);
