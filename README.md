@@ -34,7 +34,7 @@ To build your own version, stop and choose **Library → All collections → Lag
 | Rain Map | 78 | Water drops and brushed reeds play in triplets. The middle fills up with plucked strings, then thins back out. |
 | Night Ferry | 92 | A low kick holds four beats against a seven-beat bass line. The bass switches to five beats in open water. |
 
-The [Lagoon pack](docs/assets/lagoon.json) adds 12 synth voices, four original sampled instruments, 32 melodies, 64 rhythms and eight chord progressions. On desktop, open [assets/lagoon.musik](docs/assets/lagoon.musik) with the executable. Collection browsing and the song picker are currently browser features.
+The [Lagoon pack](docs/assets/lagoon.json) adds 12 synth voices, four original sampled instruments, 32 melodies, 64 rhythms and eight chord progressions. On desktop, open [assets/lagoon.musik](docs/assets/lagoon.musik) with the executable. Press **Ctrl/⌘ + L** to find Lagoon phrases or **Ctrl/⌘ + K**, then **G** to add its three songs.
 
 ## Shape a sound
 
@@ -318,7 +318,7 @@ npx playwright install chromium
 npm run browser
 ```
 
-The browser suite includes a 137 BPM desktop recording exported to an independent touch browser context. To verify the native export as well, set `MUSIK_NATIVE_TAKE` to the absolute path of `scratch/Musik/OrbitTests/take.musik.json` under the Linux CTest build directory before running `node tests/transfer.cjs`. Set `CHROMIUM` to an installed executable or `MUSIK_URL` to another test server. Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive` to check the specifications.
+The browser suite includes a 137 BPM desktop recording exported to an independent touch browser context. To pass the real browser download through the native importer and exporter first, set `MUSIK_NATIVE_HOST` to the absolute path of the Linux `check_host` executable. To verify the separate native recording as well, set `MUSIK_NATIVE_TAKE` to the absolute path of `scratch/Musik/OrbitTests/take.musik.json` under the Linux CTest build directory before running `node tests/transfer.cjs`. Set `CHROMIUM` to an installed executable or `MUSIK_URL` to another test server. Run `npx --yes @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive` to check the specifications.
 
 For the offline timing check run these commands from the project root. Both renders check all onsets against the same rational clock at 44.1 kHz and 137 BPM over 30 minutes. This uses simulated time and does not measure hardware dropouts.
 
@@ -383,7 +383,39 @@ The native build supports Source and grid editing, manual launches, editable tak
 
 On an extended desktop, press **F2** to show or hide the OpenGL audience window. Use **F6** for blackout and restore, **F7** for reduced motion and **F8** to hide or show live code. The stage window accepts only those four keys.
 
-Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions, fades and sound modifiers in Source on desktop. Try opening `assets/harbor.musik` for an example with effects. Open `assets/tides.musik` for automation. Click a layer name to edit curves, pass transforms, pitch presets and the score seed. Click to advance a control, right-click to go back and click **< Grid** to return. Use Source for precise values and custom pitch lists. The draggable curve, pass preview, isolated audition, graphical naming and volume fade controls are available in the browser. Use F1 for hints, F3 to cycle through all 18 missions and free play, and F4 to retry. Retry loads a starter for missions 1–9, 13–15 and 17. During playback use Ctrl/⌘ + Shift + Enter to cue your draft from bar one. Ctrl/⌘ + Z restores the last draft. Use the browser for the library, linked section repeats, editable song order text, set lists and persistent mission progress.
+Open `assets/drift.musik` for a linked example. Rows marked with `@` share the named definition. Click notes to cycle pitches or right-click for a rest. Type definitions, fades and sound modifiers in Source on desktop. Try opening `assets/harbor.musik` for an example with effects. Open `assets/tides.musik` for automation. Click a layer name to edit curves, pass transforms, pitch presets and the score seed. Click to advance a control, right-click to go back and click **< Grid** to return. Use Source for precise values and custom pitch lists. The draggable curve, pass preview, isolated audition, graphical naming and volume fade controls are available in the browser. Use F1 for hints, F3 to cycle through all 18 missions and free play, and F4 to retry. Retry loads a starter for missions 1–9, 13–15 and 17. During playback use Ctrl/⌘ + Shift + Enter to cue your draft from bar one. Ctrl/⌘ + Z restores the last draft. Use the browser for editing song order as text, linking repeats and keeping mission progress between sessions.
+
+### Open a browser project on desktop
+
+1. In the [web studio](https://stbange.github.io/musik/), choose **Project → Export project**. Keep the downloaded file as a backup.
+2. Stop desktop playback with **F5** if needed. Drop the JSON file on the editor, press **Ctrl/⌘ + O** to choose a file or pass its path to the executable. Try `assets/dusk.musik.json` for repeated sections or `assets/moonrise.musik.json` for a recorded performance.
+3. Review the counts. **Enter** replaces the local draft, saved sections, timeline, original and set list. **Esc** keeps the current project. Opening a project never starts audio. Resolve any interrupted recording first.
+4. **F10** opens Timeline. **F11** replays the arrangement. A draft can contain unfinished code. Correct it before launching from Source.
+5. Press **Ctrl/⌘ + Shift + S** to write the entire project, including your private draft, to `project.musik.json` in the SDL preferences folder. The browser opens it with **Project → Import project**. For a take without the private draft use **F10**, then **E**.
+
+Desktop reads format 1 JSON up to 8 MB, 16 KiB per score, 128 saved sections up to 1 MiB together, and 128 expanded passes each for the timeline and original. A written song term can use 255 UTF-8 bytes. Larger arrangements need shortening in the browser first. Each repeat gets its own timeline row. Editing a pass separates its group on export. Other groups keep their names, spacing and bar units. Original frame ranges keep their recording rate. Desktop playback runs at 48 kHz. A failed import leaves the existing checkpoint intact.
+
+### Explore the desktop library
+
+Press **Ctrl/⌘ + L**, type `ambient sundial` and press **Right** three times. Select **Dawn Sundial** with the arrow keys or a click. Press **Ctrl/⌘ + P** while stopped to hear four beats on the main output. During a performance you can browse the pattern grids silently. **Shift + Enter** layers the selection at your draft tempo. **Enter** replaces the draft. **Esc** closes the library. **Ctrl/⌘ + Z** undoes an insertion and **Ctrl/⌘ + Enter** launches the edit.
+
+The desktop reads the same 1,117 items from the loose music files. **Tab** cycles categories, **Left / Right** filters by whole beats and **Page Up / Down** moves by eight results. Scenes can combine lengths, so selecting Scenes clears the length filter. **Ctrl/⌘ + F** stars the selected item, **Ctrl/⌘ + B** toggles favorites and **Ctrl/⌘ + Backspace** resets the filters. Favorites stay on this computer.
+
+### Perform a desktop set
+
+Open **Ctrl/⌘ + K**. Press **N** to append Night or **G** for Lagoon. Choose a ready song and press **Enter**. While it plays, press **Alt + N** to cue the next ready song. **Esc** cancels a queued change. Listen for the previous song to keep its place. The final phrase loops until you launch something else or stop. **F9** records the actual changes, including song starts.
+
+| Set list key | Action |
+| --- | --- |
+| A / T | Add the private draft as a 16-beat loop or snapshot the edited timeline. |
+| Up / Down or click | Select a song. Check the message below the list for an unavailable voice or unsupported score. |
+| Page Up / Page Down | Move the selection earlier or later. |
+| Ctrl/⌘ + R | Type a new title, then Enter to save or Esc to cancel. |
+| Delete | Remove the selected song. Live and queued songs keep their prepared copies. |
+| Tab | Switch to saved sections. A saves the draft, Enter cues a section and Shift + Enter opens it in Source. Alt + 1–9 cues the first nine directly. |
+| E | Export the full project, including the set list. |
+
+Each set holds up to 24 songs and 512 KiB of compact JSON. A ready song fits 128 passes and 128 KiB of expanded score text. The desktop checks each song separately. An unavailable song stays in the project and **Alt + N** skips it.
 
 ### Record a desktop take
 
@@ -407,17 +439,17 @@ For **One exception**, record a four-beat loop, press **D**, then **Enter**. Add
 
 ### Recover a desktop take
 
-The studio keeps one local arrangement in `timeline.mtk` in the SDL preferences folder beside `loop.musik`. A checkpoint includes the original, the edited timeline and any unfinished recording. The editor saves at each performed change and every four beats within a clip. An abrupt exit can lose changes since the last successful save. On reopening, playback stays stopped.
+The studio keeps one local arrangement in `timeline.mtk` in the SDL preferences folder beside `loop.musik`. A checkpoint includes the draft at save time, sections, set list, original, edited timeline and any unfinished recording. Desktop reads earlier timeline checkpoints and upgrades them on the next save. Editing a set or saving a section also writes a checkpoint. Export explicitly to keep later Source edits. The editor saves at each performed change and every four beats within a clip. An abrupt exit can lose changes since the last successful save. On reopening, playback stays stopped.
 
 In Timeline, press **P** to export the partial take to `interrupted.musik.json` and **E** to export the previous arrangement. Press **R** twice to open the partial take in place of the previous arrangement or **Delete** twice to discard the partial take. Use **S** to retry a failed save. An unreadable checkpoint is protected against automatic replacement. Back it up before moving it out of the preferences folder.
 
-Each export reuses its filename. Move an export elsewhere to keep multiple versions. Native capture holds up to 128 clips with up to 100,000 beats per clip. At capacity, music continues and Timeline offers the captured portion for recovery. The browser accepts files up to 8 MB. Desktop import of browser projects remains open.
+Each export reuses its filename. Move an export elsewhere to keep multiple versions. Native capture holds up to 128 clips with up to 100,000 beats per clip. At capacity, music continues and Timeline offers the captured portion for recovery. The browser accepts files up to 8 MB.
 
 ### Download or build the desktop studio
 
 Download a platform artifact from [Verify Musik](https://github.com/stbange/musik/actions/workflows/verify.yml) when available. Extract the entire folder and run `musik` or `musik.exe`. On Linux and macOS use `chmod +x musik` if extraction lost the executable permission. Desktop builds are unsigned.
 
-To build locally, install OpenGL development headers and SDL3 development libraries or let CMake build SDL3 from source. Keep the executable, `assets` and `scripts` together.
+To build locally, install OpenGL development headers and SDL3 development libraries or let CMake build SDL3 from source. CMake fetches the pinned MIT-licensed yyjson 0.12.0 parser for desktop projects. The installed package includes `assets/yyjson.LICENSE`. Keep the executable, `assets` and `scripts` together.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMUSIK_BUNDLED_SDL=ON

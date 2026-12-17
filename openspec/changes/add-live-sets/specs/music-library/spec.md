@@ -74,3 +74,18 @@ The Lagoon collection SHALL contain 16 playable instruments, 32 melodies, 64 rhy
 #### Scenario: A collection file is offline
 - **WHEN** the Lagoon score pack fails to load
 - **THEN** the base library remains usable and reopening the library retries the collection
+
+### Requirement: Browse the same music on desktop
+The desktop studio SHALL read the loose instrument bank, collections, library and Lagoon files. Search, category, length and favorite filters SHALL work without starting playback. Audition SHALL be available only while stopped.
+
+#### Scenario: Try a library melody
+- **WHEN** the player chooses a three-beat melody, previews it, layers it and undoes the insertion
+- **THEN** the original draft returns byte for byte without changing the audience or any recorded take
+
+### Requirement: Move a browser project to desktop
+The native editor SHALL validate format 1 project data before replacing the draft, saved sections, timeline, original or set list. It SHALL preserve an unfinished draft as text and reject unsafe data without executing it.
+
+#### Scenario: Round trip an arrangement
+- **WHEN** the player imports a browser project with repeats, a song start and recordings at 44100 Hz
+- **THEN** the desktop clocks the repeated passes and can export their order, original frame ranges and score text to the browser
+- **AND** cancellation, malformed input or a newer version leaves the prior project unchanged

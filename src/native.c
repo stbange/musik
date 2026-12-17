@@ -1,4 +1,5 @@
-#include "take.h"
+#include "catalog.h"
+#include "project.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <stdio.h>
@@ -47,6 +48,17 @@ typedef struct {
   int mode, offset, span, placement;
 } Cue;
 static Cue plan[MAX_CLIPS];
+// The UI prepares the spare bank while the mixer owns the live and queued
+// songs. Only pointer swaps and precompiled cues cross a beat boundary.
+typedef struct {
+  Cue cues[MAX_CLIPS];
+  char title[193];
+  int count, resume_at;
+} SongPlan;
+static SongPlan banks[3], *live_song, *pending_song;
+static int song_clip, song_beat;
+static bool preview;
+static char project_path[4096], favorites[4096];
 static Session take;
 static Take capture, undo;
 static bool timeline, can_undo, replacing, protected_save, save_failed;
@@ -75,6 +87,11 @@ static Display *published(int id) {
     if (index >= 0 && index < plan_count)
       return &plan[index].display;
     return NULL;
+  }
+  if (live_song) {
+    int index = id - live_song->cues[0].display.id;
+    if (index >= 0 && index < live_song->count)
+      return &live_song->cues[index].display;
   }
   for (int i = 0; i < 2; i++)
     if (id && displays[i].id == id)
@@ -133,7 +150,9 @@ static void prepare_display(Display *d, const char *text) {
 
 static void captions(int w, int h, int id, int beat, double pos, int triggers) {
   static int previous_id, previous_tick, previous_mask, previous_w, previous_h;
+  SDL_LockAudioStream(stream);
   Display *d = hide_code ? NULL : published(id);
+  SDL_UnlockAudioStream(stream);
   if (!d) {
     if (previous_id)
       set_panel(NULL, 0);
@@ -211,6 +230,7 @@ static void launch(bool restart) {
   SDL_LockAudioStream(stream);
   Display *pending = &displays[displays[0].id == state(0)];
   bool starting = !running;
+  pending_song = NULL;
   commit(++revision, starting || restart, 0);
   reset_id = restart ? revision : 0;
   prepare_display(pending, text);
@@ -239,7 +259,8 @@ static void halt(void) {
   SDL_PauseAudioStreamDevice(stream);
   SDL_LockAudioStream(stream);
   stop();
-  running = replaying = finished = false;
+  running = replaying = finished = preview = false;
+  live_song = pending_song = NULL;
   layers = last_version = 0;
   frames = 0;
   SDL_ClearAudioStream(stream);
@@ -261,7 +282,10 @@ static void record_beat(int id, Uint64 first, Uint64 end) {
       return;
     }
     last = &capture.clips[capture.count];
+    last->rate = TAKE_RATE;
+    last->entry = live_song && live_song->cues[song_clip].mode == SONG;
     last->origin = capture.count++;
+    last->revision = !last->entry && capture.count > 1 && state(3) > 0;
     last->beat = state(2);
     last->offset = state(3);
     last->first = first;
@@ -287,6 +311,20 @@ static int layer_count(int mask) {
 static float *mix_block(int *length) {
   int left = frames_left();
   bool boundary = left == 0;
+  if (boundary && !replaying) {
+    int next_beat = state(0) ? state(2) + 1 : 0;
+    if (state(1)) {
+      live_song = pending_song;
+      pending_song = NULL;
+      song_clip = 0;
+      song_beat = next_beat;
+    } else if (live_song && song_clip + 1 < live_song->count &&
+               next_beat - song_beat == live_song->cues[song_clip].span) {
+      Cue *c = &live_song->cues[++song_clip];
+      song_beat = next_beat;
+      commit_score(&c->score, c->display.id, c->mode, c->offset);
+    }
+  }
   if (replaying && boundary && state(0) &&
       state(2) + 1 - clip_beat == plan[playing_clip].span) {
     if (playing_clip + 1 == plan_count) {
@@ -313,7 +351,8 @@ static float *mix_block(int *length) {
   layers |= attacks;
   if (replaying) {
     Cue *c = &plan[playing_clip];
-    if (level == 16 && id > training_since && (attacks & c->placement))
+    if (!preview && level == 16 && id > training_since &&
+        (attacks & c->placement))
       observed |= 1 << 15;
     if (playing_clip == plan_count - 1 && state(2) - clip_beat == c->span - 1) {
       int remaining = frames_left();
@@ -324,7 +363,7 @@ static float *mix_block(int *length) {
         samples[j + 1] *= gain;
       }
     }
-  } else if (id > training_since) {
+  } else if (!live_song && id > training_since) {
     if (level >= SWEEP && level <= REPEAT_BAR) {
       drill = rehearse(level, session_id);
       if (drill == PASSED)
@@ -352,6 +391,9 @@ static void SDLCALL mix(void *data, SDL_AudioStream *s, int needed,
 }
 
 static void save_take(void) {
+  strcpy(take.score, text);
+  if (!*take.sections)
+    strcpy(take.sections, "[]");
   save_failed =
       protected_save || !checkpoint[0] || !save_session(checkpoint, &take);
 }
@@ -366,6 +408,8 @@ static void open_take(void) {
   SDL_snprintf(checkpoint, sizeof checkpoint, "%stimeline.mtk", dir);
   SDL_snprintf(portable, sizeof portable, "%stake.musik.json", dir);
   SDL_snprintf(rescue, sizeof rescue, "%sinterrupted.musik.json", dir);
+  SDL_snprintf(project_path, sizeof project_path, "%sproject.musik.json", dir);
+  SDL_snprintf(favorites, sizeof favorites, "%sfavorites.txt", dir);
   SDL_free(dir);
   SDL_PathInfo info;
   protected_save =
@@ -386,6 +430,7 @@ static bool snapshot_take(bool close) {
     memcpy(take.partial.clips + first, capture.clips + first,
            (n - first) * sizeof(Clip));
     take.partial.count = n;
+    take.partial.recorded = true;
   }
   if (close || full)
     recording = false;
@@ -452,14 +497,14 @@ static void poll_transport(void) {
   bool done = finished && !SDL_GetAudioStreamQueued(stream);
   SDL_UnlockAudioStream(stream);
   if (done) {
-    if (plan[0].display.id > training_since) {
+    if (!preview && plan[0].display.id > training_since) {
       if (level == 12)
         observed |= 1 << 11;
       if (level == 18 && bridge)
         observed |= 1 << 17;
     }
+    strcpy(status, preview ? "Preview complete." : "Replay complete.");
     halt();
-    strcpy(status, "Replay complete.");
   }
 }
 static int placed_layers(int index) {
@@ -514,7 +559,9 @@ static void replay(void) {
     q->score = draft;
     q->offset = c->offset;
     q->span = c->span;
-    q->mode = i && c->offset == c[-1].offset + c[-1].span ? REVISION : SECTION;
+    q->mode = c->entry                                      ? SONG
+              : i && c->offset == c[-1].offset + c[-1].span ? REVISION
+                                                            : SECTION;
     q->placement = level == 16 ? placed_layers(i) : 0;
   }
   error = parse(text);
@@ -525,7 +572,7 @@ static void replay(void) {
   SDL_ResumeAudioStreamDevice(stream);
 }
 
-static char *load_asset(const char *file, bool required) {
+char *load_asset(const char *file, bool required) {
   char path[4096];
   SDL_snprintf(path, sizeof path, "%s%s", SDL_GetBasePath(), file);
   char *s = SDL_LoadFile(path, NULL);
@@ -612,6 +659,18 @@ static void practice(int number, bool restart) {
     }
   }
 }
+// An imported repeat occupies one row per pass. Detach just the group
+// being changed so other references retain their spelling and bar units.
+static void detach_group(Take *t, int position) {
+  for (int i = 0; i <= position; i++) {
+    Clip *c = &t->clips[i];
+    if (i + (int)c->passes > position) {
+      c->part[0] = 0;
+      c->passes = 0;
+      return;
+    }
+  }
+}
 static void timeline_key(SDL_Keycode code) {
   Take *t = &take.edit;
   if (code == SDLK_ESCAPE) {
@@ -693,9 +752,12 @@ static void timeline_key(SDL_Keycode code) {
       return;
     undo = *t;
     can_undo = true;
+    detach_group(t, selected);
     if (swap) {
+      detach_group(t, selected + swap);
+      Clip moved = *c;
       *c = c[swap];
-      c[swap] = undo.clips[selected];
+      c[swap] = moved;
       selected += swap;
     } else if (code == SDLK_F12) {
       *t = take.original;
@@ -718,6 +780,443 @@ static void timeline_key(SDL_Keycode code) {
   save_take();
 }
 
+enum { SOURCE, LIBRARY, SETS, SAVED, IMPORT };
+static int page, choice, song_count, section_count, next_song;
+static Catalog library;
+static Song songs[SONGS];
+static Take selection;
+static Session *incoming;
+static char rename_to[49], section_text[MAX_TEXT + 1];
+static bool renaming;
+static char section_labels[SECTIONS][65];
+static int incoming_songs, incoming_sections;
+
+static void refresh_set(void) {
+  song_count = inspect_set(take.songs, songs, -1, &selection);
+  section_count = section_names(&take, section_labels);
+  error = parse(text);
+}
+static int rows(void) {
+  return page == LIBRARY ? library.found
+         : page == SETS  ? song_count
+                         : section_count;
+}
+static void choose(int index) {
+  choice = SDL_clamp(index, 0, SDL_max(0, rows() - 1));
+  if (page == SAVED && section_count)
+    section_at(&take, choice, section_text);
+}
+static void browse(int view) {
+  if (preview)
+    halt();
+  timeline = renaming = false;
+  page = view;
+  if (page == LIBRARY && !library.count) {
+    build_catalog(&library, favorites);
+    error = parse(text);
+  }
+  choose(page == SETS ? next_song : 0);
+}
+static void export_all(void) {
+  bool ok = *project_path && export_project(project_path, &take, text);
+  SDL_strlcpy(status,
+              ok ? project_path : "Cannot write project (8 MB maximum).",
+              sizeof status);
+}
+static void propose(const char *file) {
+  if (running || take.partial.count || protected_save || incoming) {
+    strcpy(status, "Stop and resolve any recovery before importing.");
+    return;
+  }
+  incoming = SDL_calloc(1, sizeof *incoming);
+  const char *why =
+      incoming ? import_project(file, incoming) : "Not enough memory";
+  if (why) {
+    SDL_strlcpy(status, why, sizeof status);
+    error = parse(text);
+    SDL_free(incoming);
+    incoming = NULL;
+    return;
+  }
+  incoming_songs = inspect_set(incoming->songs, songs, -1, &selection);
+  incoming_sections = section_at(incoming, -1, NULL);
+  refresh_set();
+  browse(IMPORT);
+  status[0] = 0;
+}
+static void confirm_import(bool accept) {
+  if (accept) {
+    if (!*checkpoint || !save_session(checkpoint, incoming)) {
+      strcpy(status, "Save failed. Current project unchanged. Enter retries.");
+      return;
+    }
+    take = *incoming;
+    strcpy(text, take.score);
+    strcpy(previous, text);
+    cursor = last_cursor = (int)strlen(text);
+    inspector = -1;
+    selected = next_song = 0;
+    can_undo = save_failed = false;
+    refresh_set();
+    strcpy(status,
+           "Project opened. F10 Timeline   Ctrl+K Set list   Ctrl+L Library");
+  }
+  SDL_free(incoming);
+  incoming = NULL;
+  browse(SOURCE);
+}
+// SDL may run the file dialog callback on another thread.
+static Uint32 file_event;
+static void SDLCALL file_chosen(void *data, const char *const *files,
+                                int filter) {
+  (void)data;
+  (void)filter;
+  if (files && *files) {
+    SDL_Event e = {0};
+    e.type = file_event;
+    e.user.data1 = SDL_strdup(*files);
+    if (!SDL_PushEvent(&e))
+      SDL_free(e.user.data1);
+  }
+}
+static Item *current_item(void) {
+  return library.found ? &library.items[library.results[choice]] : NULL;
+}
+static void audition(const Item *item) {
+  if (preview)
+    halt();
+  if (running) {
+    strcpy(status, "Preview uses the main output. Stop playback first.");
+    return;
+  }
+  parse(item->source);
+  Cue *q = plan;
+  revision++;
+  prepare_display(&q->display, item->source);
+  q->score = draft;
+  q->mode = SECTION;
+  q->span = 4;
+  q->placement = q->offset = 0;
+  error = parse(text);
+  SDL_LockAudioStream(stream);
+  plan_count = 1;
+  schedule_clip(0, 0);
+  running = replaying = preview = true;
+  SDL_UnlockAudioStream(stream);
+  SDL_ResumeAudioStreamDevice(stream);
+  strcpy(status, "Previewing four beats on main output. F5 stops.");
+}
+static void use_item(const Item *item, bool layer) {
+  char buf[MAX_TEXT + 1];
+  if (layer) {
+    parse(item->source);
+    const char *line = strchr(item->source + draft.tempoPos, '\n');
+    int n = SDL_snprintf(buf, sizeof buf, "%s%s%s", text,
+                         *text && text[strlen(text) - 1] != '\n' ? "\n" : "",
+                         line ? line + 1 : "");
+    if (n < 0 || n > MAX_TEXT || *parse(buf)) {
+      error = parse(text);
+      strcpy(status, "Cannot layer here. Check draft, length and track count.");
+      return;
+    }
+  }
+  browse(SOURCE);
+  replace(0, (int)strlen(text), layer ? buf : item->source);
+  inspector = -1;
+  strcpy(status, "Private draft. Ctrl+Enter launches. Ctrl+Z undoes.");
+}
+static void filter_library(void) {
+  search_catalog(&library);
+  choose(0);
+}
+static void type_into(char *dest, const char *input) {
+  if (input)
+    SDL_utf8strlcpy(dest + strlen(dest), input, 49 - strlen(dest));
+  else {
+    size_t i = strlen(dest);
+    if (i) {
+      do {
+        i--;
+      } while (i && (dest[i] & 0xc0) == 0x80);
+      dest[i] = 0;
+    }
+  }
+  if (dest == library.search)
+    filter_library();
+}
+static void library_key(SDL_Keycode k, bool ctrl, bool shift) {
+  Item *item = current_item();
+  if (k == SDLK_TAB) {
+    library.type = (library.type + (shift ? TYPES - 1 : 1)) % TYPES;
+    if (library.type == 5)
+      library.beats = 0;
+  } else if (ctrl && k == SDLK_BACKSPACE) {
+    library.search[0] = 0;
+    library.beats = library.type = 0;
+    library.starred = false;
+  } else if (library.type != 5 && (k == SDLK_LEFT || k == SDLK_RIGHT))
+    library.beats = (library.beats + (k == SDLK_LEFT ? 64 : 1)) % 65;
+  else if (k == SDLK_BACKSPACE)
+    type_into(library.search, NULL);
+  else if (ctrl && k == SDLK_B)
+    library.starred = !library.starred;
+  else if (ctrl && k == SDLK_F && item) {
+    if (!star_item(&library, item, favorites))
+      strcpy(status, "Cannot save favorites.");
+    choose(choice);
+    return;
+  } else if (ctrl && k == SDLK_P && item) {
+    audition(item);
+    return;
+  } else if (k == SDLK_RETURN && item) {
+    use_item(item, shift);
+    return;
+  } else
+    return;
+  filter_library();
+}
+static void single_clip(const char *source, int span) {
+  selection.count = 1;
+  Clip *c = selection.clips;
+  SDL_zero(*c);
+  c->span = span;
+  strcpy(c->source, source);
+}
+// Parsing, allocating and constructing projector text all happen before
+// taking the stream lock. A manual cue replaces only the pending launch.
+static void queue_selection(const char *title, bool song) {
+  SDL_LockAudioStream(stream);
+  SongPlan *prepared = banks;
+  while (prepared == live_song || prepared == pending_song)
+    prepared++;
+  SDL_UnlockAudioStream(stream);
+  prepared->count = selection.count;
+  SDL_strlcpy(prepared->title, title, sizeof prepared->title);
+  for (int i = 0; i < selection.count; i++) {
+    Clip *c = &selection.clips[i];
+    Cue *q = &prepared->cues[i];
+    if (*parse(c->source)) {
+      error = parse(text);
+      strcpy(status, "Cannot prepare this score.");
+      return;
+    }
+    revision++;
+    prepare_display(&q->display, c->source);
+    q->score = draft;
+    q->offset = c->offset;
+    q->span = c->span;
+    q->mode = c->entry || (!i && song)                      ? SONG
+              : i && c->offset == c[-1].offset + c[-1].span ? REVISION
+                                                            : SECTION;
+  }
+  error = parse(text);
+  bool starting = !running;
+  SDL_LockAudioStream(stream);
+  prepared->resume_at = pending_song ? pending_song->resume_at : next_song;
+  pending_song = prepared;
+  Cue *first = prepared->cues;
+  commit_score(&first->score, first->display.id, first->mode, first->offset);
+  running = true;
+  SDL_UnlockAudioStream(stream);
+  if (starting)
+    SDL_ResumeAudioStreamDevice(stream);
+  SDL_snprintf(status, sizeof status, "Cued %.48s    Esc cancels", title);
+}
+static void cue_song(int index) {
+  if (replaying || index >= song_count) {
+    strcpy(status, "Stop replay or add a song first.");
+    return;
+  }
+  if (!inspect_set(take.songs, songs, index, &selection))
+    return;
+  error = parse(text);
+  if (songs[index].issue[0]) {
+    SDL_strlcpy(status, songs[index].issue, sizeof status);
+    return;
+  }
+  queue_selection(songs[index].title, true);
+  next_song = index + 1;
+  if (page == SETS)
+    choose(index);
+}
+static void advance_song(void) {
+  for (int i = next_song; i < song_count; i++)
+    if (!songs[i].issue[0]) {
+      cue_song(i);
+      return;
+    }
+  strcpy(status, "End of ready songs. Ctrl+K to choose.");
+}
+static void cue_section(int index) {
+  char buf[MAX_TEXT + 1];
+  if (replaying || index >= section_count)
+    return;
+  section_at(&take, index, buf);
+  single_clip(buf, 4);
+  char title[32];
+  SDL_snprintf(title, sizeof title, "Section %d", index + 1);
+  queue_selection(title, false);
+}
+static void edit_set(SDL_Keycode k) {
+  int move = k == SDLK_PAGEUP ? -1 : k == SDLK_PAGEDOWN ? 1 : 0;
+  const char *title = NULL;
+  const Take *snapshot = NULL;
+  char *pack = NULL;
+  if (renaming) {
+    const char *p = rename_to;
+    while (SDL_isspace((unsigned char)*p))
+      p++;
+    if (!*p) {
+      strcpy(status, "Type a title first.");
+      return;
+    }
+    title = p;
+    renaming = false;
+  } else if (k == SDLK_N || k == SDLK_G) {
+    pack = load_asset(
+        k == SDLK_N ? "assets/night-set.json" : "assets/lagoon.json", false);
+    if (!pack) {
+      strcpy(status, "Missing example set.");
+      return;
+    }
+  } else if (k == SDLK_A || k == SDLK_T) {
+    if (k == SDLK_A) {
+      if (*error) {
+        strcpy(status, "Fix Source first.");
+        return;
+      }
+      single_clip(text, 16);
+      title = "Draft";
+      snapshot = &selection;
+    } else {
+      title = "Timeline";
+      snapshot = &take.edit;
+    }
+  } else if (!move && k != SDLK_DELETE)
+    return;
+  int target = pack || snapshot ? song_count : choice + move;
+  bool ok = change_set(&take, choice, move, title, snapshot, pack);
+  SDL_free(pack);
+  if (!ok) {
+    strcpy(status, "No change. Check selection, 24 songs and 512 KiB limit.");
+    return;
+  }
+  refresh_set();
+  choose(target);
+  next_song = choice;
+  save_take();
+}
+static bool studio_key(SDL_KeyboardEvent ev, bool ctrl) {
+  SDL_Keycode k = ev.key;
+  bool shift = ev.mod & SDL_KMOD_SHIFT;
+  if (page == IMPORT) {
+    if (k == SDLK_F2 || k == SDLK_F6 || k == SDLK_F7 || k == SDLK_F8)
+      return false;
+    if (!ev.repeat && (k == SDLK_RETURN || k == SDLK_ESCAPE))
+      confirm_import(k == SDLK_RETURN);
+    return true;
+  }
+  if (renaming) {
+    if (k == SDLK_F2 || k == SDLK_F5 || k == SDLK_F6 || k == SDLK_F7 ||
+        k == SDLK_F8)
+      return false;
+    if (k == SDLK_ESCAPE)
+      renaming = false;
+    if (k == SDLK_BACKSPACE)
+      type_into(rename_to, NULL);
+    if (k == SDLK_RETURN && !ev.repeat)
+      edit_set(k);
+    return true;
+  }
+  if (ev.repeat && (ctrl || (ev.mod & SDL_KMOD_ALT)))
+    return true;
+  if (ctrl && k == SDLK_O) {
+    static const SDL_DialogFileFilter filter = {"Musik project", "json"};
+    SDL_ShowOpenFileDialog(file_chosen, NULL, desk, &filter, 1, NULL, false);
+    return true;
+  }
+  if (ctrl && shift && k == SDLK_S) {
+    export_all();
+    return true;
+  }
+  if (ctrl && (k == SDLK_L || k == SDLK_K)) {
+    int view = k == SDLK_L ? LIBRARY : SETS;
+    browse(page == view ? SOURCE : view);
+    return true;
+  }
+  if (ev.mod & SDL_KMOD_ALT) {
+    if (k == SDLK_N)
+      advance_song();
+    else if (k >= SDLK_1 && k <= SDLK_9)
+      cue_section(k - SDLK_1);
+    else
+      return false;
+    return true;
+  }
+  if (k == SDLK_ESCAPE && running && !replaying) {
+    SDL_LockAudioStream(stream);
+    bool withdraw = state(0) && state(1);
+    if (withdraw) {
+      if (state(1) > training_since)
+        observed |= 8;
+      if (pending_song)
+        next_song = pending_song->resume_at;
+      pending_song = NULL;
+      cancel();
+    }
+    SDL_UnlockAudioStream(stream);
+    if (withdraw) {
+      strcpy(status, "Cancelled queued launch.");
+      return true;
+    }
+  }
+  if (!page)
+    return false;
+  if (k >= SDLK_F1 && k <= SDLK_F12) {
+    if (k == SDLK_F10 || k == SDLK_F9 || k == SDLK_F11 || k == SDLK_F4)
+      browse(SOURCE);
+    return false;
+  }
+  if (k == SDLK_ESCAPE) {
+    browse(SOURCE);
+  } else if (k == SDLK_UP || k == SDLK_DOWN)
+    choose(choice + (k == SDLK_UP ? -1 : 1));
+  else if (page == LIBRARY && (k == SDLK_PAGEUP || k == SDLK_PAGEDOWN))
+    choose(choice + (k == SDLK_PAGEUP ? -8 : 8));
+  else if (page == LIBRARY)
+    library_key(k, ctrl, shift);
+  else if (ev.repeat)
+    return true;
+  else if (k == SDLK_TAB)
+    browse(page == SAVED ? SETS : SAVED);
+  else if (k == SDLK_E)
+    export_all();
+  else if (page == SAVED) {
+    if (k == SDLK_A) {
+      if (!*error && add_section(&take, text)) {
+        refresh_set();
+        choose(section_count - 1);
+        save_take();
+      } else
+        strcpy(status, "Check score and section limits.");
+    } else if (k == SDLK_RETURN && section_count) {
+      if (shift) {
+        replace(0, (int)strlen(text), section_text);
+        inspector = -1;
+        browse(SOURCE);
+      } else
+        cue_section(choice);
+    }
+  } else if (k == SDLK_RETURN)
+    cue_song(choice);
+  else if (ctrl && k == SDLK_R && song_count) {
+    renaming = true;
+    rename_to[0] = 0;
+  } else
+    edit_set(k);
+  return true;
+}
+
 static void key(SDL_KeyboardEvent ev) {
   status[0] = 0;
   bool ctrl = ev.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI);
@@ -728,6 +1227,8 @@ static void key(SDL_KeyboardEvent ev) {
     replacing = false;
   if (ev.key != discard)
     discard = 0;
+  if (studio_key(ev, ctrl))
+    return;
   if (timeline && !(ev.key >= SDLK_F1 && ev.key <= SDLK_F12)) {
     if (!ev.repeat || ev.key == SDLK_LEFT || ev.key == SDLK_RIGHT ||
         ev.key == SDLK_UP || ev.key == SDLK_DOWN)
@@ -796,19 +1297,6 @@ static void key(SDL_KeyboardEvent ev) {
       launch((ev.mod & SDL_KMOD_SHIFT) != 0);
     else
       replace(cursor, cursor, "\n");
-    break;
-  case SDLK_ESCAPE:
-    if (replaying)
-      break;
-    SDL_LockAudioStream(stream);
-    if (!state(0)) {
-      SDL_UnlockAudioStream(stream);
-      break;
-    }
-    if (state(1) > training_since)
-      observed |= 8;
-    cancel();
-    SDL_UnlockAudioStream(stream);
     break;
   case SDLK_LEFT:
     cursor = boundary(cursor, -1);
@@ -1097,6 +1585,124 @@ static void draw_timeline(int id) {
           "Playing a snapshot. F5 stops. F11 restarts with your edits.");
 }
 
+static int top_row(void) { return SDL_max(0, choice - 5); }
+static void draw_browser(void) {
+  const int mint = 0x77edda, amber = 0xffcb84, dim = 0xa7adc8, white = 0xe6e5ff;
+  char buf[192];
+  if (page == IMPORT) {
+    label(18, 96, mint, "OPEN PROJECT  /  FORMAT 1");
+    SDL_snprintf(buf, sizeof buf,
+                 "%d timeline passes     %d sections     %d songs",
+                 incoming->edit.count, incoming_sections, incoming_songs);
+    label(18, 130, white, buf);
+    label(18, 169, amber,
+          "Replace your draft, sections, timeline and set list?");
+    label(18, 191, dim, "The current local checkpoint will be replaced.");
+    label(18, 250, mint, "Enter Open project      Esc Keep current project");
+    return;
+  }
+  if (page == LIBRARY) {
+    SDL_snprintf(buf, sizeof buf, "LIBRARY    Search  %-48s %4d",
+                 library.search, library.found);
+    label(15, 66, mint, buf);
+    char length[20] = "Any length";
+    if (library.beats)
+      SDL_snprintf(length, sizeof length, "%d beats", library.beats);
+    SDL_snprintf(buf, sizeof buf,
+                 "Tab %-7s  < > %-10s   Ctrl+B %-9s    Ctrl+F Star",
+                 categories[library.type], length,
+                 library.starred ? "Favorites" : "Show all");
+    label(15, 86, dim, buf);
+  } else {
+    SDL_snprintf(buf, sizeof buf,
+                 "%s  %d    Tab %s    Enter Cue    Esc Cancel / Back",
+                 page == SETS ? "SET LIST" : "SECTIONS", rows(),
+                 page == SETS ? "Sections" : "Set list");
+    label(15, 66, mint, buf);
+    SDL_LockAudioStream(stream);
+    SDL_snprintf(buf, sizeof buf, "Live  %-26.26s     Queued  %.26s",
+                 live_song ? live_song->title : "-",
+                 pending_song ? pending_song->title : "-");
+    SDL_UnlockAudioStream(stream);
+    label(15, 86, amber, buf);
+  }
+  if (!rows())
+    label(15, 144, dim,
+          page == LIBRARY ? "No matches. Check search, length and favorites."
+          : page == SETS  ? "Press N for Night or G for Lagoon."
+                          : "A saves the draft as a section.");
+  for (int row = 0; row < 8 && top_row() + row < rows(); row++) {
+    int i = top_row() + row, y = 110 + 20 * row;
+    if (i == choice) {
+      SDL_FRect r = {12, (float)y - 5, 596, 18};
+      color(0x302b48);
+      SDL_RenderFillRect(renderer, &r);
+    }
+    int tint = i == choice ? amber : white;
+    if (page == LIBRARY) {
+      Item *it = &library.items[library.results[i]];
+      SDL_snprintf(buf, sizeof buf, "%c %-6s  %-25.25s",
+                   it->favorite ? '*' : ' ', categories[it->type], it->name);
+      label(15, y, tint, buf);
+      for (int j = 0; j < it->steps; j++) {
+        int dx = SDL_min(10, 184 / it->steps);
+        SDL_FRect r = {(float)(311 + j * dx), (float)y, (float)(dx - 1), 8};
+        color(it->hits & (UINT64_C(1) << j) ? mint : 0x454161);
+        SDL_RenderFillRect(renderer, &r);
+      }
+      if (it->type == 5)
+        SDL_snprintf(buf, sizeof buf, "%d BPM", it->tempo);
+      else
+        SDL_snprintf(buf, sizeof buf, "%.3g beats",
+                     (double)it->steps / it->division);
+      label(505, y, tint, buf);
+    } else if (page == SETS) {
+      Song *s = &songs[i];
+      SDL_snprintf(buf, sizeof buf, "%02d   %-30.30s  %3d BPM   %8d beats   %s",
+                   i + 1, s->title, s->tempo, s->beats,
+                   s->count ? "READY" : "CHECK");
+      label(15, y, s->count ? tint : 0xff9088, buf);
+    } else {
+      SDL_snprintf(buf, sizeof buf, "%02d   %s", i + 1, section_labels[i]);
+      label(15, y, tint, buf);
+    }
+  }
+  if (page == LIBRARY) {
+    Item *it = current_item();
+    if (it) {
+      label(15, 275, mint, it->style);
+      const char *notes = strchr(it->source, '[');
+      if (notes) {
+        SDL_snprintf(buf, sizeof buf, "%.*s",
+                     (int)SDL_min(72, strcspn(notes, "\r\n")), notes);
+        label(15, 291, white, buf);
+      }
+    }
+    label(15, 311, amber,
+          "Enter Replace   Shift+Enter Layer   Ctrl+P Preview   Esc Close");
+    label(15, 330, dim,
+          "Musik contributors / CC BY 4.0      Preview plays on main output");
+  } else if (page == SETS) {
+    if (renaming) {
+      SDL_snprintf(buf, sizeof buf, "Title  %s_    Enter Save", rename_to);
+      label(15, 285, amber, buf);
+      return;
+    }
+    if (song_count)
+      label(15, 274, 0xff9088, songs[choice].issue);
+    label(15, 294, white,
+          "A Add draft   T Add timeline    N Night set   G Lagoon set");
+    label(15, 313, dim,
+          "PgUp/PgDn Move   Ctrl+R Rename   Delete Remove   Alt+N Next");
+    label(15, 332, mint,
+          "Drop .musik.json or Ctrl+O Open    E Export full project");
+  } else {
+    label(15, 283, amber,
+          "A Save draft    Shift+Enter Edit    Alt+1 to 9 Cue section");
+    label(15, 311, dim, "E Export full project     Tab Set list");
+  }
+}
+
 static void drawdesk(int beat, double local, int id, int queued) {
   color(0x111320);
   SDL_RenderClear(renderer);
@@ -1111,14 +1717,18 @@ static void drawdesk(int beat, double local, int id, int queued) {
     label(474, 14, 0xc8adff, "F11 Take");
   label(545, 14, 0xc8adff, "F2 Stage");
   char buf[192];
-  SDL_snprintf(buf, sizeof buf, "Beat %d    Active %d    Queued %d    Draft %d",
-               beat + 1, id, queued, revision + 1);
+  SDL_snprintf(buf, sizeof buf, "Beat %d   Live %d   Queued %d", beat + 1, id,
+               queued);
   label(15, 39, 0xf3c286, buf);
   if (visible)
     label(344, 39, 0x77edda,
           black ? "F6 Restore   F7 Motion   F8 Code"
                 : "F6 Blackout  F7 Motion   F8 Code");
-  if (timeline)
+  else
+    label(365, 39, 0x77edda, "Ctrl+L Library   Ctrl+K Sets");
+  if (page)
+    draw_browser();
+  else if (timeline)
     draw_timeline(id);
   else {
     label(
@@ -1213,7 +1823,7 @@ static void drawdesk(int beat, double local, int id, int queued) {
     label(15, 49, 0xff827b,
           protected_save ? "Checkpoint unreadable. Protected from overwrite."
                          : "Autosave failed. Timeline: E Export or S Retry.");
-  if (level) {
+  if (level && !page) {
     int flag = 1 << (level - 1);
     SDL_LockAudioStream(stream);
     if (observed & flag) {
@@ -1243,6 +1853,12 @@ static void drawdesk(int beat, double local, int id, int queued) {
 }
 static void click(SDL_MouseButtonEvent e) {
   int x = e.x, y = e.y;
+  if (incoming)
+    return;
+  if (!visible && y >= 32 && y < 53 && x >= 365) {
+    browse(x < 490 ? LIBRARY : SETS);
+    return;
+  }
   if (y >= 7 && y < 30) {
     if (x >= 170 && x < 250)
       key((SDL_KeyboardEvent){.key = SDLK_F5});
@@ -1254,6 +1870,11 @@ static void click(SDL_MouseButtonEvent e) {
       key((SDL_KeyboardEvent){.key = SDLK_F11});
     if (x >= 544)
       key((SDL_KeyboardEvent){.key = SDLK_F2});
+    return;
+  }
+  if (page) {
+    if (y >= 105 && y < 265 && !renaming)
+      choose(top_row() + (y - 105) / 20);
     return;
   }
   if (timeline) {
@@ -1322,9 +1943,26 @@ static void event(SDL_Event ev, bool *quit) {
         ev.key.key == SDLK_F7 || ev.key.key == SDLK_F8)
       key(ev.key);
   }
+  if (ev.type == file_event && ev.user.data1) {
+    propose(ev.user.data1);
+    SDL_free(ev.user.data1);
+  }
+  if (ev.type == SDL_EVENT_DROP_FILE &&
+      ev.drop.windowID == SDL_GetWindowID(desk) && ev.drop.data)
+    propose(ev.drop.data);
   if (ev.type == SDL_EVENT_TEXT_INPUT && !timeline &&
-      ev.text.windowID != SDL_GetWindowID(stage_window()))
-    replace(cursor, cursor, ev.text.text);
+      ev.text.windowID != SDL_GetWindowID(stage_window())) {
+    if (page == LIBRARY)
+      type_into(library.search, ev.text.text);
+    else if (renaming)
+      type_into(rename_to, ev.text.text);
+    else if (!page)
+      replace(cursor, cursor, ev.text.text);
+  }
+  if (ev.type == SDL_EVENT_MOUSE_WHEEL && page && page != IMPORT && !renaming &&
+      ev.wheel.windowID == SDL_GetWindowID(desk)) {
+    choose(choice - (int)ev.wheel.y);
+  }
   if (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
       ev.button.windowID == SDL_GetWindowID(desk)) {
     SDL_ConvertEventToRenderCoordinates(renderer, &ev);
@@ -1336,6 +1974,10 @@ static void event(SDL_Event ev, bool *quit) {
 #endif
 int main(int argc, char **argv) {
   bool test = argc > 1 && !strcmp(argv[1], "--smoke");
+#ifdef UNIT_HOST
+  if (argc == 4 && !strcmp(argv[1], "--roundtrip"))
+    test = true;
+#endif
   char *v = asset("assets/sky.vert"), *f = asset("assets/sky.frag");
   if (!stage(v, f)) {
     SDL_Log("%s", SDL_GetError());
@@ -1346,8 +1988,10 @@ int main(int argc, char **argv) {
   SDL_HideWindow(stage_window());
   char *b = asset("assets/voices.txt"),
        *l = load_asset("scripts/mission.lua", false);
-  char *s = argc > 1 && !test ? SDL_LoadFile(argv[1], NULL)
-                              : asset("assets/start.musik");
+  size_t path_len = argc > 1 ? strlen(argv[1]) : 0;
+  bool json = path_len >= 5 && !SDL_strcasecmp(argv[1] + path_len - 5, ".json");
+  char *s = argc > 1 && !test && !json ? SDL_LoadFile(argv[1], NULL)
+                                       : asset("assets/start.musik");
   if (!s || strlen(s) > MAX_TEXT || !setup(b, 48000))
     return 1;
   load_samples();
@@ -1355,7 +1999,10 @@ int main(int argc, char **argv) {
     SDL_Log("Missions unavailable. Free play is enabled.");
   if (!test)
     open_take();
-  strcpy(text, s);
+  strcpy(text, *take.sections && (argc == 1 || json) ? take.score : s);
+  refresh_set();
+  if (json)
+    propose(argv[1]);
   strcpy(previous, text);
   SDL_free(b);
   SDL_free(s);
@@ -1368,6 +2015,7 @@ int main(int argc, char **argv) {
     return 1;
   SDL_SetRenderLogicalPresentation(renderer, 620, 400,
                                    SDL_LOGICAL_PRESENTATION_LETTERBOX);
+  file_event = SDL_RegisterEvents(1);
   SDL_StartTextInput(desk);
   SDL_AudioSpec format = {SDL_AUDIO_F32, 2, TAKE_RATE};
   stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &format,
@@ -1377,6 +2025,20 @@ int main(int argc, char **argv) {
     return 1;
   }
 #ifdef UNIT_HOST
+  if (argc == 4 && !strcmp(argv[1], "--roundtrip")) {
+    open_take();
+    propose(argv[2]);
+    if (!incoming) {
+      SDL_Log("%s", status);
+      return 3;
+    }
+    confirm_import(true);
+    if (incoming || !export_project(argv[3], &take, text))
+      return 4;
+    SDL_DestroyAudioStream(stream);
+    SDL_Quit();
+    return 0;
+  }
   if (!host_checks())
     return 2;
 #endif
@@ -1412,7 +2074,10 @@ int main(int argc, char **argv) {
       SDL_GetWindowSizeInPixels(stage_window(), &w, &h);
       if (black)
         dark_stage();
-      else {
+      else if (preview) {
+        captions(w, h, 0, 0, 0, 0);
+        draw(w, h, still ? 0 : SDL_GetTicks() * .001, 0, 4, 3, 0);
+      } else {
         captions(w, h, id, beat, pos, triggers);
         draw(w, h, still ? 0 : SDL_GetTicks() * .001, still ? (int)pos : pos,
              period[0], period[1], still ? 0 : energy);
@@ -1425,6 +2090,7 @@ int main(int argc, char **argv) {
   }
   if (recording)
     finish_take(true);
+  SDL_free(incoming);
   SDL_DestroyAudioStream(stream);
   if (ink)
     SDL_DestroyRenderer(ink);

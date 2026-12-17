@@ -6,7 +6,7 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 
 - [ ] 1.1 Define versioned project and pack documents and document the migration path. Round-trip the original standalone scores and preserve unknown newer versions without overwriting them.
 - [ ] 1.2 Implement atomic desktop saves, IndexedDB transactions and portable file transfer. Inject quota errors, permission denial and interruption. Verify the last good revision and current draft can be recovered.
-  - The browser keeps the unfinished draft and last valid source together in local storage. Tests cover quota errors, permission denial, a competing tab, an unknown version, export and retry. IndexedDB and desktop recovery remain open.
+  - The browser keeps the unfinished draft and last valid source together in local storage. Tests cover quota errors, permission denial, a competing tab, an unknown version, export and retry. Desktop reads legacy checkpoints and writes an atomic checkpoint with the draft, sections, set list and takes. Independent draft autosave and IndexedDB remain open.
 - [ ] 1.3 Add dependency checks, path and expansion limits and a missing-pack report. Exercise [project recovery](specs/music-library/spec.md) across desktop and web, including a hostile archive.
 - [ ] 1.4 Build a metadata-only catalog with filters, favorites and relative asset fetches. Find a three-beat ambient counterline and verify startup requests exclude other packs.
   - The browser fetches collection metadata and the score catalogue on first open. Automated desktop and touch checks cover lazy loading, three-beat results, key fitting and favorites after reload. Lagoon scores load with the first library request or when the set is added. Selective sample loading and a metadata-only index remain open.
@@ -14,6 +14,9 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
   - Stopped auditions use a short independent worklet. Live previews are visual only. The studio tests compare both audio channels across 700 buffers, check take and Stage isolation, and simulate a failed device. Hardware removal and independent cue monitoring remain open.
 - [x] 1.6 Prototype a second desktop and same-origin browser window. Simulate blocked pop-ups, a single-screen phone and a closed stage. Document viable display and audio limits.
 - [ ] 1.7 Publish a contributor guide with a sample pack, Lua mission and sprite replacement. Reproduce each change without changing the executable hash.
+
+- [x] 1.8 Browse the [desktop library](../../../README.md#explore-the-desktop-library), filter by category, length and favorites and preview a stopped phrase. Verify all 1,117 entries and byte-exact undo of a layered melody.
+- [x] 1.9 [Import browser projects](../../../README.md#open-a-browser-project-on-desktop) with confirmation and bounded validation. Check original frames, repeated terms, incomplete drafts, interrupted saves, legacy checkpoints and mobile re-import in `tests/studio_checks.h` and `tests/transfer.cjs`.
 
 ## 2. C · Evolving ambient material
 
@@ -37,7 +40,7 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
   - The browser checks detach pass two of Bloom. The editor tests change one pitch, compare the other pass and undo the replacement and split. Pattern controls support the same operation on a single layer.
 - [x] 3.3 Add section cues and phase-aware revision launches. Compare the next-beat activation of a new section with the uninterrupted local phase of an edit.
 - [x] 3.4 Journal acknowledged starts, revisions, seed state, tempo, offsets and end positions. Replay the [20-beat take](specs/arrangement-capture/spec.md) and compare event positions, pitches and parameters.
-  - The browser retains the original recording through edits and recovery. [Moonrise](../../../README.md#rearrange-a-recorded-take) records 7 + 5 + 8 beats using the audio worklet. Tests compare source snapshots, beat offsets, frame boundaries, attack masks, source cells and 720,000 stereo frames including the final replay fade. Native recording and instrument version pinning remain open.
+  - The browser retains the original recording through edits and recovery. [Moonrise](../../../README.md#rearrange-a-recorded-take) records 7 + 5 + 8 beats using the audio worklet. Tests compare source snapshots, beat offsets, frame boundaries, attack masks, source cells and 720,000 stereo frames including the final replay fade. Native recording is covered by 3.8. Instrument version pinning remains open.
 - [x] 3.5 Add timeline move, trim, repeat and split gestures plus keyboard and touch equivalents. Compare resulting source, timeline and replay after reopening on another target.
   - Browser controls support drag, taps, arrow keys and exact beat or pass cuts. Tests cover one-step undo, cancelling a drag and launching a frozen copy on the next beat. `tests/transfer.cjs` exports a desktop take at 137 BPM, imports the file into a fresh touch context, restores the original and plays the edited order. Native keyboard editing is covered in 3.8. Physical touch devices still need verification.
 - [x] 3.6 Force storage exhaustion, receipt saturation and termination during browser capture. Verify recovery through the last complete checkpoint and uninterrupted playback after a persistence fault.
@@ -45,12 +48,12 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
 - [ ] 3.7 Author missions 8–10, record an example take and document how to edit it. Run automated alternate solutions and a two-pack beta with license and audition checks.
   - Moonrise is a recorded two-collection example with an editing exercise and credits. The [three arrangement missions](../../../README.md#rehearse-an-arrangement) ship as 16–18 to preserve existing lanterns. Tests check alternate solutions, silent or cancelled cues, early stops, private edits and completed replays. The two-pack musician beta remains open.
 - [x] 3.8 Bring capture, editable Timeline, the three arrangement missions and checkpoint recovery to the native host. Repeat the browser fault and replay checks on desktop.
-  - The [native recorder](../../../README.md#record-a-desktop-take) captures up to 128 clips and replays prepared versions on the sample clock. The SDL host test checks all six previously missing missions, cancellation, private drafts, one-step undo, a three-tempo stereo comparison, failed saves, capacity, restart from a partial checkpoint and corruption. The transfer test opens the native export in Chromium and checks original frame ranges. Physical desktop devices and reverse import remain unverified.
+  - The [native recorder](../../../README.md#record-a-desktop-take) captures up to 128 clips and replays prepared versions on the sample clock. The SDL host test checks all six previously missing missions, cancellation, private drafts, one-step undo, a three-tempo stereo comparison, failed saves, capacity, restart from a partial checkpoint and corruption. The transfer test opens the native export in Chromium and checks original frame ranges. The transfer suite can run the downloaded project through the SDL importer before touch import. Physical desktop devices remain unverified.
 
 ## 4. E · Full sets and audience output
 
 - [x] 4.1 Add ordered set lists, dependency preflight, caching and transition memory estimates. With the network disconnected, launch each ready song and verify a deliberately unavailable one leaves the current song intact.
-  - The [browser set list](../../../README.md#perform-a-set-in-the-browser) checks the shared synth bank, clip limits, score payload and worklet availability. Browser tests disconnect before the first launch and check that no requests occur. Preflight of external sample packs and native set lists remains open.
+  - The [browser set list](../../../README.md#perform-a-set-in-the-browser) checks the shared synth bank, clip limits, score payload and worklet availability. Browser tests disconnect before the first launch and check that no requests occur. Native set lists are covered by 4.7. Preflight of external sample packs remains open.
 - [x] 4.2 Implement preloaded song changes, outgoing voice ramps, incoming tempo boundaries and continuous take capture. Verify no duplicate attacks, missing events or stuck voices across 100 transitions.
   - The C engine checks 100 tempo changes and the release of old voices and delays. The worklet retains the current plan until a manual cue plays. Tests verify last-buffer cancellation, automatic sections, delayed draft edits, editable song boundaries and matching stereo samples on replay.
 - [x] 4.3 Complete the audience renderer, active-code overlay and isolated public state feed. Check the [display contract](specs/performance-display/spec.md) with a private test string, a delayed launch and a rejected draft. Verify a single audio output.
@@ -61,6 +64,8 @@ These tasks follow [the first loop](../add-first-live-loop/tasks.md) and map to 
   - The README includes a soundcheck. The browser Soundcheck mission accepts a connected window or an explicit local preview. Desktop missions 10–12 now use the recorder, Stage and complete replay. A full multi-song rehearsal on physical devices remains open.
 - [ ] 4.6 Run a one-hour foreground show with three prepared songs, 100 live launches, network loss and projector recovery. Record device and timing data, compare replay and require zero audio underruns.
   - The simulated hour in `node tests/performance.cjs --hour --set` checks 202 starts at the expected output blocks. A real-time device rehearsal combining network and projector loss is still needed.
+
+- [x] 4.7 Prepare and [perform desktop sets](../../../README.md#perform-a-desktop-set) from draft, timeline and loose examples. Verify preflight, next-ready launch, boundary cancellation, private list edits, recording and restart with the SDL mixer.
 
 ## 5. F · Release readiness
 

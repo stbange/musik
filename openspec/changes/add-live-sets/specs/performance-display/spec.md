@@ -77,3 +77,12 @@ The audience view SHALL render a reactive 3D world from acknowledged playback st
 - **WHEN** it resumes receiving frames
 - **THEN** the studio sends the current musical state without replaying the intervening frames
 - **AND** the live stereo output matches an uninterrupted performance
+
+### Requirement: Prepare native set lists
+Desktop users SHALL add draft and timeline snapshots, rearrange or remove songs, load the example sets and save their order across restarts. Only deliberate cues may interrupt live output.
+
+#### Scenario: Pick the next playable song
+- **WHEN** a queued song is cancelled just before a section boundary
+- **THEN** the remaining plan continues and the recording omits the cancelled cue
+- **AND** Next skips unavailable songs and starts the chosen song on a beat
+- **AND** the final phrase loops until interrupted and private edits remain intact

@@ -14,6 +14,54 @@ async function download(page, name) {
   for await (const chunk of await file.createReadStream()) chunks.push(chunk);
   return Buffer.concat(chunks);
 }
+// Optionally pass the real download through the SDL host before mobile import.
+function throughDesktop(buffer) {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const folder = fs.mkdtempSync(
+    path.join(require("node:os").tmpdir(), "musik-test-"),
+  );
+  const file = path.join(folder, "input.musik.json");
+  const out = path.join(folder, "output.musik.json");
+  try {
+    fs.writeFileSync(file, buffer);
+    require("node:child_process").execFileSync(
+      process.env.MUSIK_NATIVE_HOST,
+      ["--roundtrip", file, out],
+      {
+        env: {
+          ...process.env,
+          SDL_VIDEO_DRIVER: "offscreen",
+          SDL_AUDIO_DRIVER: "dummy",
+          XDG_DATA_HOME: folder,
+          MESA_SHADER_CACHE_DISABLE: "true",
+        },
+        timeout: 30000,
+      },
+    );
+    const data = fs.readFileSync(out);
+    const before = JSON.parse(buffer),
+      after = JSON.parse(data);
+    for (const key of ["score", "sections", "setlist", "original"])
+      assert.deepEqual(after[key], before[key]);
+    assert.deepEqual(
+      after.take,
+      before.take.map(({ part, text, span, offset, revision }) => ({
+        part,
+        text,
+        span,
+        offset,
+        ...(revision ? { revision } : {}),
+      })),
+    );
+    console.log(
+      "Browser download opened and re-exported by the native SDL host",
+    );
+    return data;
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+}
 async function test(browser) {
   const page = await browser.newPage();
   const errors = [];
@@ -34,12 +82,18 @@ async function test(browser) {
   await page.click("#record");
   await page.click('.clip button:text("Repeat")');
   const edited = await page.locator(".song").inputValue();
+  await page.getByText("＋ Save section", { exact: true }).click();
   await page.click("#dismiss");
   await page.click("#play");
+  await page.click("#sets");
+  await page.getByText("+ Timeline", { exact: true }).click();
+  await page.click("#dismiss");
   await page.click("#files");
   const buffer = await download(page, "Export project");
   const project = JSON.parse(buffer);
   assert.equal(project.original.length, 2);
+  assert.deepEqual(project.sections, [revision]);
+  assert.deepEqual(project.setlist[0].clips, project.take);
   const [first, second] = project.original;
   assert.equal(first.text, draft);
   assert.equal(second.text, revision);
@@ -68,7 +122,7 @@ async function test(browser) {
   await pick.setFiles({
     name: "set.musik.json",
     mimeType: "application/json",
-    buffer,
+    buffer: process.env.MUSIK_NATIVE_HOST ? throughDesktop(buffer) : buffer,
   });
   await touch.waitForSelector("#dialog", { state: "hidden" });
   assert.equal(await touch.locator("#source").inputValue(), revision);

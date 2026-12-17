@@ -8,7 +8,7 @@ build = Path(sys.argv[1]).resolve()
 total = hit = 0
 with tempfile.TemporaryDirectory() as output:
     for source in sorted(Path('src').glob('*.c')):
-        target = 'check_host' if source.stem in ('native','stage','take') else 'core'
+        target = 'check_host' if source.stem in ('native','stage','take','project','catalog') else 'core'
         file = build / f'CMakeFiles/{target}.dir/src/{source.name}.gcno'
         assert file.with_suffix('.gcda').exists(), f'Missing coverage for {source}'
         subprocess.run(['gcov', str(file)],cwd=output,check=True)

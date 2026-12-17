@@ -15,6 +15,7 @@ static void press(SDL_Keycode code, bool ctrl) {
   event(ev, &quit);
 }
 #include "take_checks.h"
+#include "studio_checks.h"
 static bool host_checks(void) {
   REQUIRE(total == 146 && bank[140].sample == 1 && bank[141].sample == 2 &&
           bank[145].sample == 6);
@@ -276,6 +277,7 @@ static bool host_checks(void) {
     press(SDLK_F3, false);
   REQUIRE(!level);
   REQUIRE(take_checks());
+  REQUIRE(studio_checks());
   replace(0, strlen(text), initial);
   REQUIRE(!*error);
   return true;
