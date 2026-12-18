@@ -371,7 +371,7 @@ Put a file such as `chime.wav` in `assets/` beside the installed executable, or 
 
 This is a performance preview. The editor supports looping rows and named patterns within a score. Section sequencing and take editing live in Timeline and project JSON. Musical sources and the order line use separate editors. The planned combined language for pattern and section definitions, sub-beat placement starts, verified cue monitoring, calibrated display sync, device recovery and full-set endurance testing remain open. Local storage can be cleared or unavailable. Export important work. Test with your intended hardware before performing.
 
-- [Implementation plan](docs/implementation-plan.md)
+- [Remaining implementation plan to 1.0](ROADMAP.md) · [Original design and milestones](docs/implementation-plan.md)
 - [First playable loop](openspec/changes/add-first-live-loop/proposal.md) · [Design](openspec/changes/add-first-live-loop/design.md) · [Tasks](openspec/changes/add-first-live-loop/tasks.md)
 - [Full live sets](openspec/changes/add-live-sets/proposal.md) · [Design](openspec/changes/add-live-sets/design.md) · [Tasks](openspec/changes/add-live-sets/tasks.md)
 
