@@ -14,6 +14,7 @@ static void press(SDL_Keycode code, bool ctrl) {
   bool quit = false;
   event(ev, &quit);
 }
+#include "show_checks.h"
 #include "take_checks.h"
 #include "studio_checks.h"
 static bool host_checks(void) {
@@ -178,7 +179,7 @@ static bool host_checks(void) {
           "tempo 90\nbell [C#4+D4 .] step 1/2 vol 85 chance 80 transpose -2 at "
           "2.3 # secret");
   REQUIRE(!*error);
-  prepare_display(&displays[0], text);
+  build_display(&displays[0], text, &draft, revision);
   REQUIRE(!strcmp(
       displays[0].rows[0].line,
       "bell  [C#4+D4 .] step 1/2 vol 85 chance 80 transpose -2 at 2.3"));
@@ -196,7 +197,7 @@ static bool host_checks(void) {
   drawdesk(0, 0, revision, 0);
   click((SDL_MouseButtonEvent){.x = 138, .y = 259});
   REQUIRE(strstr(text, "glass [E5]") && !*error);
-  prepare_display(&displays[0], text);
+  build_display(&displays[0], text, &draft, revision);
   REQUIRE(!strcmp(displays[0].rows[1].line,
                   "glass  [E5] vol 100 to 10 over 4 transpose 7 low 900 20 "
                   "room 60 every 2 reverse pick 0 0 7 12"));

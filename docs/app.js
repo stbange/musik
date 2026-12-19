@@ -2012,7 +2012,12 @@ dialog.onclose = () => {
 };
 
 function playPlan(sequence, session) {
+  // A replay can revisit the same section thousands of times. Share its
+  // parsed rows and encoded bytes while keeping receipts and ids per pass.
+  const scores = new Map();
   const timeline = sequence.map((t, i) => {
+    if (!session && !scores.has(t.text))
+      scores.set(t.text, { data: read(t.text), buffer: bytes(t.text) });
     const prev = sequence[i - 1];
     const entry =
       (!!session && i === 0) ||
@@ -2023,7 +2028,7 @@ function playPlan(sequence, session) {
       !continued,
       t.offset,
       t.span,
-      session ? t : undefined,
+      session ? t : scores.get(t.text),
       entry,
     );
     const item = versions.get(d.id);
@@ -2127,8 +2132,8 @@ function recordBlock() {
     if (last.span <= 0) take.pop();
   }
   if (take.length >= 2048) {
-    endTake();
-    notify("Maximum take length · export your project");
+    endTake(true);
+    notify("Maximum take length · review the captured portion");
     return;
   }
   take.push({
@@ -2150,8 +2155,8 @@ function recordBeat() {
   const last = take.at(-1);
   if (!last) return;
   if (last.span === 100000) {
-    endTake();
-    notify("Maximum clip length · export your project");
+    endTake(true);
+    notify("Maximum clip length · review the captured portion");
     return;
   }
   last.span = meter.beat - last.beat + 1;
@@ -2165,17 +2170,29 @@ function interruptCapture() {
 }
 function endTake(interrupted = false) {
   recording = false;
-  if (interrupted && take.length) {
+  // Commit a replacement before clearing the previous timeline or its undo
+  // history. A quota error at Stop still leaves both exports available.
+  let committed = false;
+  if (!interrupted && take.length) {
+    const prior = original;
+    original = true;
+    committed = save();
+    if (!committed) original = prior;
+  }
+  if (!committed && take.length) {
     recovered = take;
     take = previousTake;
     recoveryNotice();
-    notify("Recording interrupted · review the take");
+    notify(
+      interrupted
+        ? "Recording interrupted · review the take"
+        : "Take in memory · export or retry save",
+    );
   } else if (!take.length) {
     take = previousTake;
     notify("No beats captured · timeline unchanged");
   } else {
     pastOrders = futureOrders = [];
-    original = true;
     if (take.length > 1) earn(512);
     notify(
       "Take complete · " +
@@ -2184,7 +2201,7 @@ function endTake(interrupted = false) {
     );
   }
   previousTake = null;
-  save();
+  if (!committed) save();
   status();
 }
 
@@ -2308,7 +2325,14 @@ function receive({ data: d }) {
     } else if (level === 18 && change && live.trimmed)
       $("feedback").textContent = "Let the final clip finish…";
   }
-  if (recording) notify("Recording · beat " + (d.beat + 1));
+  if (recording && (newBeat || change))
+    notify(
+      "Recording · beat " +
+        (d.beat + 1) +
+        " · " +
+        (2048 - take.length) +
+        " clips left",
+    );
   sendStage();
 }
 $("play").onclick = () => (running ? stop() : start());
@@ -2325,7 +2349,8 @@ $("record").onclick = () => {
   if (loading) return;
   if (recording) {
     endTake();
-    timeline();
+    if (recovered) reviewTake();
+    else timeline();
     return;
   }
   if (replay || versions.get(queued)?.replay || (!running && error)) {

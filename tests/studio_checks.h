@@ -184,6 +184,23 @@ static bool project_checks(void) {
     drop(project_path);
     REQUIRE(!incoming && take.edit.count == 3 && !*error);
   }
+  // A song has its own smaller preparation limit. The same phrase is
+  // legal in the timeline and can be reopened after expansion.
+  const char *long_set =
+      "[{\"title\":\"Long\",\"clips\":[{\"text\":\"tempo 90\\nbell "
+      "[C4]\",\"offset\":0,\"span\":1,\"part\":\" a for 1 beats * 129\"}]}]";
+  REQUIRE(inspect_set(long_set, songs, -1, &selection) == 1 &&
+          strstr(songs[0].issue, "128 passes"));
+  const char *long_order =
+      "{\"format\":1,\"score\":\"\",\"sections\":[],\"take\":[{\"text\":"
+      "\"tempo 90\\nbell [C4]\",\"offset\":0,\"span\":1,\"part\":\" a for 1 "
+      "beats * 256\"}]}";
+  REQUIRE(SDL_SaveFile(project_path, long_order, strlen(long_order)));
+  drop(project_path);
+  REQUIRE(incoming && incoming->edit.count == 256 &&
+          incoming->edit.used == strlen("tempo 90\nbell [C4]") + 1);
+  press(SDLK_ESCAPE, false);
+  REQUIRE(!incoming && take.edit.count == 3);
   const char *terms[] = {"no",
                          " abc",
                          " a fromX",
@@ -194,7 +211,7 @@ static bool project_checks(void) {
                          " a from 1 for 1 bars",
                          " a for -1 beats",
                          " a for 1 ticks",
-                         " a for 1 beats * 129",
+                         " a for 1 beats * 257",
                          " a for 1 beats * 9999999999999",
                          " a for 1 beats * 128",
                          " a for 1 beats"};
@@ -270,7 +287,7 @@ static bool set_checks(void) {
   REQUIRE(!state(1) && !pending_song && next_song == 1);
   perform_beat(NULL, 117);
   REQUIRE(capture.count == 1 && song_clip == 1 &&
-          strstr(capture.clips[0].source, "haze"));
+          strstr(clip_text(&capture, &capture.clips[0]), "haze"));
   perform_beat(NULL, 987);
   REQUIRE(capture.clips[0].span == 2);
   press(SDLK_RETURN, false);
@@ -280,7 +297,7 @@ static bool set_checks(void) {
           !strcmp(pending_song->title, "Finale"));
   REQUIRE(perform_beat(NULL, 2048) == 30000);
   REQUIRE(capture.count == 2 && capture.clips[1].entry &&
-          strstr(capture.clips[1].source, "glass"));
+          strstr(clip_text(&capture, &capture.clips[1]), "glass"));
   press(SDLK_F9, false);
   REQUIRE(!recording && timeline && take.edit.count == 2 &&
           take.edit.clips[1].entry);
@@ -351,11 +368,13 @@ static bool set_checks(void) {
 }
 // A checkpoint produced by the previous desktop version has no book or
 // phrase metadata, and frame positions are always at 48 kHz.
-static bool legacy_checkpoint(void) {
+static bool legacy_checkpoint(int version) {
   unsigned char data[256] = {0};
   SDL_IOStream *io = SDL_IOFromMem(data, sizeof data);
   const char *score = "tempo 120\nbell [D4]";
-  REQUIRE(io && SDL_WriteU32LE(io, 1));
+  REQUIRE(io && SDL_WriteU32LE(io, version));
+  if (version == 2)
+    REQUIRE(SDL_WriteU8(io, 1));
   for (int i = 0; i < 2; i++) {
     REQUIRE(SDL_WriteU32LE(io, 1) && SDL_WriteU32LE(io, 0) &&
             SDL_WriteU32LE(io, 0) && SDL_WriteU32LE(io, 0) &&
@@ -363,15 +382,23 @@ static bool legacy_checkpoint(void) {
     REQUIRE(SDL_WriteU64LE(io, 0) && SDL_WriteU64LE(io, 24000) &&
             SDL_WriteU32LE(io, (Uint32)strlen(score)) &&
             SDL_WriteIO(io, score, strlen(score)) == strlen(score));
+    if (version == 2)
+      REQUIRE(SDL_WriteU32LE(io, 48000) && SDL_WriteU32LE(io, 0) &&
+              SDL_WriteU8(io, 1) && SDL_WriteU32LE(io, 0));
   }
-  REQUIRE(SDL_WriteU32LE(io, 0) &&
-          SDL_WriteU32LE(io, SDL_crc32(0, data, (size_t)SDL_TellIO(io))));
+  REQUIRE(SDL_WriteU32LE(io, 0));
+  if (version == 2)
+    REQUIRE(SDL_WriteU32LE(io, 0) && SDL_WriteU32LE(io, 0) &&
+            SDL_WriteU32LE(io, 0));
+  REQUIRE(SDL_WriteU32LE(io, SDL_crc32(0, data, (size_t)SDL_TellIO(io))));
   REQUIRE(SDL_SaveFile(checkpoint, data, (size_t)SDL_TellIO(io)));
   SDL_CloseIO(io);
   open_take();
   REQUIRE(!protected_save && take.edit.count == 1 && take.original.recorded &&
           take.original.clips[0].rate == 48000);
-  REQUIRE(!*take.sections && !strcmp(take.edit.clips[0].source, score));
+  REQUIRE(take.edit.clips[0].entry == (version == 2));
+  REQUIRE(!*take.sections &&
+          !strcmp(clip_text(&take.edit, &take.edit.clips[0]), score));
   SDL_RemovePath(checkpoint);
   return true;
 }
@@ -380,7 +407,7 @@ static bool studio_checks(void) {
   SDL_AudioSpec format = {SDL_AUDIO_F32, 2, TAKE_RATE};
   stream = SDL_CreateAudioStream(&format, &format);
   REQUIRE(stream);
-  REQUIRE(legacy_checkpoint());
+  REQUIRE(legacy_checkpoint(1) && legacy_checkpoint(2));
   REQUIRE(library_checks());
   REQUIRE(project_checks());
   REQUIRE(set_checks());

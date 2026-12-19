@@ -1452,6 +1452,32 @@ async function recoveryTests() {
     old.take,
   );
 
+  const fullAtStop = await boot(baseline);
+  fullAtStop.get("record").click();
+  fullAtStop.click("Replace take");
+  await turn();
+  fullAtStop.tick(300);
+  const lastGood = fullAtStop.localStorage.getItem(key);
+  const backend = Object.getPrototypeOf(fullAtStop.localStorage);
+  const write = backend.setItem;
+  backend.setItem = () => {
+    throw Error("full at stop");
+  };
+  fullAtStop.get("record").click();
+  assert.equal(fullAtStop.localStorage.getItem(key), lastGood);
+  assert(fullAtStop.run("running && !recording && recovered.length === 1"));
+  assert.deepEqual(
+    JSON.parse(fullAtStop.run("JSON.stringify(take)")),
+    old.take,
+  );
+  backend.setItem = write;
+  fullAtStop.get("dismiss").click();
+  fullAtStop.get("retrySave").click();
+  const retried = JSON.parse(fullAtStop.localStorage.getItem(key));
+  assert.deepEqual(retried.take, old.take);
+  assert.equal(retried.capture[0].text, old.score);
+  fullAtStop.run("stop()");
+
   const failed = await boot(baseline);
   failed.run("AudioContext.prototype.resume=async()=>{throw Error('failed')}");
   failed.get("record").click();
@@ -1513,20 +1539,28 @@ async function recoveryTests() {
   full.tick();
   full.get("record").click();
   full.run(
-    "take=Array.from({length:2048},(_,i)=>({...take[0],beat:i}));meter.beat=2048;recordBlock()",
+    "previousTake=[{text:score,offset:0,span:7}];take=Array.from({length:2048},(_,i)=>({...take[0],beat:i}));meter.beat=2048;recordBlock()",
   );
   assert(
     full.run(
-      "running && !recording && take.length===2048 && take.at(-1).span===1",
+      "running && !recording && recovered.length===2048 && recovered.at(-1).span===1 && take.length===1 && take[0].span===7",
     ),
   );
   assert.match(full.get("info").textContent, /Maximum take/);
   assert(full.tick().some((x) => x !== 0));
   full.run(
-    "recording=true;previousTake=[];take.at(-1).span=100000;recordBeat()",
+    "recovered=null;recording=true;previousTake=[];take.at(-1).span=100000;recordBeat()",
   );
   assert(full.run("running && !recording"));
   assert.match(full.get("info").textContent, /Maximum clip/);
+  assert(full.run("recovered[0].span === 100000 && take.length===0"));
+  assert(
+    full.run(`(() => {
+    const {timeline} = playPlan(Array(2048).fill(recovered[0]));
+    return timeline[0].id !== timeline[2047].id &&
+      new Set(timeline.map(c => c.bytes)).size === 1;
+  })()`),
+  );
   console.log(
     "Interrupted take, draft recovery, failed starts, quota, export, conflicting saves and capture limits passed",
   );
@@ -2940,7 +2974,9 @@ async function tests() {
   console.log("20-beat capture, offset, persistence and replay passed");
   console.log("Editor and worklet checks passed");
 }
-tests().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+module.exports = { testContext, ready };
+if (require.main === module)
+  tests().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });

@@ -124,11 +124,15 @@ static const char *decode(yyjson_val *a, Take *out, bool recorded, Song *song) {
   char names[MAX_CLIPS][33] = {{0}};
   size_t i, n, bytes = 0;
   yyjson_val *v;
+  int limit = song ? SONG_PASSES : MAX_CLIPS;
+  const char *too_many =
+      song ? "Song exceeds 128 passes" : "Timeline exceeds 2048 passes";
   out->count = 0;
+  out->used = 0;
   out->recorded = recorded;
   yyjson_arr_foreach(a, i, n, v) {
-    if (n > MAX_CLIPS || out->count >= MAX_CLIPS)
-      return "Desktop limit is 128 passes";
+    if (n > (size_t)limit || out->count >= limit)
+      return too_many;
     if (!range_ok(v))
       return "Invalid clip range or source";
     const char *source = string(yyjson_obj_get(v, "text"), MAX_TEXT);
@@ -141,7 +145,8 @@ static const char *decode(yyjson_val *a, Take *out, bool recorded, Song *song) {
     c->span = (Uint32)number(v, "span");
     c->revision = yyjson_is_true(yyjson_obj_get(v, "revision"));
     c->entry = yyjson_is_true(yyjson_obj_get(v, "entry"));
-    strcpy(c->source, source);
+    if (!store_source(out, c, source))
+      return "Take exceeds 2 MiB of unique scores";
     int copies = 1;
     if (yyjson_obj_get(v, "part")) {
       const char *part = string(yyjson_obj_get(v, "part"), sizeof c->part - 1);
@@ -152,13 +157,16 @@ static const char *decode(yyjson_val *a, Take *out, bool recorded, Song *song) {
       if (!copies || (recorded && copies != 1))
         return "Invalid phrase or repeat";
       for (int k = 0; k < out->count; k++)
-        if (!strcmp(names[k], name) && strcmp(out->clips[k].source, source))
+        if (!strcmp(names[k], name) &&
+            strcmp(clip_text(out, &out->clips[k]), source))
           return "Conflicting phrase names";
       strcpy(c->part, part);
       c->passes = copies;
     }
-    if (copies > MAX_CLIPS - out->count)
-      return "Desktop limit is 128 passes";
+    if (copies > 256)
+      return "A phrase can repeat up to 256 times";
+    if (copies > limit - out->count)
+      return too_many;
     bytes += (strlen(source) + 1) * copies;
     if (song && bytes > 131072)
       return "Song exceeds 128 KiB";
@@ -276,17 +284,23 @@ static const char *unpack(yyjson_val *root, Session *s) {
     for (int k = 0; k < s->edit.count; k++) {
       Clip *c = &s->edit.clips[k];
       c->origin = 0;
-      for (int j = 0; j < s->original.count; j++) {
-        Clip *o = &s->original.clips[j];
-        if (o->offset == c->offset && !strcmp(o->source, c->source)) {
-          c->origin = j;
-          if (k == j)
+      // A transferred recording normally has the same row at the same
+      // index. Check it first before looking for a moved or copied row.
+      for (int j = -1; j < s->original.count; j++) {
+        int index = j < 0 ? k : j;
+        if (index >= s->original.count)
+          continue;
+        Clip *o = &s->original.clips[index];
+        if (o->offset == c->offset && o->key == c->key &&
+            !strcmp(clip_text(&s->original, o), clip_text(&s->edit, c))) {
+          c->origin = index;
+          if (k == index)
             break;
         }
       }
     }
   }
-  s->partial.count = 0;
+  s->partial.count = s->partial.used = 0;
   return NULL;
 }
 const char *import_project(const char *path, Session *out) {

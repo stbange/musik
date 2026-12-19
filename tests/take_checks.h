@@ -58,8 +58,9 @@ static bool take_checks(void) {
   drawdesk(state(2), state(3), state(0), 0);
   REQUIRE(progress & (1 << 9));
   Clip *c = take.edit.clips;
-  REQUIRE(take.edit.count == 3 && !strcmp(c[0].source, thin) &&
-          !strcmp(c[1].source, rev) && !strcmp(c[2].source, wide));
+  REQUIRE(take.edit.count == 3 && !strcmp(clip_text(&take.edit, &c[0]), thin) &&
+          !strcmp(clip_text(&take.edit, &c[1]), rev) &&
+          !strcmp(clip_text(&take.edit, &c[2]), wide));
   REQUIRE(c[0].span == 2 && c[1].span == 3 && c[2].span == 2);
   REQUIRE(c[0].offset == 0 && c[1].offset == 2 && c[2].offset == 0);
   REQUIRE(!c[0].first && c[0].end == 42044 && c[1].first == 42044 &&
@@ -72,9 +73,9 @@ static bool take_checks(void) {
   press(SDLK_F2, false);
   practice(12, false);
   press(SDLK_F11, false);
-  REQUIRE(replaying && published(plan[1].display.id) && !published(0));
+  REQUIRE(replaying && published(plan[1].id) && !published(0));
   launch(false);
-  REQUIRE(!state(0) && state(1) == plan[0].display.id);
+  REQUIRE(!state(0) && state(1) == plan[0].id);
   perform_beat(NULL, 512);
   press(SDLK_F5, false);
   REQUIRE(!running && !(progress & (1 << 11)));
@@ -82,7 +83,7 @@ static bool take_checks(void) {
   press(SDLK_DOWN, false);
   press(SDLK_LEFT, false);
   REQUIRE(shortened(&take) && plan[1].span == 3 && c[1].span == 2);
-  drawdesk(0, 0, plan[0].display.id, 0);
+  drawdesk(0, 0, plan[0].id, 0);
   int pos = 0;
   for (int i = 0; i < 7; i++)
     pos += perform_beat(played + pos * 2, 433);
@@ -123,7 +124,8 @@ static bool take_checks(void) {
   press(SDLK_Z, false);
   REQUIRE(shortened(&take));
   press(SDLK_PAGEUP, false);
-  REQUIRE(!shortened(&take) && !selected && !strcmp(c[0].source, rev));
+  REQUIRE(!shortened(&take) && !selected &&
+          !strcmp(clip_text(&take.edit, &c[0]), rev));
   press(SDLK_PAGEDOWN, false);
   press(SDLK_F12, false);
   REQUIRE(!selected && c[1].span == 3);
@@ -140,7 +142,8 @@ static bool take_checks(void) {
   replace(0, strlen(text), "tempo 137\nhaze [D3 A3]\nbell [A4] at 1.2");
   press(SDLK_F10, false);
   press(SDLK_U, false);
-  REQUIRE(!strcmp(c[1].source, text) && !strcmp(c[0].source, thin));
+  REQUIRE(!strcmp(clip_text(&take.edit, &c[1]), text) &&
+          !strcmp(clip_text(&take.edit, &c[0]), thin));
   press(SDLK_F11, false);
   REQUIRE(plan[1].placement == 2);
   for (int i = 0; i < 3; i++)
@@ -207,9 +210,35 @@ static bool take_checks(void) {
   REQUIRE(!recording);
   press(SDLK_P, false);
   REQUIRE(strstr(status, "interrupted.musik.json"));
+  strcat(checkpoint, "/unwritable");
   press(SDLK_R, false);
   press(SDLK_R, false);
-  REQUIRE(take.edit.count == 1 && !take.partial.count);
+  REQUIRE(save_failed && take.edit.count == 3 && take.partial.count == 1);
+  strcpy(checkpoint, path);
+  press(SDLK_R, false);
+  press(SDLK_R, false);
+  REQUIRE(!save_failed && take.edit.count == 1 && !take.partial.count);
+  replace(0, strlen(text), "tempo 240\nglass [.]");
+  REQUIRE(!*error);
+  // A failed final write must not promote the new take over the old one.
+  toggle_record();
+  toggle_record();
+  perform_beat(NULL, 512);
+  strcat(checkpoint, "/unwritable");
+  toggle_record();
+  REQUIRE(!recording && running && timeline && save_failed &&
+          take.partial.count == 1 && take.edit.clips[0].span == 4 &&
+          take.partial.clips[0].span == 1);
+  REQUIRE(load_session(path, &disk) && disk.edit.clips[0].span == 4 &&
+          !disk.partial.count);
+  timeline_key(SDLK_DELETE);
+  timeline_key(SDLK_DELETE);
+  REQUIRE(save_failed && take.partial.count == 1);
+  strcpy(checkpoint, path);
+  timeline_key(SDLK_DELETE);
+  timeline_key(SDLK_DELETE);
+  REQUIRE(!save_failed && !take.partial.count);
+  halt();
   error = parse(text);
   press(SDLK_F9, false);
   press(SDLK_F9, false);
@@ -217,19 +246,103 @@ static bool take_checks(void) {
     if (i)
       launch(true);
     perform_beat(NULL, 1536);
+    if (i >= 126 && i <= 128) {
+      poll_transport();
+      REQUIRE(!save_failed && recording && !saturated &&
+              take.partial.count == i + 1 &&
+              take.partial.used == strlen(text) + 1);
+      REQUIRE(load_session(checkpoint, &disk) && disk.edit.count == 1 &&
+              disk.partial.count == i + 1 &&
+              disk.partial.clips[i].end == frames);
+      error = parse(text);
+    }
   }
   launch(false);
   perform_beat(NULL, 512);
   poll_transport();
   REQUIRE(saturated && running && !recording &&
           take.partial.count == MAX_CLIPS);
-  REQUIRE(take.edit.count == 1);
+  REQUIRE(take.edit.count == 1 && !text_limit);
+  SDL_PathInfo info;
+  REQUIRE(SDL_GetPathInfo(checkpoint, &info) && info.size < 110000);
+  REQUIRE(load_session(checkpoint, &disk) && disk.partial.count == MAX_CLIPS &&
+          disk.partial.used == strlen(text) + 1);
+  REQUIRE(export_session(project_path, &disk.partial, &disk.partial));
+  REQUIRE(!import_project(project_path, &disk) && disk.edit.count == MAX_CLIPS);
+  SDL_RemovePath(project_path);
   Uint64 prior = frames;
   perform_beat(NULL, 64);
   REQUIRE(frames > prior);
+  halt();
+  SDL_zero(take);
+  open_take();
+  REQUIRE(!running && !recording && timeline && !protected_save &&
+          take.edit.count == 1 && take.partial.count == MAX_CLIPS);
   press(SDLK_DELETE, false);
   press(SDLK_DELETE, false);
   REQUIRE(!take.partial.count && take.edit.count == 1);
+  // One compilation remains alive when all 2,048 rows share a score.
+  undo = take.edit;
+  take.edit = disk.edit;
+  edit_set(SDLK_T);
+  REQUIRE(strstr(status, "128 passes"));
+  error = parse(text);
+  replay();
+  REQUIRE(replaying && plan_count == MAX_CLIPS && plan[0].owner);
+  for (int i = 1; i < MAX_CLIPS; i++)
+    REQUIRE(!plan[i].owner && plan[i].version == plan[0].version);
+  SDL_Log("Full timeline: %u bytes text, %u bytes plan and score, %" SDL_PRIu64
+          " bytes checkpoint",
+          take.edit.used,
+          (unsigned)(sizeof plan + sizeof(Version) + take.edit.used),
+          info.size);
+  halt();
+  REQUIRE(plan_count == 0);
+  take.edit = undo;
+  // Exhaust the byte budget well before the row limit. Repeated text
+  // still fits and changing a shared clip cannot invalidate its siblings.
+  char padded[MAX_TEXT + 1];
+  toggle_record();
+  toggle_record();
+  for (int i = 0; i < SONG_PASSES; i++) {
+    int n =
+        SDL_snprintf(padded, sizeof padded, "tempo 240\nglass [.]\n# %d ", i);
+    memset(padded + n, ' ', MAX_TEXT - n);
+    padded[MAX_TEXT] = 0;
+    replace(0, strlen(text), padded);
+    REQUIRE(!*error);
+    launch(true);
+    perform_beat(NULL, 512);
+  }
+  REQUIRE(capture.used == TAKE_BYTES);
+  launch(true);
+  perform_beat(NULL, 512);
+  REQUIRE(!saturated && capture.count == SONG_PASSES + 1);
+  replace(0, strlen(text), thin);
+  launch(true);
+  perform_beat(NULL, 512);
+  poll_transport();
+  REQUIRE(text_limit && saturated && !save_failed && running && !recording &&
+          take.partial.count == SONG_PASSES + 1);
+  REQUIRE(load_session(checkpoint, &disk) && disk.partial.used == TAKE_BYTES);
+  // An oversized portable export must not truncate a previous file.
+  REQUIRE(export_session(project_path, &disk.edit, &disk.original));
+  while (capture.count < MAX_CLIPS) {
+    capture.clips[capture.count] = capture.clips[0];
+    capture.count++;
+  }
+  REQUIRE(!export_session(project_path, &capture, &capture));
+  REQUIRE(!import_project(project_path, &disk) && disk.edit.count == 1);
+  SDL_RemovePath(project_path);
+  REQUIRE(load_session(checkpoint, &disk));
+  REQUIRE(!repack(&disk.partial, &take.partial, SONG_PASSES, thin) &&
+          disk.partial.used == TAKE_BYTES);
+  REQUIRE(!strcmp(clip_text(&disk.partial, &disk.partial.clips[SONG_PASSES]),
+                  padded));
+  REQUIRE(repack(&disk.partial, &take.partial, 0, thin) &&
+          disk.partial.used < TAKE_BYTES);
+  timeline_key(SDLK_DELETE);
+  timeline_key(SDLK_DELETE);
   halt();
   size_t bytes;
   char *snapshot = SDL_LoadFile(checkpoint, &bytes);
@@ -238,14 +351,20 @@ static bool take_checks(void) {
   REQUIRE(!export_session(rescue, &take.partial, &take.original));
   REQUIRE(SDL_SaveFile(checkpoint, snapshot, 19) &&
           !load_session(checkpoint, &disk));
-  size_t edit_origin = 8 + 36 + strlen(take.original.clips[0].source) + 4;
-  const size_t damaged[] = {4, 8, 20, 40, edit_origin};
-  for (int i = 0; i < 5; i++) {
+  size_t edit_origin = 5 + 8 + take.original.used + 49 +
+                       strlen(take.original.clips[0].part) + 8 + take.edit.used;
+  size_t origin = 13 + take.original.used;
+  const size_t damaged[] = {4,           5,           9,           origin - 1,
+                            origin,      origin + 12, origin + 32, origin + 40,
+                            origin + 44, edit_origin};
+  for (size_t i = 0; i < SDL_arraysize(damaged); i++) {
     size_t off = damaged[i];
     REQUIRE(off + 4 < bytes);
     char copy[4];
     memcpy(copy, snapshot + off, 4);
     memset(snapshot + off, 0xff, 4);
+    Uint32 checksum = SDL_Swap32LE(SDL_crc32(0, snapshot, bytes - 4));
+    memcpy(snapshot + bytes - 4, &checksum, 4);
     REQUIRE(SDL_SaveFile(checkpoint, snapshot, bytes) &&
             !load_session(checkpoint, &disk));
     memcpy(snapshot + off, copy, 4);

@@ -279,7 +279,8 @@ While recording, Musik keeps your previous timeline and a separate copy of the n
 
 - **If the editor falls behind**, music keeps playing. The mixer skips meter updates first. If a beat report is lost or the audio frame ranges stop lining up, recording stops. Choose **Review take** for the continuous portion through the last confirmed beat. Later music is outside that take.
 - **After a reload**, playback stays stopped. Choose **Review take**. You can export both versions, discard the interrupted take or open it in Timeline. **Undo order** brings back the previous timeline in the same session.
-- **Before ending a replacement take**, use **Project → Export previous timeline** to keep both versions. Ending the take or stopping playback commits the new timeline.
+- **Before ending a replacement take**, use **Project → Export previous timeline** to keep both versions. A successful save at the end of the take commits the new timeline.
+- **If recording fills up or the final save fails**, the previous timeline stays in place. Choose **Review take → Export recovered take** for the new performance and **Export current project** for the old one. Keep the tab open until you have backups. **Retry save** keeps both versions for review.
 - **If your draft has a syntax error**, Musik keeps the unfinished text. **Project → Restore valid draft** returns to the last version that parsed successfully, when available. Undo brings back the unfinished text.
 - **If autosave fails**, keep the tab open and choose **Export project**. During recording this includes the new take through the latest reported beat. Free up storage and choose **Retry save**. If a checkpoint succeeds first, choose **Dismiss** to close the confirmation. If another tab changed the project, export your edits before reloading. If the saved format is unreadable, use **Project → Download original save** to keep a copy.
 
@@ -393,7 +394,7 @@ Open `assets/drift.musik` for a linked example. Rows marked with `@` share the n
 4. **F10** opens Timeline. **F11** replays the arrangement. A draft can contain unfinished code. Correct it before launching from Source.
 5. Press **Ctrl/⌘ + Shift + S** to write the entire project, including your private draft, to `project.musik.json` in the SDL preferences folder. The browser opens it with **Project → Import project**. For a take without the private draft use **F10**, then **E**.
 
-Desktop reads format 1 JSON up to 8 MB, 16 KiB per score, 128 saved sections up to 1 MiB together, and 128 expanded passes each for the timeline and original. A written song term can use 255 UTF-8 bytes. Larger arrangements need shortening in the browser first. Each repeat gets its own timeline row. Editing a pass separates its group on export. Other groups keep their names, spacing and bar units. Original frame ranges keep their recording rate. Desktop playback runs at 48 kHz. A failed import leaves the existing checkpoint intact.
+Desktop reads format 1 JSON up to 8 MB, 16 KiB per score, 128 saved sections up to 1 MiB together, and 2,048 expanded passes each for the timeline and original. Each has about 2 MiB for distinct scores. One phrase can repeat up to 256 times. A written song term can use 255 UTF-8 bytes. Larger arrangements need shortening in the browser first. Each repeat gets its own timeline row. Editing a pass separates its group on export. Other groups keep their names, spacing and bar units. Original frame ranges keep their recording rate. Desktop playback runs at 48 kHz. A failed import leaves the existing checkpoint intact.
 
 ### Explore the desktop library
 
@@ -443,7 +444,9 @@ The studio keeps one local arrangement in `timeline.mtk` in the SDL preferences 
 
 In Timeline, press **P** to export the partial take to `interrupted.musik.json` and **E** to export the previous arrangement. Press **R** twice to open the partial take in place of the previous arrangement or **Delete** twice to discard the partial take. Use **S** to retry a failed save. An unreadable checkpoint is protected against automatic replacement. Back it up before moving it out of the preferences folder.
 
-Each export reuses its filename. Move an export elsewhere to keep multiple versions. Native capture holds up to 128 clips with up to 100,000 beats per clip. At capacity, music continues and Timeline offers the captured portion for recovery. The browser accepts files up to 8 MB.
+Each export reuses its filename. Move an export elsewhere to keep multiple versions. Desktop and browser takes hold up to **2,048 clips** with up to 100,000 beats per clip. One prepared song still holds 128 passes. Desktop shows remaining clips and KiB while recording. Each take stores identical scores once, including all comments and spacing. There are 2,097,280 bytes for distinct score text including one terminator per score. Browser storage depends on the device.
+
+When either desktop limit is reached, music continues and Timeline offers the captured portion for recovery. If a final save fails, the new take stays in memory alongside the previous arrangement. Use **P** and **E** before closing, or **S** to save both for review. The previous checkpoint remains readable. Portable JSON repeats the text at each launch and has an 8 MB transfer limit. An oversized desktop export leaves any prior export untouched. Back up `timeline.mtk` for large sessions.
 
 ### Download or build the desktop studio
 
@@ -459,3 +462,9 @@ cmake --install build --prefix build/package --component studio --config Release
 ```
 
 On Linux the host test uses offscreen OpenGL and dummy audio. For C line coverage configure a fresh GCC build with `-DCMAKE_C_FLAGS=--coverage` and run `python3 tests/coverage.py build` after CTest. This includes host component checks, in addition to headless unit tests. Lua line coverage is checked by CTest through the Lua debug line table. Run `npm ci` and `npm test` with Node 24 for JS unit coverage and catalogue validation. The separate Playwright suite is excluded from coverage.
+
+### Rehearse a full set offline
+
+With the Linux Release build above and `npm ci`, run `node tests/full_set.cjs build/check_host`. Allow several minutes. This uses a temporary preferences folder, offscreen SDL and two independent instances of the editor and WebAssembly audio processor in Node. It performs Night for an accelerated hour at 48 kHz, with 100 song changes and 202 section starts. It checks recovery at start 129, replays the desktop export on the web engine and replays the web recording in a fresh desktop process. Both channels are compared within each renderer up to the final 128-frame stop fade. This measures recording and replay correctness. Physical audio dropouts and device changes need a real-time rehearsal.
+
+To include the Chromium check, install the Playwright browser with `npx playwright install chromium` and point `MUSIK_URL` at a running studio. For example, run `python3 -m http.server 3000 --bind 127.0.0.1 --directory docs` in another terminal and then `MUSIK_URL=http://127.0.0.1:3000/ node tests/full_set.cjs build/check_host`. This opens the desktop export, trims clip 201, reloads the project and checks all 202 original entries before starting replay.

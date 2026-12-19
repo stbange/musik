@@ -192,3 +192,21 @@ The SDL host SHALL capture acknowledged beat boundaries and immutable score text
 - **WHEN** a replacement is interrupted, the take fills or saving fails
 - **THEN** audio rendering never waits for disk and the studio distinguishes the previous arrangement from the captured prefix
 - **AND** a valid checkpoint reopens silently and a malformed checkpoint is protected against automatic replacement
+
+### Requirement: Retain a complete desktop set
+The recorder SHALL keep up to 2,048 acknowledged clips within a separate bounded source budget. The 128-pass limit on a prepared song SHALL remain independent. Checkpointing, compiling replay and exporting SHALL stay outside the mixer.
+
+#### Scenario: Recover across the former capture limit
+- **WHEN** a performer captures 129 launches and the desktop quits during the replacement take
+- **THEN** the next launch of Musik opens silently with the prior arrangement and the complete checkpointed prefix
+- **AND** legacy checkpoints and format 1 projects remain readable
+
+#### Scenario: Replay the Night set
+- **WHEN** the three two-section songs at 72, 96 and 84 BPM rotate every 35 seconds through 100 changes in one hour
+- **THEN** all 202 starts and 172,800,000 stereo frames at 48 kHz survive checkpoint and project transfer
+- **AND** repeated score text shares bounded storage, each start keeps its own timing and song marker, and replay with the same renderer matches the live mix up to the final fade
+
+#### Scenario: Reach a recording budget
+- **WHEN** another accepted launch would exceed the clip or score storage budget
+- **THEN** live sound continues, the previous arrangement remains intact and the studio explains the limit and offers recovery of the captured prefix
+- **AND** a cancelled cue consumes no recording capacity and a failed checkpoint leaves the last successful file readable
